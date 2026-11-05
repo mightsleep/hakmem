@@ -25,21 +25,46 @@
 //!         .sum()
 //! }
 //!
+//! /// The same count read lazily: scan the keys, and at a key outside
+//! /// the rectangle seek to the next one inside.
+//! fn count_lazy<C: Curve2<Word = u64>>(
+//!     keys: &[u64],
+//!     x0: u64,
+//!     x1: u64,
+//!     y0: u64,
+//!     y1: u64,
+//! ) -> usize {
+//!     let (mut i, mut n) = (0, 0);
+//!     while let Some(&k) = keys.get(i) {
+//!         let (x, y) = C::from_key(k).decode();
+//!         if (x0..=x1).contains(&x) && (y0..=y1).contains(&y) {
+//!             n += 1;
+//!             i += 1;
+//!         } else if let Some(next) = C::bigmin(k, x0..=x1, y0..=y1) {
+//!             i += keys[i..].partition_point(|&k| k < next.key());
+//!         } else {
+//!             break;
+//!         }
+//!     }
+//!     n
+//! }
+//!
 //! let points = [(10, 10), (11, 12), (500, 500), (12, 11)];
-//! assert_eq!(
-//!     count::<Morton2<u64>>(&keys::<Morton2<u64>>(&points), 8, 15, 8, 15),
-//!     3
+//! let (zs, hs) = (
+//!     keys::<Morton2<u64>>(&points),
+//!     keys::<Hilbert2<u64>>(&points),
 //! );
-//! assert_eq!(
-//!     count::<Hilbert2<u64>>(&keys::<Hilbert2<u64>>(&points), 8, 15, 8, 15),
-//!     3
-//! );
+//! assert_eq!(count::<Morton2<u64>>(&zs, 8, 15, 8, 15), 3);
+//! assert_eq!(count::<Hilbert2<u64>>(&hs, 8, 15, 8, 15), 3);
+//! assert_eq!(count_lazy::<Morton2<u64>>(&zs, 8, 15, 8, 15), 3);
+//! assert_eq!(count_lazy::<Hilbert2<u64>>(&hs, 8, 15, 8, 15), 3);
 //! ```
 
 use core::fmt::Debug;
 use core::hash::Hash;
 use core::ops::RangeBounds;
 
+use crate::bigmin::Rect2;
 use crate::dilated::{Morton2, Morton3};
 use crate::hilbert::Hilbert2;
 use crate::hilbert3::Hilbert3;
@@ -86,6 +111,33 @@ pub trait Curve2: Copy + Ord + Hash + Debug {
         x: impl RangeBounds<Self::Word>,
         y: impl RangeBounds<Self::Word>,
     ) -> bool;
+
+    /// The least key at or above `from` whose cell lies in the
+    /// rectangle, or `None`: BIGMIN, the seek of a lazy scan. See
+    /// [`Hilbert2::bigmin`].
+    #[must_use]
+    fn bigmin(
+        from: Self::Word,
+        x: impl RangeBounds<Self::Word>,
+        y: impl RangeBounds<Self::Word>,
+    ) -> Option<Self>;
+
+    /// The greatest key at or below `to` whose cell lies in the
+    /// rectangle, or `None`: LITMAX. See [`Hilbert2::litmax`].
+    #[must_use]
+    fn litmax(
+        to: Self::Word,
+        x: impl RangeBounds<Self::Word>,
+        y: impl RangeBounds<Self::Word>,
+    ) -> Option<Self>;
+
+    /// [`bigmin`](Self::bigmin) on a rectangle prepared once.
+    #[must_use]
+    fn bigmin_in(from: Self::Word, rect: &Rect2<Self::Word>) -> Option<Self>;
+
+    /// [`litmax`](Self::litmax) on a rectangle prepared once.
+    #[must_use]
+    fn litmax_in(to: Self::Word, rect: &Rect2<Self::Word>) -> Option<Self>;
 }
 
 /// A key of a 3D curve over the full width of a word: `LEVELS` levels,
@@ -140,6 +192,22 @@ macro_rules! curve2 {
             #[inline]
             fn intersects(keys: impl RangeBounds<W>, x: impl RangeBounds<W>, y: impl RangeBounds<W>) -> bool {
                 $curve::intersects(keys, x, y)
+            }
+            #[inline]
+            fn bigmin(from: W, x: impl RangeBounds<W>, y: impl RangeBounds<W>) -> Option<Self> {
+                $curve::bigmin(from, x, y)
+            }
+            #[inline]
+            fn litmax(to: W, x: impl RangeBounds<W>, y: impl RangeBounds<W>) -> Option<Self> {
+                $curve::litmax(to, x, y)
+            }
+            #[inline]
+            fn bigmin_in(from: W, rect: &Rect2<W>) -> Option<Self> {
+                $curve::bigmin_in(from, rect)
+            }
+            #[inline]
+            fn litmax_in(to: W, rect: &Rect2<W>) -> Option<Self> {
+                $curve::litmax_in(to, rect)
             }
         }
     )*};

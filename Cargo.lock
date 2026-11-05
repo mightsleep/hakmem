@@ -564,6 +564,7 @@ dependencies = [
  "sux",
  "triple_accel",
  "vers-vecs",
+ "zoc",
  "zorder",
 ]
 
@@ -1958,6 +1959,15 @@ name = "zmij"
 version = "1.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
+
+[[package]]
+name = "zoc"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c73a96aa4e1a0827adb7dc93f3d0522ecdf51f6298f163d9e9c6745479a8f1ca"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "zorder"

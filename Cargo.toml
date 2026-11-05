@@ -46,6 +46,8 @@ lindel = "0.1"           # Skilling's transpose, one bit a step
 morton = "0.3"           # u16 pairs, both spread at once in a u64
 morton-encoding = "2"    # any count and width, halving shifts (lindel's Morton)
 zorder = "0.2"           # PDEP behind a token, shifts otherwise
+# Incumbent for benches/bigmin.rs: Tropf and Herzog's BIGMIN, one bit a step.
+zoc = "0.6"              # Bbox::bigmin / litmax over Z-order, BlueOak-1.0.0
 [[bench]]
 name = "select"
 harness = false
@@ -68,6 +70,10 @@ harness = false
 
 [[bench]]
 name = "hilbert"
+harness = false
+
+[[bench]]
+name = "bigmin"
 harness = false
 
 [lints.rust]

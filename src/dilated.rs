@@ -479,6 +479,67 @@ impl<W: Word> Morton2<W> {
     ) -> bool {
         crate::cover::intersects_ranges::<W, ZQuadrants>(Self::LEVELS, keys, x, y)
     }
+
+    /// The least code at or above `from` whose cell lies in the
+    /// rectangle `x` × `y`, or `None`: Tropf and Herzog's BIGMIN.
+    ///
+    /// A scan of codes sorted on the curve reads a run of the rectangle
+    /// until it meets a code outside, and calls this with that code to
+    /// seek to the next run instead of reading the gap;
+    /// `bigmin(0, x, y)` is the rectangle's first code. Without a loop
+    /// over the levels (design notes, section 4). Past the grid the
+    /// rectangle is clipped, as for [`cover`](Self::cover).
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// // The row of (1, 0) and (2, 0) crosses a quadrant: codes 1 and 4,
+    /// // with (0, 1) and (1, 1) at codes 2 and 3 between them.
+    /// let next = |from| Morton2::<u8>::bigmin(from, 1..=2, 0..=0).map(Morton2::code);
+    /// assert_eq!(next(0), Some(1));
+    /// assert_eq!(next(2), Some(4));
+    /// assert_eq!(next(5), None);
+    /// ```
+    #[doc(alias = "BIGMIN")]
+    #[must_use]
+    #[inline]
+    pub fn bigmin(from: W, x: impl RangeBounds<W>, y: impl RangeBounds<W>) -> Option<Self> {
+        Self::bigmin_in(from, &crate::Rect2::new(x, y)?)
+    }
+
+    /// The greatest code at or below `to` whose cell lies in the
+    /// rectangle `x` × `y`, or `None`: LITMAX, [`bigmin`](Self::bigmin)
+    /// for a scan that runs down.
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// let prev = |to| Morton2::<u8>::litmax(to, 1..=2, 0..=0).map(Morton2::code);
+    /// assert_eq!(prev(255), Some(4));
+    /// assert_eq!(prev(3), Some(1));
+    /// assert_eq!(prev(0), None);
+    /// ```
+    #[doc(alias = "LITMAX")]
+    #[must_use]
+    #[inline]
+    pub fn litmax(to: W, x: impl RangeBounds<W>, y: impl RangeBounds<W>) -> Option<Self> {
+        Self::litmax_in(to, &crate::Rect2::new(x, y)?)
+    }
+
+    /// [`bigmin`](Self::bigmin) on a rectangle prepared once, for a scan
+    /// that asks it many times.
+    #[must_use]
+    #[inline]
+    pub fn bigmin_in(from: W, rect: &crate::Rect2<W>) -> Option<Self> {
+        crate::bigmin::morton_bigmin(from, rect).map(Self)
+    }
+
+    /// [`litmax`](Self::litmax) on a rectangle prepared once.
+    #[must_use]
+    #[inline]
+    pub fn litmax_in(to: W, rect: &crate::Rect2<W>) -> Option<Self> {
+        crate::bigmin::morton_litmax(to, rect).map(Self)
+    }
 }
 
 morton2_columns!(

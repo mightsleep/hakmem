@@ -316,6 +316,30 @@ approximates in cells rather than ranges, so the comparison is looser:
 square of cells at once, so only the nodes on the paths of the block's
 two ends are partly in the interval.
 
+**`bigmin` finds the node without a loop, then the corner.** Tropf and
+Herzog's BIGMIN walks the levels one at a time with a candidate in
+hand. Here the walk is split in two. The ancestors of the bound are its
+own high bits, so per axis two leading-zero counts against the bounds
+say, for every level at once, whether the lower and the upper half of
+that ancestor meet the rectangle; ANDed across the axes and with the
+siblings later than the bound's digit, they leave the levels holding a
+candidate, and the deepest is a trailing-zero count. On Z-order the
+answer is that node's low corner clamped to the rectangle, and none of
+it leaves the code: dilation keeps order and the highest differing
+bit, so the comparisons and counts run on the code's two lanes, the
+sibling's digit comes out as one-bit masks under `later & -later`, and
+there is no PEXT or PDEP. On Hilbert
+the ancestors' frames are the two suffix XORs of `to_morton`, so the
+first phase reads each sibling through its frame with a select, and
+inside the node a 64-state machine (the frame, and which bounds cut the
+node on each axis) takes the first child that meets the rectangle, one
+load a level from a 1 024-entry table that a `const fn` builds from the
+encode's level map. `litmax` mirrors both. In a lazy scan on `u64` a
+call is 6.7 ns on Z-order, about 130 instructions at five a cycle, and
+16 to 18 ns on Hilbert, which makes about half the calls: Z-order is
+15 to 30 % cheaper per rectangle, Hilbert seeks half as often. Tropf
+and Herzog's loop takes 60 to 80 ns, a branch a level on the data.
+
 ## 5. How we check it
 
 **Laws.** Property tests on `u8` through `u128` and on `Wide<2>` and
@@ -410,6 +434,8 @@ a type and a law, and tests it on every carrier.
 | `Hilbert2::to_morton` | Hacker's Delight 16-2, the parallel-prefix form of Lam and Shapiro's state machine (1994) |
 | `Hilbert2::from_morton` | rawrunprotected, *2D Hilbert curves in O(log n)*, 2016 |
 | `Hilbert3` | the curve of rawrunprotected's 3D tables (2016, 2020) |
+| `Morton2::bigmin`, `litmax` | Tropf and Herzog, 1981 |
+| `Hilbert2::bigmin`, `litmax` | Lawder and King, 2001; Tropf, US 7321890 (2008, lapsed 2012), with code for both curves |
 | `myers::distance_in`, `myers::search` | Myers, 1999; Hyyrö's formulation |
 | `rank9::Rank9` | Vigna, 2008: rank9, and a select inventory in the shape of select9 |
 | `lanes::U8x8` add, subtract, compare | Hacker's Delight 2-18, 6-1 |
@@ -440,6 +466,12 @@ we would like to cite it.
   cases (Bergeron and Hamel 2001, Serre 2004, Paperman, Salvati and
   Soyez-Martin 2023) and, as far as we know, open for the group case,
   which is where the Hilbert encode sits.
+- **BIGMIN without a loop over the levels** (section 4): the node that
+  holds the answer from leading- and trailing-zero counts over the
+  bound's own bits, and on Hilbert the ancestors' frames from the
+  decode's two suffix XORs. The Z-order versions we know (Tropf and
+  Herzog's, `zoc`) walk the levels bit by bit; we have not read the
+  Hilbert code in Tropf's patent.
 
 ## 8. Compatibility
 
@@ -552,6 +584,13 @@ measurement, or a reason the question is wrong, an issue is welcome.
   Transactions on Computers, 2008.
 - Lam, Shapiro. *A Class of Fast Algorithms for the Peano-Hilbert
   Space-Filling Curve*. ICIP 1994.
+- Tropf, Herzog. *Multidimensional Range Search in Dynamically
+  Balanced Trees*. Angewandte Informatik, 1981, pages 71 to 77.
+  Tropf. *Database and Method for Organizing Data Elements*. US patent
+  7321890, 2008, lapsed 2012; and *Z-Curve, LITMAX, BIGMIN: History
+  and Applications*, <https://hermanntropf.de/>.
+- Lawder, King. *Querying Multi-dimensional Data Indexed Using the
+  Hilbert Space-filling Curve*. SIGMOD Record 30(1), 2001.
 - rawrunprotected. *2D Hilbert curves in O(log n)*, 2016, and *3D
   Hilbert curves in O(log n) optimised*. threadlocalmutex.com, posts
   126 and 149; code at <https://github.com/rawrunprotected/hilbert_curves>,

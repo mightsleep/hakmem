@@ -662,6 +662,31 @@ cover_laws! {
         |x, y| Hilbert2::<u16>::encode(x, y).index(), |x, y| Hilbert2::<u64>::encode(x, y).index();
 }
 
+/// Every cell of `x.0..=x.1` × `y.0..=y.1` clipped to the grid of
+/// `BITS / 2` levels, column by column.
+fn each_cell<W: Word>(x: (W, W), y: (W, W), mut f: impl FnMut(W, W)) {
+    let side = W::low_ones(W::BITS / 2);
+    let (x1, y1) = (x.1.min(side), y.1.min(side));
+    if x.0 > x1 || y.0 > y1 {
+        return;
+    }
+    let mut cx = x.0;
+    loop {
+        let mut cy = y.0;
+        loop {
+            f(cx, cy);
+            if cy == y1 {
+                break;
+            }
+            cy = cy.wrapping_add(W::ONE);
+        }
+        if cx == x1 {
+            break;
+        }
+        cx = cx.wrapping_add(W::ONE);
+    }
+}
+
 macro_rules! intersects_laws {
     ($($curve:ident . $key:ident => $small:ident, $wide:ident;)*) => {$(
         /// `intersects` against the cells, on any carrier: true exactly
@@ -670,25 +695,11 @@ macro_rules! intersects_laws {
         #[must_use]
         pub fn $small<W: Word>(keys: (W, W), x: (W, W), y: (W, W)) -> bool {
             use crate::prelude::*;
-            let side = W::low_ones(W::BITS / 2);
-            let (x1, y1) = (x.1.min(side), y.1.min(side));
             let mut any = false;
-            let mut cx = x.0;
-            while x.0 <= x1 && y.0 <= y1 {
-                let mut cy = y.0;
-                loop {
-                    let k = $curve::<W>::encode(cx, cy).$key();
-                    any |= keys.0 <= k && k <= keys.1;
-                    if cy == y1 {
-                        break;
-                    }
-                    cy = cy.wrapping_add(W::ONE);
-                }
-                if cx == x1 {
-                    break;
-                }
-                cx = cx.wrapping_add(W::ONE);
-            }
+            each_cell(x, y, |cx, cy| {
+                let k = $curve::<W>::encode(cx, cy).$key();
+                any |= keys.0 <= k && k <= keys.1;
+            });
             $curve::<W>::intersects(keys.0..=keys.1, x.0..=x.1, y.0..=y.1) == any
         }
 
@@ -728,6 +739,92 @@ macro_rules! intersects_laws {
 intersects_laws! {
     Morton2.code => morton2_intersects_matches_cells, morton2_intersects_agrees_with_cover;
     Hilbert2.index => hilbert2_intersects_matches_cells, hilbert2_intersects_agrees_with_cover;
+}
+
+macro_rules! bigmin_laws {
+    ($($curve:ident . $key:ident =>
+        $big:ident, $lit:ident, $agrees:ident, $walks:ident;)*) => {$(
+        /// `bigmin` against the cells, on any carrier: the least key at or
+        /// above `from` among the rectangle's cells, `None` when there is
+        /// none. It visits every cell, so keep the rectangle small past
+        /// `u16`.
+        #[must_use]
+        pub fn $big<W: Word>(from: W, x: (W, W), y: (W, W)) -> bool {
+            use crate::prelude::*;
+            let mut least = None;
+            each_cell(x, y, |cx, cy| {
+                let k = $curve::<W>::encode(cx, cy).$key();
+                if k >= from && least.is_none_or(|l| k < l) {
+                    least = Some(k);
+                }
+            });
+            $curve::<W>::bigmin(from, x.0..=x.1, y.0..=y.1).map(|c| c.$key()) == least
+        }
+
+        /// `litmax` against the cells: the greatest key at or below `to`
+        /// among the rectangle's cells, `None` when there is none.
+        #[must_use]
+        pub fn $lit<W: Word>(to: W, x: (W, W), y: (W, W)) -> bool {
+            use crate::prelude::*;
+            let mut greatest = None;
+            each_cell(x, y, |cx, cy| {
+                let k = $curve::<W>::encode(cx, cy).$key();
+                if k <= to && greatest.is_none_or(|g| k > g) {
+                    greatest = Some(k);
+                }
+            });
+            $curve::<W>::litmax(to, x.0..=x.1, y.0..=y.1).map(|c| c.$key()) == greatest
+        }
+
+        /// `bigmin` and `litmax` against `intersects`, on any carrier.
+        ///
+        /// The interval `keys` meets the rectangle exactly when the least
+        /// key of the rectangle at or above its start is within it, and
+        /// exactly when the greatest at or below its end is.
+        #[must_use]
+        pub fn $agrees<W: Word>(keys: (W, W), x: (W, W), y: (W, W)) -> bool {
+            use crate::prelude::*;
+            let meets = $curve::<W>::intersects(keys.0..=keys.1, x.0..=x.1, y.0..=y.1);
+            let up = $curve::<W>::bigmin(keys.0, x.0..=x.1, y.0..=y.1)
+                .is_some_and(|c| c.$key() <= keys.1);
+            let down = $curve::<W>::litmax(keys.1, x.0..=x.1, y.0..=y.1)
+                .is_some_and(|c| c.$key() >= keys.0);
+            keys.0 > keys.1 || (up == meets && down == meets)
+        }
+
+        /// A scan by `bigmin` reads exactly the runs of the exact cover.
+        ///
+        /// From `0` it lands on the first run's start, from one past each
+        /// run's end on the next one's, and past the last on nothing; and
+        /// `litmax` walks the same runs down from the top. `out` must
+        /// leave room for the exact cover (a budget the rectangle does
+        /// not fill); otherwise the law has nothing to compare and fails.
+        #[must_use]
+        pub fn $walks<W: Word>(x: (W, W), y: (W, W), out: &mut [(W, W)]) -> bool {
+            use crate::prelude::*;
+            let n = $curve::<W>::cover(x.0..=x.1, y.0..=y.1, out).len();
+            if n == out.len() {
+                return false;
+            }
+            let runs = &out[..n];
+            let up = |k: W| $curve::<W>::bigmin(k, x.0..=x.1, y.0..=y.1).map(|c| c.$key());
+            let down = |k: W| $curve::<W>::litmax(k, x.0..=x.1, y.0..=y.1).map(|c| c.$key());
+            let forward = up(W::ZERO) == runs.first().map(|r| r.0)
+                && runs.windows(2).all(|w| up(w[0].1.wrapping_add(W::ONE)) == Some(w[1].0))
+                && runs.last().is_none_or(|r| r.1 == W::ONES || up(r.1.wrapping_add(W::ONE)).is_none());
+            let backward = down(W::ONES) == runs.last().map(|r| r.1)
+                && runs.windows(2).all(|w| down(w[1].0.wrapping_sub(W::ONE)) == Some(w[0].1))
+                && runs.first().is_none_or(|r| r.0 == W::ZERO || down(r.0.wrapping_sub(W::ONE)).is_none());
+            forward && backward
+        }
+    )*};
+}
+
+bigmin_laws! {
+    Morton2.code => morton2_bigmin_matches_cells, morton2_litmax_matches_cells,
+        morton2_bigmin_agrees_with_intersects, morton2_bigmin_walks_the_cover;
+    Hilbert2.index => hilbert2_bigmin_matches_cells, hilbert2_litmax_matches_cells,
+        hilbert2_bigmin_agrees_with_intersects, hilbert2_bigmin_walks_the_cover;
 }
 
 macro_rules! hilbert_in_place_order_law {

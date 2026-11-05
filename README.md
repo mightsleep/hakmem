@@ -443,6 +443,28 @@ interval of keys and a square of cells at once. 40 to 90 ns when the
 answer is yes, 100 when a granule just misses, 10 when it is nowhere
 near.
 
+A scan that reads the keys instead of seeking per range asks
+`bigmin(k, x, y)` when it meets a key `k` outside the rectangle: the
+least key of the rectangle at or above `k`, Tropf and Herzog's BIGMIN,
+here without a loop over the levels and on Hilbert too; `litmax` is
+the same for a scan running down. One call per run of the rectangle,
+and Hilbert has half as many runs:
+
+| Lazy scan, `u64` keys, `target-cpu=native` on Zen 5 | calls | per call | per rectangle |
+|---|---|---|---|
+| `Morton2::bigmin`, sides up to 64 | 64 | **6.7 ns** | **0.42 µs** |
+| `Morton2::bigmin_in` on a prepared `Rect2`, sides up to 64 | 64 | **6.3 ns** | **0.40 µs** |
+| `Hilbert2::bigmin`, sides up to 64 | 33 | 18 ns | 0.62 µs |
+| `zoc` 0.6 (Tropf and Herzog's loop), sides up to 64 | 64 | 82 ns | 5.2 µs |
+| `Morton2::bigmin`, sides up to 1024 | 1051 | **6.7 ns** | **7.1 µs** |
+| `Hilbert2::bigmin`, sides up to 1024 | 502 | 17 ns | 8.4 µs |
+| `zoc` 0.6, sides up to 1024 | 1051 | 77 ns | 81 µs |
+
+Those calls do not wait for each other, and a core overlaps them. A
+scan cannot: it seeks to the answer and reads the next key before it
+asks again. With each call made to wait for the one before, Z-order
+takes 6.7 ns, Hilbert 19 to 21 and Tropf and Herzog's loop 62 to 99.
+
 ## Cookbook
 
 `hakmem::cookbook` explains how the shipped kernels were composed:

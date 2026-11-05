@@ -531,7 +531,7 @@ hilbert2_columns!(u32, u64);
 pub(crate) struct HilbertQuadrants;
 
 /// `DIGITS[frame][x | y << 1]` is [`level`].
-const DIGITS: [[(u8, u8); 4]; 4] = {
+pub(crate) const DIGITS: [[(u8, u8); 4]; 4] = {
     let mut t = [[(0, 0); 4]; 4];
     let mut f = 0;
     while f < 4 {
@@ -880,6 +880,86 @@ impl<W: Word> Hilbert2<W> {
         y: impl RangeBounds<W>,
     ) -> bool {
         crate::cover::intersects_ranges::<W, HilbertQuadrants>(Self::LEVELS, keys, x, y)
+    }
+
+    /// The least index at or above `from` whose cell lies in the
+    /// rectangle `x` × `y`, or `None`: Tropf and Herzog's BIGMIN on the
+    /// Hilbert curve.
+    ///
+    /// A scan of indices sorted on the curve reads a run of the
+    /// rectangle until it meets an index outside, and calls this with
+    /// that index to seek to the next run; `bigmin(0, x, y)` is the
+    /// rectangle's first index. The ancestors' frames are two suffix
+    /// XORs of the bound, as in [`to_morton`](Self::to_morton), so which
+    /// node holds the answer is found for all levels at once; inside it
+    /// a 64-state machine over the levels, one table load each, finds
+    /// the least index of the rectangle (design notes, section 4).
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// // Every index of a rectangle, run by run, as a scan reads them.
+    /// let (x, y) = (2..=5, 1..=2);
+    /// let mut keys = vec![];
+    /// let mut from = 0;
+    /// while let Some(h) = Hilbert2::<u8>::bigmin(from, x.clone(), y.clone()) {
+    ///     keys.push(h.index());
+    ///     from = h.index() + 1;
+    /// }
+    /// let mut cells: Vec<u8> = x
+    ///     .clone()
+    ///     .flat_map(|cx| {
+    ///         y.clone()
+    ///             .map(move |cy| Hilbert2::<u8>::encode(cx, cy).index())
+    ///     })
+    ///     .collect();
+    /// cells.sort_unstable();
+    /// assert_eq!(keys, cells);
+    /// ```
+    #[doc(alias = "BIGMIN")]
+    #[must_use]
+    #[inline]
+    pub fn bigmin(from: W, x: impl RangeBounds<W>, y: impl RangeBounds<W>) -> Option<Self> {
+        crate::bigmin::hilbert_bigmin(from, crate::Rect2::clip(x, y)?).map(Self)
+    }
+
+    /// The greatest index at or below `to` whose cell lies in the
+    /// rectangle `x` × `y`, or `None`: LITMAX, [`bigmin`](Self::bigmin)
+    /// for a scan that runs down.
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// let (x, y) = (2..=5, 1..=2);
+    /// let last = Hilbert2::<u8>::litmax(u8::MAX, x.clone(), y.clone()).unwrap();
+    /// let greatest = x
+    ///     .flat_map(|cx| {
+    ///         y.clone()
+    ///             .map(move |cy| Hilbert2::<u8>::encode(cx, cy).index())
+    ///     })
+    ///     .max();
+    /// assert_eq!(Some(last.index()), greatest);
+    /// ```
+    #[doc(alias = "LITMAX")]
+    #[must_use]
+    #[inline]
+    pub fn litmax(to: W, x: impl RangeBounds<W>, y: impl RangeBounds<W>) -> Option<Self> {
+        crate::bigmin::hilbert_litmax(to, crate::Rect2::clip(x, y)?).map(Self)
+    }
+
+    /// [`bigmin`](Self::bigmin) on a rectangle prepared once, for a scan
+    /// that asks it many times.
+    #[must_use]
+    #[inline]
+    pub fn bigmin_in(from: W, rect: &crate::Rect2<W>) -> Option<Self> {
+        crate::bigmin::hilbert_bigmin(from, rect.bounds()).map(Self)
+    }
+
+    /// [`litmax`](Self::litmax) on a rectangle prepared once.
+    #[must_use]
+    #[inline]
+    pub fn litmax_in(to: W, rect: &crate::Rect2<W>) -> Option<Self> {
+        crate::bigmin::hilbert_litmax(to, rect.bounds()).map(Self)
     }
 }
 

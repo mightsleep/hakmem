@@ -67,6 +67,42 @@ Zen 5: 29 GB/s at 64 lanes, 26 at 32 lanes with AVX2, 11 at 16 lanes.
 A pair runs at the speed of its halves: 10 GB/s at any width without
 AVX2.
 
+`bigmin` and `litmax` on `Morton2` and `Hilbert2`: among the keys of a
+rectangle, the least at or above a bound and the greatest at or below
+one (Tropf and Herzog's BIGMIN and LITMAX, here for the Hilbert curve
+too). A scan of keys sorted on the curve calls `bigmin` with the first
+key it reads outside the rectangle, one seek per run; `bigmin(0, x, y)`
+starts it. No loop over the levels to find the node that holds the
+answer: the ancestors of the bound are its own high bits, and on
+Hilbert their frames are the two suffix XORs of `to_morton`, so for
+every level at once two leading-zero counts per axis say whether a
+later sibling meets the rectangle, and the deepest is a trailing-zero
+count. Inside that node the answer is a corner on Z-order and, on
+Hilbert, the run of a 64-state machine over the levels (frame and
+which bounds cut the node per axis; a table of 1 024 entries built by
+a `const fn` from the encode's level map). Z-order never leaves the
+code: dilation keeps order and the highest differing bit, so the
+comparisons and counts run on the code's two lanes, the sibling is
+picked by one-bit masks, and there is no PEXT or PDEP. In a lazy scan
+on `u64` (Zen 5, `target-cpu=native`; `benches/bigmin.rs`) a call is
+6.7 ns on Z-order (130 instructions, five a cycle) and 16 to 18 ns on
+Hilbert, which makes half the calls: a rectangle costs Z-order 15 to
+30 % less, and Hilbert half the seeks. Tropf and Herzog's loop is 60
+to 80 ns a call on the same scan, as `zoc` 0.6 and with constant
+masks alike: nine to twelve times. On bounds at random outside the
+rectangle the loop is 37 to 58 ns and Z-order stays at 6.7. When each
+call waits for the one before, as in a scan that seeks before it asks
+again, Z-order takes 6.7 ns, Hilbert 19 to 21 and the loop 62 to 99.
+Laws against the cells (exhaustive on `u8`, every rectangle and every
+bound, both curves), against `intersects`, and walking the exact
+`cover` up with `bigmin` and down with `litmax`.
+
+`Rect2` holds a rectangle made inclusive, clipped and, for Z-order,
+dilated once, for `bigmin_in` and `litmax_in` on both curves and on
+`Curve2`. Z-order then takes 6.2 ns a call, `litmax` 4.2, and without
+BMI2 6.9 against 11.5 through ranges, the dilation being the
+difference.
+
 ## 0.2.0, 2026-09-26: A Nocturne of Curves
 
 `hakmem::hilbert::Hilbert2`: 2D Hilbert indices over any `Word`,
