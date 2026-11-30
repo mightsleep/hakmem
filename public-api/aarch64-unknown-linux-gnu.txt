@@ -630,12 +630,12 @@ pub fn hakmem::lanes::Swar16<I>::zero(Self::Isa) -> Self
 impl<I> core::marker::Forget for hakmem::lanes::Swar16<I>
 impl<I> core::marker::Freeze for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::marker::Freeze
 impl<I> core::marker::Move for hakmem::lanes::Swar16<I>
-impl<I> core::marker::Send for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::marker::Send
-impl<I> core::marker::Sync for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::marker::Sync
-impl<I> core::marker::Unpin for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::marker::Unpin
+impl<I> core::marker::Send for hakmem::lanes::Swar16<I> where I: core::marker::Send
+impl<I> core::marker::Sync for hakmem::lanes::Swar16<I> where I: core::marker::Sync
+impl<I> core::marker::Unpin for hakmem::lanes::Swar16<I> where I: core::marker::Unpin
 impl<I> core::marker::UnsafeUnpin for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::marker::UnsafeUnpin
-impl<I> core::panic::unwind_safe::RefUnwindSafe for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::panic::unwind_safe::RefUnwindSafe
-impl<I> core::panic::unwind_safe::UnwindSafe for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::panic::unwind_safe::UnwindSafe
+impl<I> core::panic::unwind_safe::RefUnwindSafe for hakmem::lanes::Swar16<I> where I: core::panic::unwind_safe::RefUnwindSafe
+impl<I> core::panic::unwind_safe::UnwindSafe for hakmem::lanes::Swar16<I> where I: core::panic::unwind_safe::UnwindSafe
 pub struct hakmem::lanes::U8x8(_)
 impl hakmem::lanes::U8x8
 pub const fn hakmem::lanes::U8x8::bits(self) -> u64
@@ -1023,14 +1023,14 @@ pub type hakmem::myers::Occurrences<'_, W>::Item = hakmem::myers::Occurrence
 pub fn hakmem::myers::Occurrences<'_, W>::next(&mut self) -> core::option::Option<hakmem::myers::Occurrence>
 impl<W: hakmem::word::Word> core::iter::traits::marker::FusedIterator for hakmem::myers::Occurrences<'_, W>
 impl<'t, W> core::marker::Forget for hakmem::myers::Occurrences<'t, W>
-impl<'t, W> core::marker::Freeze for hakmem::myers::Occurrences<'t, W> where hakmem::myers::Search<'t, W>: core::marker::Freeze, Peq<W>: core::marker::Freeze
+impl<'t, W> core::marker::Freeze for hakmem::myers::Occurrences<'t, W> where &'t [u8]: core::marker::Freeze, W: core::marker::Freeze
 impl<'t, W> core::marker::Move for hakmem::myers::Occurrences<'t, W>
-impl<'t, W> core::marker::Send for hakmem::myers::Occurrences<'t, W> where hakmem::myers::Search<'t, W>: core::marker::Send, Peq<W>: core::marker::Send
-impl<'t, W> core::marker::Sync for hakmem::myers::Occurrences<'t, W> where hakmem::myers::Search<'t, W>: core::marker::Sync, Peq<W>: core::marker::Sync
-impl<'t, W> core::marker::Unpin for hakmem::myers::Occurrences<'t, W> where hakmem::myers::Search<'t, W>: core::marker::Unpin, Peq<W>: core::marker::Unpin
-impl<'t, W> core::marker::UnsafeUnpin for hakmem::myers::Occurrences<'t, W> where hakmem::myers::Search<'t, W>: core::marker::UnsafeUnpin, Peq<W>: core::marker::UnsafeUnpin
-impl<'t, W> core::panic::unwind_safe::RefUnwindSafe for hakmem::myers::Occurrences<'t, W> where hakmem::myers::Search<'t, W>: core::panic::unwind_safe::RefUnwindSafe, Peq<W>: core::panic::unwind_safe::RefUnwindSafe
-impl<'t, W> core::panic::unwind_safe::UnwindSafe for hakmem::myers::Occurrences<'t, W> where hakmem::myers::Search<'t, W>: core::panic::unwind_safe::UnwindSafe, Peq<W>: core::panic::unwind_safe::UnwindSafe
+impl<'t, W> core::marker::Send for hakmem::myers::Occurrences<'t, W> where &'t [u8]: core::marker::Send
+impl<'t, W> core::marker::Sync for hakmem::myers::Occurrences<'t, W>
+impl<'t, W> core::marker::Unpin for hakmem::myers::Occurrences<'t, W> where W: core::marker::Unpin, &'t [u8]: core::marker::Unpin
+impl<'t, W> core::marker::UnsafeUnpin for hakmem::myers::Occurrences<'t, W> where &'t [u8]: core::marker::UnsafeUnpin, W: core::marker::UnsafeUnpin
+impl<'t, W> core::panic::unwind_safe::RefUnwindSafe for hakmem::myers::Occurrences<'t, W> where W: core::panic::unwind_safe::RefUnwindSafe
+impl<'t, W> core::panic::unwind_safe::UnwindSafe for hakmem::myers::Occurrences<'t, W> where &'t [u8]: core::panic::unwind_safe::UnwindSafe, W: core::panic::unwind_safe::UnwindSafe
 pub struct hakmem::myers::Search<'t, W: hakmem::word::Word>
 impl<'t, W: hakmem::word::Word> hakmem::myers::Search<'t, W>
 pub fn hakmem::myers::Search<'t, W>::occurrences(self) -> hakmem::myers::Occurrences<'t, W>
@@ -1041,14 +1041,14 @@ pub type hakmem::myers::Search<'_, W>::Item = (usize, u32)
 pub fn hakmem::myers::Search<'_, W>::next(&mut self) -> core::option::Option<(usize, u32)>
 impl<W: hakmem::word::Word> core::iter::traits::marker::FusedIterator for hakmem::myers::Search<'_, W>
 impl<'t, W> core::marker::Forget for hakmem::myers::Search<'t, W>
-impl<'t, W> core::marker::Freeze for hakmem::myers::Search<'t, W> where Peq<W>: core::marker::Freeze, Column<W>: core::marker::Freeze
+impl<'t, W> core::marker::Freeze for hakmem::myers::Search<'t, W> where &'t [u8]: core::marker::Freeze, W: core::marker::Freeze
 impl<'t, W> core::marker::Move for hakmem::myers::Search<'t, W>
-impl<'t, W> core::marker::Send for hakmem::myers::Search<'t, W> where Peq<W>: core::marker::Send, Column<W>: core::marker::Send
-impl<'t, W> core::marker::Sync for hakmem::myers::Search<'t, W> where Peq<W>: core::marker::Sync, Column<W>: core::marker::Sync
-impl<'t, W> core::marker::Unpin for hakmem::myers::Search<'t, W> where Peq<W>: core::marker::Unpin, Column<W>: core::marker::Unpin
-impl<'t, W> core::marker::UnsafeUnpin for hakmem::myers::Search<'t, W> where Peq<W>: core::marker::UnsafeUnpin, Column<W>: core::marker::UnsafeUnpin
-impl<'t, W> core::panic::unwind_safe::RefUnwindSafe for hakmem::myers::Search<'t, W> where Peq<W>: core::panic::unwind_safe::RefUnwindSafe, Column<W>: core::panic::unwind_safe::RefUnwindSafe
-impl<'t, W> core::panic::unwind_safe::UnwindSafe for hakmem::myers::Search<'t, W> where Peq<W>: core::panic::unwind_safe::UnwindSafe, Column<W>: core::panic::unwind_safe::UnwindSafe
+impl<'t, W> core::marker::Send for hakmem::myers::Search<'t, W> where &'t [u8]: core::marker::Send
+impl<'t, W> core::marker::Sync for hakmem::myers::Search<'t, W>
+impl<'t, W> core::marker::Unpin for hakmem::myers::Search<'t, W> where W: core::marker::Unpin, &'t [u8]: core::marker::Unpin
+impl<'t, W> core::marker::UnsafeUnpin for hakmem::myers::Search<'t, W> where &'t [u8]: core::marker::UnsafeUnpin, W: core::marker::UnsafeUnpin
+impl<'t, W> core::panic::unwind_safe::RefUnwindSafe for hakmem::myers::Search<'t, W> where W: core::panic::unwind_safe::RefUnwindSafe
+impl<'t, W> core::panic::unwind_safe::UnwindSafe for hakmem::myers::Search<'t, W> where &'t [u8]: core::panic::unwind_safe::UnwindSafe, W: core::panic::unwind_safe::UnwindSafe
 pub fn hakmem::myers::distance(&[u8], &[u8]) -> core::option::Option<u32>
 pub fn hakmem::myers::distance_in<W: hakmem::word::Word>(&[u8], &[u8]) -> core::option::Option<u32>
 pub fn hakmem::myers::search<'t, W: hakmem::word::Word>(&'t [u8], &'t [u8], u32) -> core::option::Option<hakmem::myers::Search<'t, W>>
@@ -1368,14 +1368,14 @@ pub fn hakmem::wide::Wide<N>::xor_scan_in<I: hakmem::isa::Isa>(self, I) -> Self
 pub fn hakmem::wide::Wide<N>::zip(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::zip_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 impl<const N: usize> core::marker::Forget for hakmem::wide::Wide<N>
-impl<const N: usize> core::marker::Freeze for hakmem::wide::Wide<N> where [u64; N]: core::marker::Freeze
+impl<const N: usize> core::marker::Freeze for hakmem::wide::Wide<N>
 impl<const N: usize> core::marker::Move for hakmem::wide::Wide<N>
-impl<const N: usize> core::marker::Send for hakmem::wide::Wide<N> where [u64; N]: core::marker::Send
-impl<const N: usize> core::marker::Sync for hakmem::wide::Wide<N> where [u64; N]: core::marker::Sync
-impl<const N: usize> core::marker::Unpin for hakmem::wide::Wide<N> where [u64; N]: core::marker::Unpin
-impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N> where [u64; N]: core::marker::UnsafeUnpin
-impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N> where [u64; N]: core::panic::unwind_safe::RefUnwindSafe
-impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N> where [u64; N]: core::panic::unwind_safe::UnwindSafe
+impl<const N: usize> core::marker::Send for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::Sync for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::Unpin for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N>
+impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N>
+impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N>
 pub trait hakmem::prelude::Bits: hakmem::word::Word
 pub fn hakmem::prelude::Bits::below_lowest_set(self) -> Self
 pub fn hakmem::prelude::Bits::blend(self, Self, Self) -> Self
@@ -2034,14 +2034,14 @@ pub fn hakmem::rank9::Rank9<'a>::select(&self, usize) -> core::option::Option<us
 pub fn hakmem::rank9::Rank9<'a>::select_in<I: hakmem::isa::Isa>(&self, usize, I) -> core::option::Option<usize>
 pub const fn hakmem::rank9::Rank9<'a>::select_len(usize) -> usize
 impl<'a> core::marker::Forget for hakmem::rank9::Rank9<'a>
-impl<'a> core::marker::Freeze for hakmem::rank9::Rank9<'a>
+impl<'a> core::marker::Freeze for hakmem::rank9::Rank9<'a> where &'a [u64]: core::marker::Freeze
 impl<'a> core::marker::Move for hakmem::rank9::Rank9<'a>
-impl<'a> core::marker::Send for hakmem::rank9::Rank9<'a>
+impl<'a> core::marker::Send for hakmem::rank9::Rank9<'a> where &'a [u64]: core::marker::Send
 impl<'a> core::marker::Sync for hakmem::rank9::Rank9<'a>
-impl<'a> core::marker::Unpin for hakmem::rank9::Rank9<'a>
-impl<'a> core::marker::UnsafeUnpin for hakmem::rank9::Rank9<'a>
+impl<'a> core::marker::Unpin for hakmem::rank9::Rank9<'a> where &'a [u64]: core::marker::Unpin
+impl<'a> core::marker::UnsafeUnpin for hakmem::rank9::Rank9<'a> where &'a [u64]: core::marker::UnsafeUnpin
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for hakmem::rank9::Rank9<'a>
-impl<'a> core::panic::unwind_safe::UnwindSafe for hakmem::rank9::Rank9<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for hakmem::rank9::Rank9<'a> where &'a [u64]: core::panic::unwind_safe::UnwindSafe
 pub struct hakmem::rank9::Rank9Buf<'a>
 impl<'a> hakmem::rank9::Rank9Buf<'a>
 pub fn hakmem::rank9::Rank9Buf<'a>::count_ones(&self) -> usize
@@ -2053,14 +2053,14 @@ pub fn hakmem::rank9::Rank9Buf<'a>::rank_only(&'a [u64]) -> Self
 pub fn hakmem::rank9::Rank9Buf<'a>::select(&self, usize) -> core::option::Option<usize>
 pub fn hakmem::rank9::Rank9Buf<'a>::view(&self) -> hakmem::rank9::Rank9<'_>
 impl<'a> core::marker::Forget for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::marker::Freeze for hakmem::rank9::Rank9Buf<'a>
+impl<'a> core::marker::Freeze for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::marker::Freeze, https://github.com/rust-lang/rust/issues/123646 is unstable and not supported: core::marker::Freeze, core::marker::PhantomData<[u64]>: core::marker::Freeze
 impl<'a> core::marker::Move for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::marker::Send for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::marker::Sync for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::marker::Unpin for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::marker::UnsafeUnpin for hakmem::rank9::Rank9Buf<'a>
+impl<'a> core::marker::Send for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::marker::Send, alloc::boxed::BoxRaw<[u64]>: core::marker::Send
+impl<'a> core::marker::Sync for hakmem::rank9::Rank9Buf<'a> where alloc::boxed::BoxRaw<[u64]>: core::marker::Sync
+impl<'a> core::marker::Unpin for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::marker::Unpin, alloc::boxed::Box<[u64]>: core::marker::Unpin
+impl<'a> core::marker::UnsafeUnpin for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::marker::UnsafeUnpin, https://github.com/rust-lang/rust/issues/123646 is unstable and not supported: core::marker::UnsafeUnpin, core::marker::PhantomData<[u64]>: core::marker::UnsafeUnpin
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::panic::unwind_safe::UnwindSafe for hakmem::rank9::Rank9Buf<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::panic::unwind_safe::UnwindSafe, alloc::boxed::BoxRaw<[u64]>: core::panic::unwind_safe::UnwindSafe
 pub mod hakmem::set
 pub struct hakmem::set::Positions<W: hakmem::word::Word>(_)
 impl<W: hakmem::word::Word> core::iter::traits::double_ended::DoubleEndedIterator for hakmem::set::Positions<W>
@@ -2086,14 +2086,14 @@ pub type hakmem::set::Subsets<W>::Item = W
 pub fn hakmem::set::Subsets<W>::next(&mut self) -> core::option::Option<W>
 impl<W: hakmem::word::Word> core::iter::traits::marker::FusedIterator for hakmem::set::Subsets<W>
 impl<W> core::marker::Forget for hakmem::set::Subsets<W>
-impl<W> core::marker::Freeze for hakmem::set::Subsets<W> where W: core::marker::Freeze, core::option::Option<W>: core::marker::Freeze
+impl<W> core::marker::Freeze for hakmem::set::Subsets<W> where W: core::marker::Freeze
 impl<W> core::marker::Move for hakmem::set::Subsets<W>
-impl<W> core::marker::Send for hakmem::set::Subsets<W> where core::option::Option<W>: core::marker::Send
-impl<W> core::marker::Sync for hakmem::set::Subsets<W> where core::option::Option<W>: core::marker::Sync
-impl<W> core::marker::Unpin for hakmem::set::Subsets<W> where W: core::marker::Unpin, core::option::Option<W>: core::marker::Unpin
-impl<W> core::marker::UnsafeUnpin for hakmem::set::Subsets<W> where W: core::marker::UnsafeUnpin, core::option::Option<W>: core::marker::UnsafeUnpin
-impl<W> core::panic::unwind_safe::RefUnwindSafe for hakmem::set::Subsets<W> where W: core::panic::unwind_safe::RefUnwindSafe, core::option::Option<W>: core::panic::unwind_safe::RefUnwindSafe
-impl<W> core::panic::unwind_safe::UnwindSafe for hakmem::set::Subsets<W> where W: core::panic::unwind_safe::UnwindSafe, core::option::Option<W>: core::panic::unwind_safe::UnwindSafe
+impl<W> core::marker::Send for hakmem::set::Subsets<W>
+impl<W> core::marker::Sync for hakmem::set::Subsets<W>
+impl<W> core::marker::Unpin for hakmem::set::Subsets<W> where W: core::marker::Unpin
+impl<W> core::marker::UnsafeUnpin for hakmem::set::Subsets<W> where W: core::marker::UnsafeUnpin
+impl<W> core::panic::unwind_safe::RefUnwindSafe for hakmem::set::Subsets<W> where W: core::panic::unwind_safe::RefUnwindSafe
+impl<W> core::panic::unwind_safe::UnwindSafe for hakmem::set::Subsets<W> where W: core::panic::unwind_safe::UnwindSafe
 pub mod hakmem::slice
 pub trait hakmem::slice::Words
 pub type hakmem::slice::Words::Word: hakmem::word::Word
@@ -2189,14 +2189,14 @@ pub fn hakmem::wide::Wide<N>::xor_scan_in<I: hakmem::isa::Isa>(self, I) -> Self
 pub fn hakmem::wide::Wide<N>::zip(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::zip_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 impl<const N: usize> core::marker::Forget for hakmem::wide::Wide<N>
-impl<const N: usize> core::marker::Freeze for hakmem::wide::Wide<N> where [u64; N]: core::marker::Freeze
+impl<const N: usize> core::marker::Freeze for hakmem::wide::Wide<N>
 impl<const N: usize> core::marker::Move for hakmem::wide::Wide<N>
-impl<const N: usize> core::marker::Send for hakmem::wide::Wide<N> where [u64; N]: core::marker::Send
-impl<const N: usize> core::marker::Sync for hakmem::wide::Wide<N> where [u64; N]: core::marker::Sync
-impl<const N: usize> core::marker::Unpin for hakmem::wide::Wide<N> where [u64; N]: core::marker::Unpin
-impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N> where [u64; N]: core::marker::UnsafeUnpin
-impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N> where [u64; N]: core::panic::unwind_safe::RefUnwindSafe
-impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N> where [u64; N]: core::panic::unwind_safe::UnwindSafe
+impl<const N: usize> core::marker::Send for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::Sync for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::Unpin for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N>
+impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N>
+impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N>
 pub mod hakmem::word
 pub trait hakmem::word::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static
 pub const hakmem::word::Word::BITS: u32
@@ -2766,14 +2766,14 @@ pub fn hakmem::wide::Wide<N>::xor_scan_in<I: hakmem::isa::Isa>(self, I) -> Self
 pub fn hakmem::wide::Wide<N>::zip(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::zip_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 impl<const N: usize> core::marker::Forget for hakmem::wide::Wide<N>
-impl<const N: usize> core::marker::Freeze for hakmem::wide::Wide<N> where [u64; N]: core::marker::Freeze
+impl<const N: usize> core::marker::Freeze for hakmem::wide::Wide<N>
 impl<const N: usize> core::marker::Move for hakmem::wide::Wide<N>
-impl<const N: usize> core::marker::Send for hakmem::wide::Wide<N> where [u64; N]: core::marker::Send
-impl<const N: usize> core::marker::Sync for hakmem::wide::Wide<N> where [u64; N]: core::marker::Sync
-impl<const N: usize> core::marker::Unpin for hakmem::wide::Wide<N> where [u64; N]: core::marker::Unpin
-impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N> where [u64; N]: core::marker::UnsafeUnpin
-impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N> where [u64; N]: core::panic::unwind_safe::RefUnwindSafe
-impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N> where [u64; N]: core::panic::unwind_safe::UnwindSafe
+impl<const N: usize> core::marker::Send for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::Sync for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::Unpin for hakmem::wide::Wide<N>
+impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N>
+impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N>
+impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N>
 pub trait hakmem::Bits: hakmem::word::Word
 pub fn hakmem::Bits::below_lowest_set(self) -> Self
 pub fn hakmem::Bits::blend(self, Self, Self) -> Self
