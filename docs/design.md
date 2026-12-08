@@ -472,12 +472,17 @@ measurement, or a reason the question is wrong, an issue is welcome.
 - Should `detect()` treat Zen 1 and 2 as a level of their own, or keep
   that to the `portable` feature?
 - Should `Isa` be opened to user-defined levels?
-- Wider lanes for 64-byte blocks, which is how simdjson and the scan
-  engines work: `codegen/src/bin/loops/scan.rs` has a draft of `U8x32`
-  and `U8x64` behind tokens, 1.7 times the sixteen-lane speed on a full
-  classification. Missing: the tokens as `Isa` levels, NEON pairs, and
-  a better SWAR fallback (`Swar16::lut16_nibbles` runs at a tenth of
-  PSHUFB).
+- The wider lanes act on the whole register, as sixteen do, so on
+  AVX2 `shuffle` and the unpacks cost a cross-half permute more than
+  their mnemonic, and `concat_shift` goes through XMM pairs. Kernels
+  written for the per-128-bit instructions (the transposes of the
+  Hilbert planes, simdjson's previous byte) would want those as
+  methods of their own, with a law of their own. None is built.
+- NEON has no carrier wider than sixteen: `U8x32` and `U8x64` are
+  pairs there, which is two and four registers, and what NEON code
+  does by hand anyway.
+- A better SWAR fallback: `Swar16::lut16_nibbles` runs at a tenth of
+  PSHUFB, and the pairs inherit it.
 
 **Performance**
 

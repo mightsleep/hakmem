@@ -7,13 +7,20 @@
 //! tricks of [`Bits`] take over. That boundary is where simdjson's first
 //! stage hands its masks to its second.
 //!
-//! Two widths. [`U8x8`] is eight lanes in a `u64` by SWAR, always
+//! [`U8x8`] is eight lanes in a `u64` by SWAR, always
 //! available and the one the exhaustive tests run on. Sixteen lanes come
 //! per instruction set: `X86x16` in an XMM register at an x86 level with
 //! SSSE3, `Neon16` on aarch64, [`Swar16`] as two `U8x8` halves anywhere.
 //! [`U8x16`] is the one the build proves, and `U8x16::load(bytes)` needs
 //! nothing more; under a token from [`crate::isa`], `I::U8x16` is that
 //! level's, made with `I::U8x16::load(cpu, bytes)`.
+//!
+//! Wider is the same trait. [`U8x32`] and [`U8x64`] are a YMM and a ZMM
+//! register where the level has AVX2 or AVX-512 (`X86x32`, `X86x64`), and
+//! a [`Pair`] of the narrower carrier anywhere else; `I::U8x32` and
+//! `I::U8x64` under a token. Every operation keeps its meaning over the
+//! whole register: `shuffle` reaches all 64 lanes, where the instruction
+//! named after it reaches sixteen.
 //!
 //! A carrier's value is a proof that the CPU has its instructions, which
 //! is why the [`Lanes`] constructors take the token and why the intrinsic

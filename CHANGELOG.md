@@ -48,6 +48,25 @@ the cell basis `(x, x ^ y)`, was 1.06 on `u64`: half the lookups and
 more of everything else.
 The decode stays per key there: two suffix XORs are about as fast.
 
+`Lanes` at 32 and 64: `I::U8x32` and `I::U8x64` on every level, next to
+`I::U8x16`, and `U8x32` and `U8x64` for what the build proves. `X86x32`
+is a YMM register at a level with AVX2 and `X86x64` a ZMM register at
+one with AVX-512 BW, VBMI and GFNI; everywhere else the carrier is
+`Pair<L>`, two of the narrower one side by side, which is also what the
+registers are tested against (`laws::lanes_agree`). The contract did not
+change with the width: `shuffle`, `unpack_lo`, `unpack_hi` and
+`concat_shift` act on the whole register, where VPSHUFB, VPUNPCK and
+VPALIGNR in a YMM or ZMM act on each 128 bits by themselves. With
+AVX-512 that is one VPERMB or VPERMI2B; with AVX2 `shuffle` is two
+VPSHUFB and a blend, an unpack is two unpacks and a VPERM2I128, and
+`concat_shift` goes through two XMM pairs. A compare on 64 lanes is a
+mask register, and `cmp_eq(..).to_bitmask()` compiles to VPCMPEQB into
+`k` and a KMOVQ. Classifying a 9 MB disassembly into six classes
+(`codegen/src/bin/loops/scan.rs`, the same kernel at every width), on
+Zen 5: 29 GB/s at 64 lanes, 26 at 32 lanes with AVX2, 11 at 16 lanes.
+A pair runs at the speed of its halves: 10 GB/s at any width without
+AVX2.
+
 ## 0.2.0, 2026-09-26: A Nocturne of Curves
 
 `hakmem::hilbert::Hilbert2`: 2D Hilbert indices over any `Word`,
