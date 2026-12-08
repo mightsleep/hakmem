@@ -26,11 +26,14 @@ bit tricks they are made of. `no_std`, no dependencies, stable Rust, no
 | 2D Morton keys from coordinates, 1024 points | **0.17 µs** | `zorder` 1.9 µs, 0.89 with its BMI2 path |
 | a rectangle as 16 sorted ranges of keys | 0.3 µs Morton, 1.1 µs Hilbert | |
 | can a block of keys hold a point of the rectangle | 10 to 100 ns | |
+| the next key of the rectangle, for a scan that met one outside it | **6.7 ns** Morton, 18 ns Hilbert | `zoc` 82 ns |
 | rank over 2^20 bits, 1024 queries | **1.3 µs** | `sux` 2.0 µs |
 | Levenshtein, 64-byte pattern over 1 KiB of text | **2.4 µs** | `strsim` 44 µs |
 
 One thread of a Zen 5; the column rows pick AVX2 or AVX-512 at run
-time and need no build flags. Where this crate loses, and it does, the
+time and need no build flags, and the scan row is built with
+`target-cpu=native`, the incumbent too. Where this crate loses, and it
+does, the
 [tables below](#benchmarks-against-the-crates-people-use) say so.
 
 Every function comes with the laws it obeys, exported as property
@@ -51,9 +54,10 @@ red.
 Morton and Hilbert codes in 2D and 3D, a point at a time or a column
 at a time (`encode_columns`, `decode_columns`, `from_morton_in_place`),
 and the query side of a sorted key column: a rectangle as a few ranges
-to seek (`cover`), and whether a block of keys, a row group or a
-granule by its least and greatest key, can hold anything in it
-(`intersects`).
+to seek (`cover`), whether a block of keys, a row group or a granule by
+its least and greatest key, can hold anything in it (`intersects`), and
+the next key of the rectangle at or after one that is not (`bigmin`,
+`litmax` going down).
 
 ```rust
 use hakmem::prelude::*;
