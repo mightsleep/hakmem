@@ -1,7 +1,7 @@
 # Generated from nix/workflows.nix (workflows/update-flake-lock.yml): edit there, then `nix run .#snapshots -- workflows`.
 # Weekly PRs: the flake inputs (nixpkgs, fenix, crane, advisory-db; CI on
-# that PR runs hakmem-audit against the fresh RustSec DB) and the action
-# pins.
+# that PR runs hakmem-audit against the fresh RustSec DB) and the pins
+# a flake update does not move (the actions, Chart.js).
 name: update-flake-lock
 "on":
   schedule:
@@ -64,6 +64,8 @@ jobs:
         gh pr comment "$PR" --body-file summary.md
   # The action pins, which dependabot no longer watches: nix/actions.json
   # moved by `nix run .#bump-actions`, the files rendered again, one PR.
+  # Chart.js rides along: `nix run .#bump-chartjs` moves the exact
+  # version in flake.nix and its entry in the lock.
   # A push that changes .github/workflows needs a token with the
   # Workflows permission: FLAKE_LOCK_TOKEN must have it, the default
   # token never does.
@@ -87,6 +89,7 @@ jobs:
         # change under .github/workflows, so it would only fail later.
         [ -n "$TOKEN" ] || { echo "::error::FLAKE_LOCK_TOKEN is not set; it needs contents, pull requests and workflows permission" >&2; exit 1; }
         nix run .#bump-actions | tee changes.txt
+        nix run .#bump-chartjs | tee -a changes.txt
         [ -s changes.txt ] || exit 0
         nix run .#snapshots -- workflows
         git config user.name "github-actions[bot]"

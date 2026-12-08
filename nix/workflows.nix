@@ -223,8 +223,8 @@
     "workflows/update-flake-lock.yml" =
       comment ''
         Weekly PRs: the flake inputs (nixpkgs, fenix, crane, advisory-db; CI on
-        that PR runs hakmem-audit against the fresh RustSec DB) and the action
-        pins.''
+        that PR runs hakmem-audit against the fresh RustSec DB) and the pins
+        a flake update does not move (the actions, Chart.js).''
       {
         name = "update-flake-lock";
         on = {
@@ -291,6 +291,8 @@
             comment ''
               The action pins, which dependabot no longer watches: nix/actions.json
               moved by `nix run .#bump-actions`, the files rendered again, one PR.
+              Chart.js rides along: `nix run .#bump-chartjs` moves the exact
+              version in flake.nix and its entry in the lock.
               A push that changes .github/workflows needs a token with the
               Workflows permission: FLAKE_LOCK_TOKEN must have it, the default
               token never does.''
@@ -313,6 +315,7 @@
                     # change under .github/workflows, so it would only fail later.
                     [ -n "$TOKEN" ] || { echo "::error::FLAKE_LOCK_TOKEN is not set; it needs contents, pull requests and workflows permission" >&2; exit 1; }
                     nix run .#bump-actions | tee changes.txt
+                    nix run .#bump-chartjs | tee -a changes.txt
                     [ -s changes.txt ] || exit 0
                     nix run .#snapshots -- workflows
                     ${bot}git switch -c bump-actions
@@ -1000,6 +1003,29 @@ in {
         '';
       });
       meta.description = "Move the action pins in nix/actions.json to their newest releases";
+    };
+
+    # Chart.js to the newest release of the major it is on: jsdelivr
+    # resolves the range, flake.nix gets the exact version, the lock its
+    # bytes. Prints the move, or nothing when there is none.
+    apps.bump-chartjs = {
+      type = "app";
+      program = lib.getExe (pkgs.writeShellApplication {
+        name = "hakmem-bump-chartjs";
+        runtimeInputs = [pkgs.curl pkgs.jq pkgs.coreutils pkgs.gnugrep pkgs.gnused];
+        text = ''
+          flake=flake.nix
+          old=$(grep -oE 'chart\.js@[0-9]+\.[0-9]+\.[0-9]+/' "$flake" | head -n1 | sed 's|.*@||; s|/||')
+          [ -n "$old" ] || { echo "no exact chart.js version in $flake; run it from the repository root" >&2; exit 1; }
+          new=$(curl -fsS "https://data.jsdelivr.com/v1/packages/npm/chart.js/resolved?specifier=''${old%%.*}" | jq -r .version)
+          [[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "jsdelivr resolved chart.js to '$new'" >&2; exit 1; }
+          [ "$new" != "$old" ] || exit 0
+          sed -i "s|chart\.js@$old/|chart.js@$new/|" "$flake"
+          nix flake update chartjs >&2
+          echo "chart.js: $old -> $new"
+        '';
+      });
+      meta.description = "Move Chart.js in flake.nix and flake.lock to the newest release of its major";
     };
   };
 }
