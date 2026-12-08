@@ -7,6 +7,7 @@
 extern crate alloc;
 
 pub mod affine;
+mod bigmin;
 pub mod bits;
 pub mod cookbook;
 mod cover;
@@ -38,6 +39,7 @@ pub mod x86;
 /// and view types come back from methods and are not here; name them from
 /// their modules.
 pub mod prelude {
+    pub use crate::bigmin::Rect2;
     pub use crate::bits::Bits;
     pub use crate::curve::{Curve2, Curve3};
     pub use crate::dilated::{Dilated, Morton2, Morton3};

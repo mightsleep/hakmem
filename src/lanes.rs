@@ -7,13 +7,20 @@
 //! tricks of [`Bits`] take over. That boundary is where simdjson's first
 //! stage hands its masks to its second.
 //!
-//! Two widths. [`U8x8`] is eight lanes in a `u64` by SWAR, always
+//! [`U8x8`] is eight lanes in a `u64` by SWAR, always
 //! available and the one the exhaustive tests run on. Sixteen lanes come
 //! per instruction set: `X86x16` in an XMM register at an x86 level with
 //! SSSE3, `Neon16` on aarch64, [`Swar16`] as two `U8x8` halves anywhere.
 //! [`U8x16`] is the one the build proves, and `U8x16::load(bytes)` needs
 //! nothing more; under a token from [`crate::isa`], `I::U8x16` is that
 //! level's, made with `I::U8x16::load(cpu, bytes)`.
+//!
+//! Wider is the same trait. [`U8x32`] and [`U8x64`] are a YMM and a ZMM
+//! register where the level has AVX2 or AVX-512 (`X86x32`, `X86x64`), and
+//! a [`Pair`] of the narrower carrier anywhere else; `I::U8x32` and
+//! `I::U8x64` under a token. Every operation keeps its meaning over the
+//! whole register: `shuffle` reaches all 64 lanes, where the instruction
+//! named after it reaches sixteen.
 //!
 //! A carrier's value is a proof that the CPU has its instructions, which
 //! is why the [`Lanes`] constructors take the token and why the intrinsic
@@ -990,10 +997,754 @@ mod x86 {
             Self::from_halves_in(crate::isa::Native, lo, hi)
         }
     }
+
+    /// The wider registers: AVX2 and AVX-512. Most of their byte
+    /// instructions work in each 128-bit quarter by itself, where the
+    /// contract of [`Lanes`] is the whole register, so `shuffle`, the
+    /// unpacks and `concat_shift` cost more than their mnemonic here.
+    mod wide {
+        use core::arch::x86_64::{
+            __m256i, __m512i, _mm_cvtsi32_si128, _mm256_add_epi8, _mm256_adds_epu8,
+            _mm256_and_si256, _mm256_avg_epu8, _mm256_blendv_epi8, _mm256_broadcastsi128_si256,
+            _mm256_castsi256_si128, _mm256_cmpeq_epi8, _mm256_extracti128_si256,
+            _mm256_gf2p8affine_epi64_epi8, _mm256_loadu_si256, _mm256_maddubs_epi16,
+            _mm256_max_epu8, _mm256_min_epu8, _mm256_movemask_epi8, _mm256_or_si256,
+            _mm256_permute2x128_si256, _mm256_sad_epu8, _mm256_set_m128i, _mm256_set1_epi8,
+            _mm256_set1_epi64x, _mm256_shuffle_epi8, _mm256_sll_epi16, _mm256_slli_epi16,
+            _mm256_srl_epi16, _mm256_storeu_si256, _mm256_sub_epi8, _mm256_subs_epu8,
+            _mm256_unpackhi_epi8, _mm256_unpacklo_epi8, _mm256_xor_si256, _mm512_add_epi8,
+            _mm512_adds_epu8, _mm512_and_si512, _mm512_avg_epu8, _mm512_broadcast_i32x4,
+            _mm512_castsi256_si512, _mm512_castsi512_si256, _mm512_cmpeq_epi8_mask,
+            _mm512_cmple_epu8_mask, _mm512_cmplt_epu8_mask, _mm512_extracti64x4_epi64,
+            _mm512_gf2p8affine_epi64_epi8, _mm512_inserti64x4, _mm512_loadu_si512,
+            _mm512_maddubs_epi16, _mm512_maskz_permutex2var_epi8, _mm512_maskz_permutexvar_epi8,
+            _mm512_max_epu8, _mm512_min_epu8, _mm512_movepi8_mask, _mm512_movm_epi8,
+            _mm512_or_si512, _mm512_permutex2var_epi8, _mm512_reduce_add_epi64, _mm512_sad_epu8,
+            _mm512_set1_epi8, _mm512_set1_epi64, _mm512_shuffle_epi8, _mm512_storeu_si512,
+            _mm512_sub_epi8, _mm512_subs_epu8, _mm512_xor_si512,
+        };
+        use core::marker::PhantomData;
+
+        use super::super::{Affine8, Lanes, Pair, affine_by_lut16, rotl_by_shifts, sra_by_shifts};
+        use super::X86x16;
+        use crate::isa::{X86Avx2, X86Avx512};
+
+        /// Thirty-two lanes in a YMM register, at an x86 level with AVX2.
+        #[derive(Clone, Copy)]
+        pub struct X86x32<L>(__m256i, PhantomData<L>);
+
+        // SAFETY, for every intrinsic below: a value of `X86x32<L>` exists,
+        // so the CPU has `L`'s features, AVX2 among them, and GFNI where
+        // `L::GFNI` says so.
+        impl<L: X86Avx2> X86x32<L> {
+            #[inline]
+            const fn r(v: __m256i) -> Self {
+                Self(v, PhantomData)
+            }
+
+            /// Lanes `0..16` from `lo`, `16..32` from `hi`.
+            #[inline]
+            #[must_use]
+            pub fn from_halves(lo: X86x16<L>, hi: X86x16<L>) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_set_m128i(hi.0, lo.0) })
+            }
+
+            /// The two halves, lanes `0..16` and `16..32`.
+            #[inline]
+            #[must_use]
+            pub fn halves(self) -> (X86x16<L>, X86x16<L>) {
+                // SAFETY: see above.
+                unsafe {
+                    (
+                        X86x16::r(_mm256_castsi256_si128(self.0)),
+                        X86x16::r(_mm256_extracti128_si256::<1>(self.0)),
+                    )
+                }
+            }
+
+            #[inline]
+            fn bytes(self) -> [u8; 32] {
+                let mut out = [0u8; 32];
+                // SAFETY: see above; an unaligned store of 32 bytes into 32.
+                unsafe { _mm256_storeu_si256(out.as_mut_ptr().cast(), self.0) };
+                out
+            }
+
+            /// 16-bit lanes shifted, and the bits that crossed a byte
+            /// masked: AVX2 has no byte shift either.
+            #[inline]
+            fn shift_by_words(self, n: u32, left: bool) -> Self {
+                if n >= 8 {
+                    return Self::zero(self.isa());
+                }
+                // SAFETY: see above.
+                let count = unsafe { _mm_cvtsi32_si128(n.cast_signed()) };
+                if left {
+                    // SAFETY: see above.
+                    Self::r(unsafe { _mm256_sll_epi16(self.0, count) })
+                        .and(Self::splat(self.isa(), 0xFFu8 << n))
+                } else {
+                    // SAFETY: see above.
+                    Self::r(unsafe { _mm256_srl_epi16(self.0, count) })
+                        .and(Self::splat(self.isa(), 0xFF >> n))
+                }
+            }
+        }
+
+        impl<L: X86Avx2> Lanes for X86x32<L> {
+            const LANES: usize = 32;
+            type Bitmask = u32;
+            type Isa = L;
+
+            #[inline]
+            fn isa(self) -> L {
+                // SAFETY: the value exists, see above.
+                unsafe { L::assume() }
+            }
+
+            #[inline]
+            fn splat(isa: L, b: u8) -> Self {
+                let _ = isa;
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_set1_epi8(b.cast_signed()) })
+            }
+
+            #[inline]
+            fn load(isa: L, bytes: &[u8]) -> Self {
+                let _ = isa;
+                assert!(
+                    bytes.len() == 32,
+                    "U8x32::load needs 32 bytes, got {}",
+                    bytes.len()
+                );
+                // SAFETY: see above; an unaligned load of the 32 bytes
+                // the assert counted.
+                Self::r(unsafe { _mm256_loadu_si256(bytes.as_ptr().cast()) })
+            }
+
+            #[inline]
+            fn lane(self, i: usize) -> u8 {
+                self.bytes()[i]
+            }
+
+            #[inline]
+            fn and(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_and_si256(self.0, other.0) })
+            }
+
+            #[inline]
+            fn or(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_or_si256(self.0, other.0) })
+            }
+
+            #[inline]
+            fn xor(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_xor_si256(self.0, other.0) })
+            }
+
+            #[inline]
+            fn not(self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_xor_si256(self.0, _mm256_set1_epi8(-1)) })
+            }
+
+            #[inline]
+            fn add(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_add_epi8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn sub(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_sub_epi8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn shl(self, n: u32) -> Self {
+                if L::GFNI {
+                    self.affine(Affine8::shl(n))
+                } else {
+                    self.shift_by_words(n, true)
+                }
+            }
+
+            #[inline]
+            fn shr(self, n: u32) -> Self {
+                if L::GFNI {
+                    self.affine(Affine8::shr(n))
+                } else {
+                    self.shift_by_words(n, false)
+                }
+            }
+
+            #[inline]
+            fn cmp_eq(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_cmpeq_epi8(self.0, other.0) })
+            }
+
+            /// `a <= b` iff `min(a, b) == a`.
+            #[inline]
+            fn cmp_le(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_cmpeq_epi8(_mm256_min_epu8(self.0, other.0), self.0) })
+            }
+
+            /// The table in both halves: VPSHUFB looks up within its own.
+            #[inline]
+            fn lut16(self, table: [u8; 16]) -> Self {
+                let table = <X86x16<L> as Lanes>::load(self.isa(), &table);
+                // SAFETY: see above.
+                Self::r(unsafe {
+                    _mm256_shuffle_epi8(_mm256_broadcastsi128_si256(table.0), self.0)
+                })
+            }
+
+            #[inline]
+            fn to_bitmask(self) -> u32 {
+                // SAFETY: see above.
+                unsafe { _mm256_movemask_epi8(self.0) }.cast_unsigned()
+            }
+
+            #[inline]
+            fn min(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_min_epu8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn max(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_max_epu8(self.0, other.0) })
+            }
+
+            /// VPSHUFB reads four index bits and stays in its half, so
+            /// each half of the table is laid in both halves and shuffled
+            /// by the whole index, and index bit 4 picks between the two:
+            /// shifted to the top of its byte, it is what VPBLENDVB reads.
+            /// A top bit set zeroes both, as the contract asks.
+            #[inline]
+            fn shuffle(self, idx: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe {
+                    let low = _mm256_permute2x128_si256::<0x00>(self.0, self.0);
+                    let high = _mm256_permute2x128_si256::<0x11>(self.0, self.0);
+                    _mm256_blendv_epi8(
+                        _mm256_shuffle_epi8(low, idx.0),
+                        _mm256_shuffle_epi8(high, idx.0),
+                        _mm256_slli_epi16::<3>(idx.0),
+                    )
+                })
+            }
+
+            /// As two pairs of XMM registers: VPALIGNR in a YMM slides
+            /// each half by itself, which is another function.
+            #[inline]
+            fn concat_shift(self, other: Self, n: usize) -> Self {
+                let pair = |x: Self| {
+                    let (lo, hi) = x.halves();
+                    Pair::from_halves(lo, hi)
+                };
+                let (lo, hi) = pair(self).concat_shift(pair(other), n).halves();
+                Self::from_halves(lo, hi)
+            }
+
+            #[inline]
+            fn add_sat(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_adds_epu8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn sub_sat(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_subs_epu8(self.0, other.0) })
+            }
+
+            /// The unpacks interleave within each half; the low halves of
+            /// both results are the interleave of lanes `0..16`.
+            #[inline]
+            fn unpack_lo(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe {
+                    _mm256_permute2x128_si256::<0x20>(
+                        _mm256_unpacklo_epi8(self.0, other.0),
+                        _mm256_unpackhi_epi8(self.0, other.0),
+                    )
+                })
+            }
+
+            #[inline]
+            fn unpack_hi(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe {
+                    _mm256_permute2x128_si256::<0x31>(
+                        _mm256_unpacklo_epi8(self.0, other.0),
+                        _mm256_unpackhi_epi8(self.0, other.0),
+                    )
+                })
+            }
+
+            /// VPSADBW leaves a sum in each 64-bit quarter.
+            #[inline]
+            fn sum_abs_diff(self, other: Self) -> u32 {
+                // SAFETY: see above.
+                let sums = Self::r(unsafe { _mm256_sad_epu8(self.0, other.0) }).bytes();
+                // Each quarter is at most 8 × 255: two bytes.
+                (0..4)
+                    .map(|q| u32::from(u16::from_le_bytes([sums[8 * q], sums[8 * q + 1]])))
+                    .sum()
+            }
+
+            #[inline]
+            fn mul_add_pairs(self, weights: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_maddubs_epi16(self.0, weights.0) })
+            }
+
+            #[inline]
+            fn avg_round(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm256_avg_epu8(self.0, other.0) })
+            }
+
+            /// As on sixteen lanes: one `gf2p8affineqb` with GFNI and the
+            /// constant term as an XOR, two nibble lookups without.
+            #[inline]
+            fn affine(self, map: Affine8) -> Self {
+                if !L::GFNI {
+                    return affine_by_lut16(self, map);
+                }
+                // SAFETY: see above; `L::GFNI` was checked just before.
+                let linear = Self::r(unsafe {
+                    _mm256_gf2p8affine_epi64_epi8::<0>(
+                        self.0,
+                        _mm256_set1_epi64x(map.matrix().cast_signed()),
+                    )
+                });
+                if map.is_linear() {
+                    linear
+                } else {
+                    linear.xor(Self::splat(self.isa(), map.add()))
+                }
+            }
+
+            #[inline]
+            fn sra(self, n: u32) -> Self {
+                if L::GFNI {
+                    self.affine(Affine8::sra(n))
+                } else {
+                    sra_by_shifts(self, n)
+                }
+            }
+
+            #[inline]
+            fn rotl(self, n: u32) -> Self {
+                if L::GFNI {
+                    self.affine(Affine8::rotl(n))
+                } else {
+                    rotl_by_shifts(self, n)
+                }
+            }
+
+            #[inline]
+            fn rotr(self, n: u32) -> Self {
+                if L::GFNI {
+                    self.affine(Affine8::rotr(n))
+                } else {
+                    rotl_by_shifts(self, (8 - n % 8) % 8)
+                }
+            }
+        }
+
+        /// Sixty-four lanes in a ZMM register, at an x86 level with
+        /// AVX-512 BW, VBMI and GFNI.
+        ///
+        /// A compare is a mask register and
+        /// [`to_bitmask`](Lanes::to_bitmask) reads one, so a compare
+        /// folded straight into a bitmask never becomes bytes; VPERMB
+        /// and VPERMI2B cross the whole register in one instruction.
+        #[derive(Clone, Copy)]
+        pub struct X86x64<L>(__m512i, PhantomData<L>);
+
+        /// Lane numbers, and the two interleaves of `self` (0..64) with
+        /// `other` (64..128) as VPERMI2B indexes them.
+        const IOTA: [u8; 64] = {
+            let mut t = [0u8; 64];
+            let mut i = 0;
+            while i < 64 {
+                // Below 64.
+                #[allow(clippy::cast_possible_truncation)]
+                {
+                    t[i] = i as u8;
+                }
+                i += 1;
+            }
+            t
+        };
+        const fn interleave(from: u8) -> [u8; 64] {
+            let mut t = [0u8; 64];
+            let mut k = 0;
+            while k < 32 {
+                // Below 32.
+                #[allow(clippy::cast_possible_truncation)]
+                let lane = from + k as u8;
+                t[2 * k] = lane;
+                t[2 * k + 1] = 64 + lane;
+                k += 1;
+            }
+            t
+        }
+        const UNPACK_LO: [u8; 64] = interleave(0);
+        const UNPACK_HI: [u8; 64] = interleave(32);
+
+        // SAFETY, for every intrinsic below: a value of `X86x64<L>` exists,
+        // so the CPU has `L`'s features: AVX-512 F, BW and VBMI, and GFNI.
+        impl<L: X86Avx512> X86x64<L> {
+            #[inline]
+            const fn r(v: __m512i) -> Self {
+                Self(v, PhantomData)
+            }
+
+            /// Lanes `0..32` from `lo`, `32..64` from `hi`.
+            #[inline]
+            #[must_use]
+            pub fn from_halves(lo: X86x32<L>, hi: X86x32<L>) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_inserti64x4::<1>(_mm512_castsi256_si512(lo.0), hi.0) })
+            }
+
+            /// The two halves, lanes `0..32` and `32..64`.
+            #[inline]
+            #[must_use]
+            pub fn halves(self) -> (X86x32<L>, X86x32<L>) {
+                // SAFETY: see above.
+                unsafe {
+                    (
+                        X86x32::r(_mm512_castsi512_si256(self.0)),
+                        X86x32::r(_mm512_extracti64x4_epi64::<1>(self.0)),
+                    )
+                }
+            }
+
+            #[inline]
+            fn bytes(self) -> [u8; 64] {
+                let mut out = [0u8; 64];
+                // SAFETY: see above; an unaligned store of 64 bytes into 64.
+                unsafe { _mm512_storeu_si512(out.as_mut_ptr().cast(), self.0) };
+                out
+            }
+
+            #[inline]
+            fn constant(isa: L, bytes: &[u8; 64]) -> Self {
+                <Self as Lanes>::load(isa, bytes)
+            }
+        }
+
+        impl<L: X86Avx512> Lanes for X86x64<L> {
+            const LANES: usize = 64;
+            type Bitmask = u64;
+            type Isa = L;
+
+            #[inline]
+            fn isa(self) -> L {
+                // SAFETY: the value exists, see above.
+                unsafe { L::assume() }
+            }
+
+            #[inline]
+            fn splat(isa: L, b: u8) -> Self {
+                let _ = isa;
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_set1_epi8(b.cast_signed()) })
+            }
+
+            #[inline]
+            fn load(isa: L, bytes: &[u8]) -> Self {
+                let _ = isa;
+                assert!(
+                    bytes.len() == 64,
+                    "U8x64::load needs 64 bytes, got {}",
+                    bytes.len()
+                );
+                // SAFETY: see above; an unaligned load of the 64 bytes
+                // the assert counted.
+                Self::r(unsafe { _mm512_loadu_si512(bytes.as_ptr().cast()) })
+            }
+
+            #[inline]
+            fn lane(self, i: usize) -> u8 {
+                self.bytes()[i]
+            }
+
+            #[inline]
+            fn and(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_and_si512(self.0, other.0) })
+            }
+
+            #[inline]
+            fn or(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_or_si512(self.0, other.0) })
+            }
+
+            #[inline]
+            fn xor(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_xor_si512(self.0, other.0) })
+            }
+
+            #[inline]
+            fn not(self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_xor_si512(self.0, _mm512_set1_epi8(-1)) })
+            }
+
+            #[inline]
+            fn add(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_add_epi8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn sub(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_sub_epi8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn shl(self, n: u32) -> Self {
+                self.affine(Affine8::shl(n))
+            }
+
+            #[inline]
+            fn shr(self, n: u32) -> Self {
+                self.affine(Affine8::shr(n))
+            }
+
+            #[inline]
+            fn cmp_eq(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_movm_epi8(_mm512_cmpeq_epi8_mask(self.0, other.0)) })
+            }
+
+            #[inline]
+            fn cmp_le(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_movm_epi8(_mm512_cmple_epu8_mask(self.0, other.0)) })
+            }
+
+            #[inline]
+            fn cmp_lt(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_movm_epi8(_mm512_cmplt_epu8_mask(self.0, other.0)) })
+            }
+
+            /// The table in all four quarters.
+            #[inline]
+            fn lut16(self, table: [u8; 16]) -> Self {
+                let table = <X86x16<L> as Lanes>::load(self.isa(), &table);
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_shuffle_epi8(_mm512_broadcast_i32x4(table.0), self.0) })
+            }
+
+            #[inline]
+            fn to_bitmask(self) -> u64 {
+                // SAFETY: see above.
+                unsafe { _mm512_movepi8_mask(self.0) }
+            }
+
+            #[inline]
+            fn min(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_min_epu8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn max(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_max_epu8(self.0, other.0) })
+            }
+
+            /// VPERMB reads six index bits, the whole register; the top
+            /// bit zeroes through the mask.
+            #[inline]
+            fn shuffle(self, idx: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe {
+                    _mm512_maskz_permutexvar_epi8(!_mm512_movepi8_mask(idx.0), idx.0, self.0)
+                })
+            }
+
+            /// VPERMI2B over the two registers with the lane numbers moved
+            /// up by `n`; the mask zeroes the lanes past the end.
+            #[inline]
+            fn concat_shift(self, other: Self, n: usize) -> Self {
+                let Ok(n) = u8::try_from(n) else {
+                    return Self::zero(self.isa());
+                };
+                if n >= 128 {
+                    return Self::zero(self.isa());
+                }
+                let idx = Self::constant(self.isa(), &IOTA).add(Self::splat(self.isa(), n));
+                // SAFETY: see above.
+                Self::r(unsafe {
+                    let inside = _mm512_cmplt_epu8_mask(idx.0, _mm512_set1_epi8(i8::MIN));
+                    _mm512_maskz_permutex2var_epi8(inside, self.0, idx.0, other.0)
+                })
+            }
+
+            #[inline]
+            fn add_sat(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_adds_epu8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn sub_sat(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_subs_epu8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn unpack_lo(self, other: Self) -> Self {
+                let idx = Self::constant(self.isa(), &UNPACK_LO);
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_permutex2var_epi8(self.0, idx.0, other.0) })
+            }
+
+            #[inline]
+            fn unpack_hi(self, other: Self) -> Self {
+                let idx = Self::constant(self.isa(), &UNPACK_HI);
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_permutex2var_epi8(self.0, idx.0, other.0) })
+            }
+
+            #[inline]
+            fn sum_abs_diff(self, other: Self) -> u32 {
+                // SAFETY: see above.
+                let sum = unsafe { _mm512_reduce_add_epi64(_mm512_sad_epu8(self.0, other.0)) };
+                // At most 64 × 255.
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let sum = sum as u32;
+                sum
+            }
+
+            #[inline]
+            fn mul_add_pairs(self, weights: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_maddubs_epi16(self.0, weights.0) })
+            }
+
+            #[inline]
+            fn avg_round(self, other: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_avg_epu8(self.0, other.0) })
+            }
+
+            #[inline]
+            fn affine(self, map: Affine8) -> Self {
+                // SAFETY: see above.
+                let linear = Self::r(unsafe {
+                    _mm512_gf2p8affine_epi64_epi8::<0>(
+                        self.0,
+                        _mm512_set1_epi64(map.matrix().cast_signed()),
+                    )
+                });
+                if map.is_linear() {
+                    linear
+                } else {
+                    linear.xor(Self::splat(self.isa(), map.add()))
+                }
+            }
+
+            #[inline]
+            fn sra(self, n: u32) -> Self {
+                self.affine(Affine8::sra(n))
+            }
+
+            #[inline]
+            fn rotl(self, n: u32) -> Self {
+                self.affine(Affine8::rotl(n))
+            }
+
+            #[inline]
+            fn rotr(self, n: u32) -> Self {
+                self.affine(Affine8::rotr(n))
+            }
+        }
+
+        // The bytes, as every other carrier compares and prints them.
+        macro_rules! bytes_eq_debug {
+            ($t:ident, $bound:ident, $name:literal) => {
+                impl<L: $bound> PartialEq for $t<L> {
+                    #[inline]
+                    fn eq(&self, other: &Self) -> bool {
+                        self.bytes() == other.bytes()
+                    }
+                }
+
+                impl<L: $bound> Eq for $t<L> {}
+
+                impl<L: $bound> core::fmt::Debug for $t<L> {
+                    // Debug output, not a hot path.
+                    #[allow(clippy::missing_inline_in_public_items)]
+                    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                        f.debug_tuple($name).field(&self.bytes()).finish()
+                    }
+                }
+            };
+        }
+
+        // A level that is its own proof (`Native`, when the build has the
+        // features) needs no token for the plain constructors.
+        macro_rules! plain_constructors {
+            ($t:ident, $bound:ident, $lanes:literal) => {
+                impl<L: $bound + Default> $t<L> {
+                    /// `b` in every lane.
+                    #[inline]
+                    #[must_use]
+                    pub fn splat(b: u8) -> Self {
+                        <Self as Lanes>::splat(L::default(), b)
+                    }
+
+                    #[doc = concat!("Lanes from ", $lanes, " bytes, lane 0 first.")]
+                    /// # Panics
+                    #[doc = concat!("If `bytes.len() != ", $lanes, "`.")]
+                    #[inline]
+                    #[must_use]
+                    pub fn load(bytes: &[u8]) -> Self {
+                        <Self as Lanes>::load(L::default(), bytes)
+                    }
+
+                    /// Every lane zero.
+                    #[inline]
+                    #[must_use]
+                    pub fn zero() -> Self {
+                        <Self as Lanes>::zero(L::default())
+                    }
+                }
+            };
+        }
+
+        plain_constructors!(X86x32, X86Avx2, "32");
+        plain_constructors!(X86x64, X86Avx512, "64");
+
+        bytes_eq_debug!(X86x32, X86Avx2, "U8x32");
+        bytes_eq_debug!(X86x64, X86Avx512, "U8x64");
+    }
+
+    pub use wide::{X86x32, X86x64};
 }
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-pub use x86::X86x16;
+pub use x86::{X86x16, X86x32, X86x64};
 
 // --- 16 lanes on aarch64: NEON --------------------------------------------------------
 
@@ -1552,6 +2303,422 @@ pub type NativeU8x16 = Swar16<crate::isa::Native>;
 /// `U8x16::splat(b)` and `U8x16::load(bytes)` make, no token asked. For
 /// another level, `I::U8x16` with that level's token.
 pub type U8x16 = NativeU8x16;
+
+// --- twice the lanes anywhere: two carriers side by side ----------------
+
+mod pair {
+    use super::{Affine8, Lanes};
+    use crate::word::Word;
+
+    /// A bitmask word and the word twice its width: what
+    /// [`Lanes::to_bitmask`] of a [`Pair`] is made of.
+    // Public in a private module: the bound on `Pair` has to name it, and
+    // nobody else has to. The three words below are all there will be.
+    pub trait Half: Word {
+        /// The word of twice the bits.
+        type Double: Word;
+        /// `lo` in the low half, `hi` in the high half.
+        fn join(lo: Self, hi: Self) -> Self::Double;
+    }
+
+    macro_rules! half {
+        ($($half:ty => $double:ty),*) => {$(
+            impl Half for $half {
+                type Double = $double;
+                #[inline]
+                fn join(lo: Self, hi: Self) -> $double {
+                    <$double>::from(lo) | <$double>::from(hi) << <$half>::BITS
+                }
+            }
+        )*};
+    }
+
+    half!(u8 => u16, u16 => u32, u32 => u64);
+
+    /// Twice the lanes of `L`: two registers side by side, the low lanes
+    /// in the first.
+    ///
+    /// Sound wherever `L` is, so it is how a level without a wider
+    /// register has the wider carrier, and what a wider register is
+    /// checked against. Per-lane operations run on each half. The three
+    /// that cross lanes are compositions of the halves' own:
+    /// [`shuffle`](Lanes::shuffle) is two shuffles and a blend on the
+    /// index bit that names the half, [`unpack_lo`](Lanes::unpack_lo) is
+    /// both unpacks of the low halves, and
+    /// [`concat_shift`](Lanes::concat_shift) is two windows over four
+    /// registers.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    pub struct Pair<L>([L; 2]);
+
+    impl<L: Lanes> Pair<L> {
+        /// Lanes `0..L::LANES` from `lo`, the rest from `hi`.
+        #[inline]
+        #[must_use]
+        pub const fn from_halves(lo: L, hi: L) -> Self {
+            Self([lo, hi])
+        }
+
+        /// The two halves, low lanes first.
+        #[inline]
+        #[must_use]
+        pub fn halves(self) -> (L, L) {
+            self.0.into()
+        }
+
+        #[inline]
+        fn map(self, other: Self, f: impl Fn(L, L) -> L) -> Self {
+            Self([f(self.0[0], other.0[0]), f(self.0[1], other.0[1])])
+        }
+
+        #[inline]
+        fn each(self, f: impl Fn(L) -> L) -> Self {
+            Self([f(self.0[0]), f(self.0[1])])
+        }
+    }
+
+    /// With a level the build proves, the plain constructors need no token.
+    impl<L: Lanes<Isa: Default>> Pair<L>
+    where
+        L::Bitmask: Half,
+    {
+        /// `b` in every lane.
+        #[inline]
+        #[must_use]
+        pub fn splat(b: u8) -> Self {
+            <Self as Lanes>::splat(L::Isa::default(), b)
+        }
+
+        /// Lanes from `2 * L::LANES` bytes, lane 0 first.
+        ///
+        /// # Panics
+        ///
+        /// If `bytes.len()` is anything else.
+        #[inline]
+        #[must_use]
+        pub fn load(bytes: &[u8]) -> Self {
+            <Self as Lanes>::load(L::Isa::default(), bytes)
+        }
+
+        /// Every lane zero.
+        #[inline]
+        #[must_use]
+        pub fn zero() -> Self {
+            Self::splat(0)
+        }
+    }
+
+    impl<L: Lanes> Lanes for Pair<L>
+    where
+        L::Bitmask: Half,
+    {
+        const LANES: usize = 2 * L::LANES;
+        type Bitmask = <L::Bitmask as Half>::Double;
+        type Isa = L::Isa;
+
+        #[inline]
+        fn isa(self) -> L::Isa {
+            self.0[0].isa()
+        }
+
+        #[inline]
+        fn splat(isa: L::Isa, b: u8) -> Self {
+            Self([L::splat(isa, b); 2])
+        }
+
+        #[inline]
+        fn load(isa: L::Isa, bytes: &[u8]) -> Self {
+            assert!(
+                bytes.len() == Self::LANES,
+                "Pair::load needs {} bytes, got {}",
+                Self::LANES,
+                bytes.len()
+            );
+            let (lo, hi) = bytes.split_at(L::LANES);
+            Self([L::load(isa, lo), L::load(isa, hi)])
+        }
+
+        #[inline]
+        fn lane(self, i: usize) -> u8 {
+            if i < L::LANES {
+                self.0[0].lane(i)
+            } else {
+                self.0[1].lane(i - L::LANES)
+            }
+        }
+
+        #[inline]
+        fn and(self, other: Self) -> Self {
+            self.map(other, L::and)
+        }
+
+        #[inline]
+        fn or(self, other: Self) -> Self {
+            self.map(other, L::or)
+        }
+
+        #[inline]
+        fn xor(self, other: Self) -> Self {
+            self.map(other, L::xor)
+        }
+
+        #[inline]
+        fn not(self) -> Self {
+            self.each(L::not)
+        }
+
+        #[inline]
+        fn add(self, other: Self) -> Self {
+            self.map(other, L::add)
+        }
+
+        #[inline]
+        fn sub(self, other: Self) -> Self {
+            self.map(other, L::sub)
+        }
+
+        #[inline]
+        fn shl(self, n: u32) -> Self {
+            self.each(|h| h.shl(n))
+        }
+
+        #[inline]
+        fn shr(self, n: u32) -> Self {
+            self.each(|h| h.shr(n))
+        }
+
+        #[inline]
+        fn cmp_eq(self, other: Self) -> Self {
+            self.map(other, L::cmp_eq)
+        }
+
+        #[inline]
+        fn cmp_le(self, other: Self) -> Self {
+            self.map(other, L::cmp_le)
+        }
+
+        #[inline]
+        fn lut16(self, table: [u8; 16]) -> Self {
+            self.each(|h| h.lut16(table))
+        }
+
+        #[inline]
+        fn to_bitmask(self) -> Self::Bitmask {
+            Half::join(self.0[0].to_bitmask(), self.0[1].to_bitmask())
+        }
+
+        // The provided per-lane methods, sent to the halves so that each
+        // keeps the instruction its carrier has for it.
+
+        #[inline]
+        fn cmp_lt(self, other: Self) -> Self {
+            self.map(other, L::cmp_lt)
+        }
+
+        #[inline]
+        fn blend(self, other: Self, mask: Self) -> Self {
+            Self([
+                self.0[0].blend(other.0[0], mask.0[0]),
+                self.0[1].blend(other.0[1], mask.0[1]),
+            ])
+        }
+
+        #[inline]
+        fn min(self, other: Self) -> Self {
+            self.map(other, L::min)
+        }
+
+        #[inline]
+        fn max(self, other: Self) -> Self {
+            self.map(other, L::max)
+        }
+
+        #[inline]
+        fn lut16_nibbles(self, lo: [u8; 16], hi: [u8; 16]) -> Self {
+            self.each(|h| h.lut16_nibbles(lo, hi))
+        }
+
+        #[inline]
+        fn add_sat(self, other: Self) -> Self {
+            self.map(other, L::add_sat)
+        }
+
+        #[inline]
+        fn sub_sat(self, other: Self) -> Self {
+            self.map(other, L::sub_sat)
+        }
+
+        #[inline]
+        fn sum_abs_diff(self, other: Self) -> u32 {
+            self.0[0].sum_abs_diff(other.0[0]) + self.0[1].sum_abs_diff(other.0[1])
+        }
+
+        #[inline]
+        fn mul_add_pairs(self, weights: Self) -> Self {
+            self.map(weights, L::mul_add_pairs)
+        }
+
+        #[inline]
+        fn affine(self, map: Affine8) -> Self {
+            self.each(|h| h.affine(map))
+        }
+
+        #[inline]
+        fn reverse_bits(self) -> Self {
+            self.each(L::reverse_bits)
+        }
+
+        #[inline]
+        fn sra(self, n: u32) -> Self {
+            self.each(|h| h.sra(n))
+        }
+
+        #[inline]
+        fn rotl(self, n: u32) -> Self {
+            self.each(|h| h.rotl(n))
+        }
+
+        #[inline]
+        fn avg_round(self, other: Self) -> Self {
+            self.map(other, L::avg_round)
+        }
+
+        #[inline]
+        fn avg_floor(self, other: Self) -> Self {
+            self.map(other, L::avg_floor)
+        }
+
+        #[inline]
+        fn ternary(self, b: Self, c: Self, table: u8) -> Self {
+            Self([
+                self.0[0].ternary(b.0[0], c.0[0], table),
+                self.0[1].ternary(b.0[1], c.0[1], table),
+            ])
+        }
+
+        // The three that cross lanes.
+
+        /// A half's shuffle reads its index modulo the half's lanes and
+        /// zeroes on the top bit, so each half of the table is shuffled by
+        /// the whole index and the bit worth `L::LANES` picks between them.
+        #[inline]
+        fn shuffle(self, idx: Self) -> Self {
+            const { assert!(L::LANES.is_power_of_two() && L::LANES <= 64) };
+            // At most 64, so it fits.
+            #[allow(clippy::cast_possible_truncation)]
+            let half_bit = L::splat(self.isa(), L::LANES as u8);
+            let zero = L::zero(self.isa());
+            idx.each(|i| {
+                let low = i.and(half_bit).cmp_eq(zero);
+                self.0[1].shuffle(i).blend(self.0[0].shuffle(i), low)
+            })
+        }
+
+        /// The window starts in one of four registers and ends in the
+        /// next, for either half of the result.
+        #[inline]
+        fn concat_shift(self, other: Self, n: usize) -> Self {
+            let zero = L::zero(self.isa());
+            let part = |k: usize| match k {
+                0 => self.0[0],
+                1 => self.0[1],
+                2 => other.0[0],
+                3 => other.0[1],
+                _ => zero,
+            };
+            let (q, r) = (n / L::LANES, n % L::LANES);
+            Self([
+                part(q).concat_shift(part(q + 1), r),
+                part(q + 1).concat_shift(part(q + 2), r),
+            ])
+        }
+
+        #[inline]
+        fn unpack_lo(self, other: Self) -> Self {
+            Self([
+                self.0[0].unpack_lo(other.0[0]),
+                self.0[0].unpack_hi(other.0[0]),
+            ])
+        }
+
+        #[inline]
+        fn unpack_hi(self, other: Self) -> Self {
+            Self([
+                self.0[1].unpack_lo(other.0[1]),
+                self.0[1].unpack_hi(other.0[1]),
+            ])
+        }
+    }
+
+    impl<L: Lanes> core::fmt::Debug for Pair<L>
+    where
+        L::Bitmask: Half,
+    {
+        // Debug output, not a hot path.
+        #[allow(clippy::missing_inline_in_public_items)]
+        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            let mut bytes = [0u8; 64];
+            for (i, byte) in bytes.iter_mut().enumerate().take(Self::LANES) {
+                *byte = self.lane(i);
+            }
+            let name = match Self::LANES {
+                16 => "U8x16",
+                32 => "U8x32",
+                64 => "U8x64",
+                _ => "Pair",
+            };
+            f.debug_tuple(name).field(&&bytes[..Self::LANES]).finish()
+        }
+    }
+}
+
+pub use pair::Pair;
+
+/// Thirty-two lanes of [`Native`](crate::isa::Native): a YMM register
+/// when the build has AVX2, two [`U8x16`] side by side otherwise.
+#[cfg(all(
+    target_arch = "x86_64",
+    target_feature = "avx2",
+    not(feature = "portable")
+))]
+pub type NativeU8x32 = X86x32<crate::isa::Native>;
+/// Thirty-two lanes of [`Native`](crate::isa::Native): a YMM register
+/// when the build has AVX2, two [`U8x16`] side by side otherwise.
+#[cfg(not(all(
+    target_arch = "x86_64",
+    target_feature = "avx2",
+    not(feature = "portable")
+)))]
+pub type NativeU8x32 = Pair<NativeU8x16>;
+/// Sixty-four lanes of [`Native`](crate::isa::Native): a ZMM register
+/// when the build has AVX-512 BW, VBMI and GFNI, two [`U8x32`] side by
+/// side otherwise.
+#[cfg(all(
+    target_arch = "x86_64",
+    target_feature = "avx512bw",
+    target_feature = "avx512vbmi",
+    target_feature = "gfni",
+    not(feature = "portable")
+))]
+pub type NativeU8x64 = X86x64<crate::isa::Native>;
+/// Sixty-four lanes of [`Native`](crate::isa::Native): a ZMM register
+/// when the build has AVX-512 BW, VBMI and GFNI, two [`U8x32`] side by
+/// side otherwise.
+#[cfg(not(all(
+    target_arch = "x86_64",
+    target_feature = "avx512bw",
+    target_feature = "avx512vbmi",
+    target_feature = "gfni",
+    not(feature = "portable")
+)))]
+pub type NativeU8x64 = Pair<NativeU8x32>;
+
+/// Thirty-two lanes with the instructions the build proves. For another
+/// level, `I::U8x32` with that level's token.
+pub type U8x32 = NativeU8x32;
+/// Sixty-four lanes with the instructions the build proves: one bit a
+/// lane fills a `u64`. For another level, `I::U8x64` with that level's
+/// token.
+pub type U8x64 = NativeU8x64;
 
 // One `Eq` and one `Debug` for every 16-lane carrier, over `halves`: the
 // portable one used to derive its own and print two `U8x8`s where the

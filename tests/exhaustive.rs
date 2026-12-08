@@ -743,3 +743,62 @@ fn zip_moves_every_bit() {
     assert!(laws::zip_is_two_expands(u32::MAX, u32::MAX));
     assert!(laws::zip_is_two_expands(u64::MAX, u64::MAX));
 }
+
+/// `bigmin` and `litmax` on the 16 × 16 grid of `u8`, both curves:
+/// every rectangle against every bound, against `intersects` on
+/// intervals of every start and five lengths, and walking the cover.
+#[test]
+#[cfg_attr(debug_assertions, ignore = "exhaustive sweep: run with --release")]
+fn bigmin_u8_every_rectangle() {
+    for x0 in 0..16u8 {
+        for x1 in x0..16 {
+            for y0 in 0..16u8 {
+                for y1 in y0..16 {
+                    let (x, y) = ((x0, x1), (y0, y1));
+                    for k in 0..=255u8 {
+                        assert!(
+                            laws::morton2_bigmin_matches_cells(k, x, y),
+                            "Morton bigmin {k} {x:?} {y:?}"
+                        );
+                        assert!(
+                            laws::morton2_litmax_matches_cells(k, x, y),
+                            "Morton litmax {k} {x:?} {y:?}"
+                        );
+                        assert!(
+                            laws::hilbert2_bigmin_matches_cells(k, x, y),
+                            "Hilbert bigmin {k} {x:?} {y:?}"
+                        );
+                        assert!(
+                            laws::hilbert2_litmax_matches_cells(k, x, y),
+                            "Hilbert litmax {k} {x:?} {y:?}"
+                        );
+                        assert!(
+                            laws::litmax_is_bigmin_mirrored(k, x, y),
+                            "litmax mirrored {k} {x:?} {y:?}"
+                        );
+                        for len in [0u8, 1, 4, 17, 100] {
+                            let keys = (k, k.saturating_add(len));
+                            assert!(
+                                laws::morton2_bigmin_agrees_with_intersects(keys, x, y),
+                                "Morton {keys:?} {x:?} {y:?}"
+                            );
+                            assert!(
+                                laws::hilbert2_bigmin_agrees_with_intersects(keys, x, y),
+                                "Hilbert {keys:?} {x:?} {y:?}"
+                            );
+                        }
+                    }
+                    let mut out = [(0u8, 0u8); 257];
+                    assert!(
+                        laws::morton2_bigmin_walks_the_cover(x, y, &mut out),
+                        "Morton walk {x:?} {y:?}"
+                    );
+                    assert!(
+                        laws::hilbert2_bigmin_walks_the_cover(x, y, &mut out),
+                        "Hilbert walk {x:?} {y:?}"
+                    );
+                }
+            }
+        }
+    }
+}

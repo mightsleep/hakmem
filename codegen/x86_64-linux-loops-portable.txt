@@ -1,3 +1,127 @@
+bigmin bigmin.rs:197  293 insns  znver5 65.2  x86-64-v3 81.2
+  272  dilated::bigmin
+  148    dilated::bigmin_in<u64>
+  141      bigmin::morton_bigmin<u64>
+  124    bigmin::new
+  106      word::zip<u64> ×2 → word::zip_in<u64, isa::Native> → word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → word::expand_broadword<u64>
+   16      bigmin::clip
+   21  (not hakmem)
+bigmin bigmin.rs:279  51 insns  znver5 8.0  x86-64-v3 13.2
+       calls bigmin::hilbert_bigmin::<u64>
+   31  hilbert::bigmin
+   17    bigmin::clip
+   13      cover::inclusive
+   20  (not hakmem)
+bigmin bigmin.rs:286  169 insns  znver5 32.3  x86-64-v3 51.2
+  150  dilated::bigmin_in<u64>
+  143    bigmin::morton_bigmin<u64>
+   79      bigmin::halves<u64> ×2
+   17      word::and
+    7      bigmin::lanes<u64>
+    7      word::not
+    6      word::or
+    2      word::is_zero<u64>
+    2      word::wrapping_sub
+    1      word::shl
+   19  (not hakmem)
+bigmin bigmin.rs:196  23 insns  znver5 4.9  x86-64-v3 6.2
+       calls bigmin::hilbert_bigmin::<u64>
+    9  hilbert::bigmin_in<u64>
+    4    bigmin::bounds<u64>
+   14  (not hakmem)
+bigmin bigmin.rs:197  287 insns  znver5 72.2  x86-64-v3 83.1
+  266  dilated::litmax
+  133    bigmin::new
+  117      word::zip<u64> ×2 → word::zip_in<u64, isa::Native> → word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → word::expand_broadword<u64>
+   15      bigmin::clip
+  133    dilated::litmax_in<u64> → bigmin::morton_litmax<u64>
+   76      bigmin::halves<u64> ×2
+   17      word::and
+   11      word::or
+    8      bigmin::lanes<u64>
+    3      word::not
+    3      word::wrapping_sub
+    2      word::is_zero<u64>
+    1      word::shl
+   21  (not hakmem)
+bigmin bigmin.rs:329  51 insns  znver5 8.0  x86-64-v3 13.2
+       calls bigmin::hilbert_litmax::<u64>
+   31  hilbert::litmax
+   17    bigmin::clip
+   13      cover::inclusive
+   20  (not hakmem)
+bigmin bigmin.rs:197  159 insns  znver5 35.2  x86-64-v3 48.2
+  145  dilated::litmax_in<u64> → bigmin::morton_litmax<u64>
+   73    bigmin::halves<u64> ×2
+   21      bigmin::below_top<u64> ×2
+   15      word::or
+   12      word::not
+    9      word::and
+    8      word::xor
+    4      bigmin::ones_if<u64>
+   19    word::and
+   12    word::or
+    7    bigmin::lanes<u64>
+    5      word::and
+    2      word::shr
+    3    word::not
+    3    word::wrapping_sub
+    2    word::is_zero<u64>
+    1    word::shl
+   14  (not hakmem)
+bigmin bigmin.rs:196  23 insns  znver5 4.9  x86-64-v3 6.2
+       calls bigmin::hilbert_litmax::<u64>
+    9  hilbert::litmax_in<u64>
+    4    bigmin::bounds<u64>
+   14  (not hakmem)
+bigmin bigmin.rs:220  144 insns  znver5 37.1  x86-64-v3 58.1
+  139  dilated::bigmin_in<u64> → bigmin::morton_bigmin<u64>
+   78    bigmin::halves<u64> ×2
+   20      bigmin::below_top<u64> ×2
+   15      word::and
+   14      word::or
+   12      word::xor
+    8      word::not
+    3      bigmin::ones_if<u64>
+   18    word::and
+   10    word::or
+    8    word::not
+    7    bigmin::lanes<u64>
+    5      word::and
+    2      word::shr
+    2    word::is_zero<u64>
+    2    word::wrapping_sub
+    1    word::shl
+    5  (not hakmem)
+bigmin bigmin.rs:221  15 insns  znver5 6.0  x86-64-v3 8.0
+       calls bigmin::hilbert_bigmin::<u64>
+    9  hilbert::bigmin_in<u64>
+    3    bigmin::bounds<u64>
+    6  (not hakmem)
+bigmin bigmin.rs:220  137 insns  znver5 39.0  x86-64-v3 55.1
+  132  dilated::litmax_in<u64> → bigmin::morton_litmax<u64>
+   74    bigmin::halves<u64> ×2
+   21      bigmin::below_top<u64> ×2
+   13      word::and
+   13      word::or
+   10      word::xor
+    9      word::not
+    4      bigmin::ones_if<u64>
+   18    word::and
+   11    word::or
+    7    bigmin::lanes<u64>
+    5      word::and
+    2      word::shr
+    3    word::not
+    3    word::wrapping_sub
+    2    word::is_zero<u64>
+    1    word::shl
+    5  (not hakmem)
+bigmin bigmin.rs:221  21 insns  znver5 6.1  x86-64-v3 7.2
+       calls bigmin::hilbert_litmax::<u64>
+   10  hilbert::litmax_in<u64>
+    4    bigmin::bounds<u64>
+   11  (not hakmem)
 hilbert hilbert.rs:199  43 insns  znver5 7.5  x86-64-v3 12.0
    34  dilated::encode<u64> → word::zip<u64> → word::zip_in<u64, isa::Native>
    30    word::pdep_in<isa::Native> → isa::pdep_u64 → word::expand_broadword<u64>

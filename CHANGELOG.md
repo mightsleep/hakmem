@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0, unreleased
+## 0.3.0, 2026-12-08: A Fugue in Sixty-Four Lanes
 
 `Hilbert2::from_morton_in_place` with AVX-512 VBMI, and `encode_columns`
 through it: the keys in byte planes, as `Hilbert3` has them, in place of
@@ -47,6 +47,66 @@ through a table with the frame folded into the index as two XORs, in
 the cell basis `(x, x ^ y)`, was 1.06 on `u64`: half the lookups and
 more of everything else.
 The decode stays per key there: two suffix XORs are about as fast.
+
+`Lanes` at 32 and 64: `I::U8x32` and `I::U8x64` on every level, next to
+`I::U8x16`, and `U8x32` and `U8x64` for what the build proves. `X86x32`
+is a YMM register at a level with AVX2 and `X86x64` a ZMM register at
+one with AVX-512 BW, VBMI and GFNI; everywhere else the carrier is
+`Pair<L>`, two of the narrower one side by side, which is also what the
+registers are tested against (`laws::lanes_agree`). The contract did not
+change with the width: `shuffle`, `unpack_lo`, `unpack_hi` and
+`concat_shift` act on the whole register, where VPSHUFB, VPUNPCK and
+VPALIGNR in a YMM or ZMM act on each 128 bits by themselves. With
+AVX-512 that is one VPERMB or VPERMI2B; with AVX2 `shuffle` is two
+VPSHUFB and a blend, an unpack is two unpacks and a VPERM2I128, and
+`concat_shift` goes through two XMM pairs. A compare on 64 lanes is a
+mask register, and `cmp_eq(..).to_bitmask()` compiles to VPCMPEQB into
+`k` and a KMOVQ. Classifying a 9 MB disassembly into six classes
+(`codegen/src/bin/loops/scan.rs`, the same kernel at every width), on
+Zen 5: 29 GB/s at 64 lanes, 26 at 32 lanes with AVX2, 11 at 16 lanes.
+A pair runs at the speed of its halves: 10 GB/s at any width without
+AVX2.
+
+`bigmin` and `litmax` on `Morton2` and `Hilbert2`: among the keys of a
+rectangle, the least at or above a bound and the greatest at or below
+one (Tropf and Herzog's BIGMIN and LITMAX, here for the Hilbert curve
+too). A scan of keys sorted on the curve calls `bigmin` with the first
+key it reads outside the rectangle, one seek per run; `bigmin(0, x, y)`
+starts it. No loop over the levels to find the node that holds the
+answer: the ancestors of the bound are its own high bits, and on
+Hilbert their frames are the two suffix XORs of `to_morton`, so for
+every level at once two leading-zero counts per axis say whether a
+later sibling meets the rectangle, and the deepest is a trailing-zero
+count. Inside that node the answer is a corner on Z-order and, on
+Hilbert, the run of a 64-state machine over the levels (frame and
+which bounds cut the node per axis; a table of 1 024 entries built by
+a `const fn` from the encode's level map). Z-order never leaves the
+code: dilation keeps order and the highest differing bit, so the
+comparisons and counts run on the code's two lanes, the sibling is
+picked by one-bit masks, and there is no PEXT or PDEP. In a lazy scan
+on `u64` (Zen 5, `target-cpu=native`; `benches/bigmin.rs`) a call is
+6.7 ns on Z-order (130 instructions, five a cycle) and 16 to 18 ns on
+Hilbert, which makes half the calls: a rectangle costs Z-order 15 to
+30 % less, and Hilbert half the seeks. Tropf and Herzog's loop is 60
+to 80 ns a call on the same scan, as `zoc` 0.6 and with constant
+masks alike: nine to twelve times. On bounds at random outside the
+rectangle the loop is 37 to 58 ns and Z-order stays at 6.7. When each
+call waits for the one before, as in a scan that seeks before it asks
+again, Z-order takes 6.7 ns, Hilbert 19 to 21 and the loop 62 to 99.
+Laws against the cells (exhaustive on `u8`, every rectangle and every
+bound, both curves), against `intersects`, and walking the exact
+`cover` up with `bigmin` and down with `litmax`. And against each
+other: complementing a key walks the curve backwards, which is the
+curve of a mirrored grid, so `litmax(to)` is `!bigmin(!to)` on the
+rectangle mirrored in both axes for Z-order and in `x` alone for
+Hilbert (`laws::litmax_is_bigmin_mirrored`). Both kernels are kept:
+on Z-order `litmax` by itself is a third cheaper than the round trip.
+
+`Rect2` holds a rectangle made inclusive, clipped and, for Z-order,
+dilated once, for `bigmin_in` and `litmax_in` on both curves and on
+`Curve2`. Z-order then takes 6.2 ns a call, `litmax` 4.2, and without
+BMI2 6.9 against 11.5 through ranges, the dilation being the
+difference.
 
 ## 0.2.0, 2026-09-26: A Nocturne of Curves
 

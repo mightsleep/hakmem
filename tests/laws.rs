@@ -747,7 +747,8 @@ mod board8 {
 // pits the vector instructions against the scalar definitions).
 mod lanes {
     use hakmem::affine::Affine8;
-    use hakmem::lanes::{U8x8, U8x16};
+    use hakmem::isa::Native;
+    use hakmem::lanes::{Pair, U8x8, U8x16, U8x32, U8x64};
     use hakmem::laws;
     use proptest::prelude::*;
 
@@ -760,6 +761,33 @@ mod lanes {
         #[test]
         fn u8x16_matches_reference(a in any::<[u8; 16]>(), b in any::<[u8; 16]>(), n in 0u32..10, t in any::<[u8; 16]>()) {
             prop_assert!(laws::lanes_match_reference(U8x16::load(&a), U8x16::load(&b), n, t));
+        }
+
+        #[test]
+        fn u8x32_matches_reference(a in any::<[u8; 32]>(), b in any::<[u8; 32]>(), n in 0u32..10, t in any::<[u8; 16]>()) {
+            prop_assert!(laws::lanes_match_reference(U8x32::load(&a), U8x32::load(&b), n, t));
+        }
+
+        #[test]
+        fn u8x64_matches_reference(a in any::<[u8; 64]>(), b in any::<[u8; 64]>(), n in 0u32..10, t in any::<[u8; 16]>()) {
+            prop_assert!(laws::lanes_match_reference(U8x64::load(&a), U8x64::load(&b), n, t));
+        }
+
+        // Indices that reach every lane and both halves: uniform bytes
+        // have the top bit set half the time, and then `shuffle` is zero.
+        #[test]
+        fn wide_shuffles_match_reference(a in any::<[u8; 64]>(), i in proptest::array::uniform32(0u8..64), j in proptest::array::uniform32(0u8..64), t in any::<[u8; 16]>()) {
+            let mut idx = [0u8; 64];
+            idx[..32].copy_from_slice(&i);
+            idx[32..].copy_from_slice(&j);
+            prop_assert!(laws::lanes_match_reference(U8x64::load(&a), U8x64::load(&idx), 1, t));
+            prop_assert!(laws::lanes_match_reference(U8x32::load(&a[..32]), U8x32::load(&idx[..32]), 1, t));
+        }
+
+        // A pair of SWAR words against the sixteen-lane carrier of the build.
+        #[test]
+        fn pair_of_u8x8_agrees_with_u8x16(a in any::<[u8; 16]>(), b in any::<[u8; 16]>(), n in 0u32..10, t in any::<[u8; 16]>()) {
+            prop_assert!(laws::lanes_agree::<Pair<U8x8>, U8x16>((hakmem::isa::Portable, Native), &a, &b, n, t));
         }
 
         #[test]
@@ -1029,6 +1057,150 @@ mod cover {
             prop_assert!(laws::hilbert2_cover_holds_points(x, y, &pts, &mut out));
             prop_assert!(laws::morton2_intersects_agrees_with_cover(x, y, &pts, &mut out));
             prop_assert!(laws::hilbert2_intersects_agrees_with_cover(x, y, &pts, &mut out));
+        }
+    }
+}
+
+mod bigmin {
+    use hakmem::laws;
+    use hakmem::prelude::{Hilbert2, Morton2, Wide};
+    use hakmem::word::Word;
+    use proptest::prelude::*;
+
+    /// Both curves' laws against the cells at one bound.
+    fn cells<W: Word>(k: W, x: (W, W), y: (W, W)) -> bool {
+        laws::morton2_bigmin_matches_cells(k, x, y)
+            && laws::morton2_litmax_matches_cells(k, x, y)
+            && laws::hilbert2_bigmin_matches_cells(k, x, y)
+            && laws::hilbert2_litmax_matches_cells(k, x, y)
+            && laws::litmax_is_bigmin_mirrored(k, x, y)
+    }
+
+    /// One rectangle against the bounds that matter: the ends of the
+    /// word, each curve's keys of its corners and one either side.
+    fn check_u16(x: (u16, u16), y: (u16, u16)) {
+        let corners = [(x.0, y.0), (x.1, y.0), (x.0, y.1), (x.1, y.1)];
+        let mut bounds = vec![0u16, 1, u16::MAX - 1, u16::MAX];
+        for (cx, cy) in corners {
+            let (cx, cy) = (cx.min(255), cy.min(255));
+            for k in [
+                Morton2::<u16>::encode(cx, cy).code(),
+                Hilbert2::<u16>::encode(cx, cy).index(),
+            ] {
+                bounds.extend([k.wrapping_sub(1), k, k.wrapping_add(1)]);
+            }
+        }
+        for k in bounds {
+            assert!(cells(k, x, y), "{k} {x:?} {y:?}");
+        }
+        let mut out = vec![(0u16, 0u16); 65_537];
+        assert!(
+            laws::morton2_bigmin_walks_the_cover(x, y, &mut out),
+            "Morton walk {x:?} {y:?}"
+        );
+        assert!(
+            laws::hilbert2_bigmin_walks_the_cover(x, y, &mut out),
+            "Hilbert walk {x:?} {y:?}"
+        );
+    }
+
+    #[test]
+    fn edges_and_corners() {
+        let cases = [
+            ((0u16, 255u16), (0u16, 255u16)),
+            ((0, 0), (0, 0)),
+            ((255, 255), (255, 255)),
+            ((1, 2), (0, 0)),
+            ((7, 8), (7, 8)),
+            ((0, 300), (100, 400)),
+            ((256, 300), (0, 10)),
+            ((127, 128), (0, 255)),
+            ((3, 200), (64, 64)),
+            ((0, 255), (128, 128)),
+        ];
+        for (x, y) in cases {
+            check_u16(x, y);
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(96))]
+        #[test]
+        fn random_u16(k in any::<u16>(), p in 0u16..300, q in 0u16..300, r in 0u16..300, s in 0u16..300) {
+            let (x, y) = ((p.min(q), p.max(q)), (r.min(s), r.max(s)));
+            prop_assert!(cells(k, x, y));
+        }
+
+        #[test]
+        fn walks_u16(p in 0u16..300, q in 0u16..300, r in 0u16..300, s in 0u16..300) {
+            let (x, y) = ((p.min(q), p.max(q)), (r.min(s), r.max(s)));
+            let mut out = vec![(0u16, 0u16); 65_537];
+            prop_assert!(laws::morton2_bigmin_walks_the_cover(x, y, &mut out));
+            prop_assert!(laws::hilbert2_bigmin_walks_the_cover(x, y, &mut out));
+        }
+
+        /// Small rectangles on the `u32` (16 levels), `u64` and `u128`
+        /// grids, the same offsets lifted high, bounds at a cell of the
+        /// rectangle on either curve, one either side, or anywhere.
+        #[test]
+        fn small_rectangles_wide_carriers(
+            x0 in any::<u16>(), w in 0u16..12, y0 in any::<u16>(), h in 0u16..12,
+            c in any::<(u16, u16)>(), noise in any::<(u32, u64, u128)>(),
+        ) {
+            let (x0, y0) = (x0.saturating_sub(w), y0.saturating_sub(h));
+            let (dx, dy) = (c.0 % (w + 1), c.1 % (h + 1));
+            let x32 = (u32::from(x0), u32::from(x0 + w));
+            let y32 = (u32::from(y0), u32::from(y0 + h));
+            let (cx, cy) = (u32::from(x0 + dx), u32::from(y0 + dy));
+            for k in [Morton2::<u32>::encode(cx, cy).code(), Hilbert2::<u32>::encode(cx, cy).index()] {
+                for k in [k, k.wrapping_add(1), k.wrapping_sub(1), noise.0] {
+                    prop_assert!(cells(k, x32, y32));
+                }
+            }
+            let lift64 = |v: u16| u64::from(v) << 15;
+            let x64 = (lift64(x0), lift64(x0) + u64::from(w));
+            let y64 = (lift64(y0), lift64(y0) + u64::from(h));
+            let (cx, cy) = (x64.0 + u64::from(dx), y64.0 + u64::from(dy));
+            for k in [Morton2::<u64>::encode(cx, cy).code(), Hilbert2::<u64>::encode(cx, cy).index()] {
+                for k in [k, k.wrapping_add(1), k.wrapping_sub(1), noise.1] {
+                    prop_assert!(cells(k, x64, y64));
+                }
+            }
+            let lift128 = |v: u16| u128::from(v) << 47;
+            let x128 = (lift128(x0), lift128(x0) + u128::from(w));
+            let y128 = (lift128(y0), lift128(y0) + u128::from(h));
+            let (cx, cy) = (x128.0 + u128::from(dx), y128.0 + u128::from(dy));
+            for k in [Morton2::<u128>::encode(cx, cy).code(), Hilbert2::<u128>::encode(cx, cy).index()] {
+                for k in [k, k.wrapping_add(1), k.wrapping_sub(1), noise.2] {
+                    prop_assert!(cells(k, x128, y128));
+                }
+            }
+        }
+
+        /// `Wide<2>`: 64 levels over two limbs.
+        #[test]
+        fn small_rectangles_wide2(x0 in any::<u64>(), w in 0u64..8, y0 in any::<u64>(), h in 0u64..8, k in any::<[u64; 2]>()) {
+            let wide = |v: u64| Wide::<2>::from_limbs([v, 0]);
+            let (x0, y0) = (x0.saturating_sub(w), y0.saturating_sub(h));
+            let x = (wide(x0), wide(x0 + w));
+            let y = (wide(y0), wide(y0 + h));
+            let (cx, cy) = (wide(x0 + w / 2), wide(y0 + h / 2));
+            for k in [Morton2::<Wide<2>>::encode(cx, cy).code(), Hilbert2::<Wide<2>>::encode(cx, cy).index(), Wide::<2>::from_limbs(k)] {
+                prop_assert!(cells(k, x, y));
+            }
+        }
+
+        /// Against `intersects` on large rectangles of the `u64` grid,
+        /// where the cells cannot be visited.
+        #[test]
+        fn agrees_with_intersects_u64(a in any::<u64>(), len in prop_oneof![0u64..64, 0u64..1 << 40, any::<u64>()],
+            p in any::<u32>(), q in any::<u32>(), r in any::<u32>(), s in any::<u32>()) {
+            let keys = (a, a.saturating_add(len));
+            let x = (u64::from(p.min(q)), u64::from(p.max(q)));
+            let y = (u64::from(r.min(s)), u64::from(r.max(s)));
+            prop_assert!(laws::morton2_bigmin_agrees_with_intersects(keys, x, y));
+            prop_assert!(laws::hilbert2_bigmin_agrees_with_intersects(keys, x, y));
+            prop_assert!(laws::litmax_is_bigmin_mirrored(a, x, y));
         }
     }
 }

@@ -30,10 +30,12 @@
       flake = false;
     };
     # Chart.js for the bench page (nix/bench.nix), served from gh-pages next
-    # to it. `@4` is a jsdelivr semver range, so the same weekly PR bumps it
-    # to the newest 4.x and the lock pins the bytes.
+    # to it. An exact version: a range such as `@4` serves new bytes under
+    # the old URL the day a release comes out, and the lock's hash fails
+    # until someone updates it. `nix run .#bump-chartjs` moves it to the
+    # newest release of the same major, weekly, with the action pins.
     chartjs = {
-      url = "file+https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.js";
+      url = "file+https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.js";
       flake = false;
     };
   };

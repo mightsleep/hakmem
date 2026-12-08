@@ -1,3 +1,30 @@
+bigmin	<alloc::vec::Vec<hakmem::bigmin::Rect2<u64>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<hakmem::bigmin::Rect2<u64>, core::iter::adapters::map::Map<core::slice::iter::Iter<((u64, u64), (u64, u64))>, bigmin::bench::{closure#11}>>>::from_iter
+bigmin	<hakmem::bigmin::Rect2<u64>>::new::<core::ops::range::RangeInclusive<u64>, core::ops::range::RangeInclusive<u64>>
+bigmin	<hakmem::cover::Gaps<u64> as hakmem::cover::Sink<u64>>::emit_mask
+bigmin	<hakmem::cover::Merge<u64> as hakmem::cover::Sink<u64>>::emit_mask
+bigmin	<hakmem::dilated::ZQuadrants as hakmem::cover::Quadrants>::runs::<u64>
+bigmin	<hakmem::hilbert::HilbertQuadrants as hakmem::cover::Quadrants>::context::<u64>
+bigmin	<hakmem::hilbert::HilbertQuadrants as hakmem::cover::Quadrants>::runs::<u64>
+bigmin	bigmin::down::<hakmem::dilated::Morton2<u64>>
+bigmin	bigmin::down::<hakmem::hilbert::Hilbert2<u64>>
+bigmin	bigmin::runs::<hakmem::dilated::Morton2<u64>>
+bigmin	bigmin::runs::<hakmem::hilbert::Hilbert2<u64>>
+bigmin	bigmin::scattered::<hakmem::dilated::Morton2<u64>, bigmin::rng::{closure#0}>
+bigmin	bigmin::scattered::<hakmem::hilbert::Hilbert2<u64>, bigmin::rng::{closure#0}>
+bigmin	bigmin::up::<hakmem::dilated::Morton2<u64>>
+bigmin	bigmin::up::<hakmem::hilbert::Hilbert2<u64>>
+bigmin	hakmem::bigmin::hilbert_bigmin::<u64>
+bigmin	hakmem::bigmin::hilbert_litmax::<u64>
+bigmin	hakmem::bigmin::hilbert_sibling::<u64> ×2
+bigmin	hakmem::cover::cover_ranges::<u64, hakmem::dilated::ZQuadrants, core::ops::range::RangeInclusive<u64>, core::ops::range::RangeInclusive<u64>>
+bigmin	hakmem::cover::cover_ranges::<u64, hakmem::hilbert::HilbertQuadrants, core::ops::range::RangeInclusive<u64>, core::ops::range::RangeInclusive<u64>>
+bigmin	hakmem::cover::threshold::<u64>
+bigmin	hakmem::cover::walk::<u64, hakmem::dilated::ZQuadrants, hakmem::cover::Gaps<u64>>
+bigmin	hakmem::cover::walk::<u64, hakmem::dilated::ZQuadrants, hakmem::cover::Merge<u64>>
+bigmin	hakmem::cover::walk::<u64, hakmem::hilbert::HilbertQuadrants, hakmem::cover::Gaps<u64>>
+bigmin	hakmem::cover::walk::<u64, hakmem::hilbert::HilbertQuadrants, hakmem::cover::Merge<u64>>
+bigmin	hakmem::hilbert::side::<u64>
+bigmin	hakmem::hilbert::side::<u64>::{closure#2}
 compact	<u64 as hakmem::bits::Bits>::compact
 compact	<u64 as hakmem::bits::Bits>::expand
 compact	hakmem::word::compress_broadword::<u64>

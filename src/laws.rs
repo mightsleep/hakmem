@@ -662,6 +662,31 @@ cover_laws! {
         |x, y| Hilbert2::<u16>::encode(x, y).index(), |x, y| Hilbert2::<u64>::encode(x, y).index();
 }
 
+/// Every cell of `x.0..=x.1` × `y.0..=y.1` clipped to the grid of
+/// `BITS / 2` levels, column by column.
+fn each_cell<W: Word>(x: (W, W), y: (W, W), mut f: impl FnMut(W, W)) {
+    let side = W::low_ones(W::BITS / 2);
+    let (x1, y1) = (x.1.min(side), y.1.min(side));
+    if x.0 > x1 || y.0 > y1 {
+        return;
+    }
+    let mut cx = x.0;
+    loop {
+        let mut cy = y.0;
+        loop {
+            f(cx, cy);
+            if cy == y1 {
+                break;
+            }
+            cy = cy.wrapping_add(W::ONE);
+        }
+        if cx == x1 {
+            break;
+        }
+        cx = cx.wrapping_add(W::ONE);
+    }
+}
+
 macro_rules! intersects_laws {
     ($($curve:ident . $key:ident => $small:ident, $wide:ident;)*) => {$(
         /// `intersects` against the cells, on any carrier: true exactly
@@ -670,25 +695,11 @@ macro_rules! intersects_laws {
         #[must_use]
         pub fn $small<W: Word>(keys: (W, W), x: (W, W), y: (W, W)) -> bool {
             use crate::prelude::*;
-            let side = W::low_ones(W::BITS / 2);
-            let (x1, y1) = (x.1.min(side), y.1.min(side));
             let mut any = false;
-            let mut cx = x.0;
-            while x.0 <= x1 && y.0 <= y1 {
-                let mut cy = y.0;
-                loop {
-                    let k = $curve::<W>::encode(cx, cy).$key();
-                    any |= keys.0 <= k && k <= keys.1;
-                    if cy == y1 {
-                        break;
-                    }
-                    cy = cy.wrapping_add(W::ONE);
-                }
-                if cx == x1 {
-                    break;
-                }
-                cx = cx.wrapping_add(W::ONE);
-            }
+            each_cell(x, y, |cx, cy| {
+                let k = $curve::<W>::encode(cx, cy).$key();
+                any |= keys.0 <= k && k <= keys.1;
+            });
             $curve::<W>::intersects(keys.0..=keys.1, x.0..=x.1, y.0..=y.1) == any
         }
 
@@ -728,6 +739,119 @@ macro_rules! intersects_laws {
 intersects_laws! {
     Morton2.code => morton2_intersects_matches_cells, morton2_intersects_agrees_with_cover;
     Hilbert2.index => hilbert2_intersects_matches_cells, hilbert2_intersects_agrees_with_cover;
+}
+
+macro_rules! bigmin_laws {
+    ($($curve:ident . $key:ident =>
+        $big:ident, $lit:ident, $agrees:ident, $walks:ident;)*) => {$(
+        /// `bigmin` against the cells, on any carrier: the least key at or
+        /// above `from` among the rectangle's cells, `None` when there is
+        /// none. It visits every cell, so keep the rectangle small past
+        /// `u16`.
+        #[must_use]
+        pub fn $big<W: Word>(from: W, x: (W, W), y: (W, W)) -> bool {
+            use crate::prelude::*;
+            let mut least = None;
+            each_cell(x, y, |cx, cy| {
+                let k = $curve::<W>::encode(cx, cy).$key();
+                if k >= from && least.is_none_or(|l| k < l) {
+                    least = Some(k);
+                }
+            });
+            $curve::<W>::bigmin(from, x.0..=x.1, y.0..=y.1).map(|c| c.$key()) == least
+        }
+
+        /// `litmax` against the cells: the greatest key at or below `to`
+        /// among the rectangle's cells, `None` when there is none.
+        #[must_use]
+        pub fn $lit<W: Word>(to: W, x: (W, W), y: (W, W)) -> bool {
+            use crate::prelude::*;
+            let mut greatest = None;
+            each_cell(x, y, |cx, cy| {
+                let k = $curve::<W>::encode(cx, cy).$key();
+                if k <= to && greatest.is_none_or(|g| k > g) {
+                    greatest = Some(k);
+                }
+            });
+            $curve::<W>::litmax(to, x.0..=x.1, y.0..=y.1).map(|c| c.$key()) == greatest
+        }
+
+        /// `bigmin` and `litmax` against `intersects`, on any carrier.
+        ///
+        /// The interval `keys` meets the rectangle exactly when the least
+        /// key of the rectangle at or above its start is within it, and
+        /// exactly when the greatest at or below its end is.
+        #[must_use]
+        pub fn $agrees<W: Word>(keys: (W, W), x: (W, W), y: (W, W)) -> bool {
+            use crate::prelude::*;
+            let meets = $curve::<W>::intersects(keys.0..=keys.1, x.0..=x.1, y.0..=y.1);
+            let up = $curve::<W>::bigmin(keys.0, x.0..=x.1, y.0..=y.1)
+                .is_some_and(|c| c.$key() <= keys.1);
+            let down = $curve::<W>::litmax(keys.1, x.0..=x.1, y.0..=y.1)
+                .is_some_and(|c| c.$key() >= keys.0);
+            keys.0 > keys.1 || (up == meets && down == meets)
+        }
+
+        /// A scan by `bigmin` reads exactly the runs of the exact cover.
+        ///
+        /// From `0` it lands on the first run's start, from one past each
+        /// run's end on the next one's, and past the last on nothing; and
+        /// `litmax` walks the same runs down from the top. `out` must
+        /// leave room for the exact cover (a budget the rectangle does
+        /// not fill); otherwise the law has nothing to compare and fails.
+        #[must_use]
+        pub fn $walks<W: Word>(x: (W, W), y: (W, W), out: &mut [(W, W)]) -> bool {
+            use crate::prelude::*;
+            let n = $curve::<W>::cover(x.0..=x.1, y.0..=y.1, out).len();
+            if n == out.len() {
+                return false;
+            }
+            let runs = &out[..n];
+            let up = |k: W| $curve::<W>::bigmin(k, x.0..=x.1, y.0..=y.1).map(|c| c.$key());
+            let down = |k: W| $curve::<W>::litmax(k, x.0..=x.1, y.0..=y.1).map(|c| c.$key());
+            let forward = up(W::ZERO) == runs.first().map(|r| r.0)
+                && runs.windows(2).all(|w| up(w[0].1.wrapping_add(W::ONE)) == Some(w[1].0))
+                && runs.last().is_none_or(|r| r.1 == W::ONES || up(r.1.wrapping_add(W::ONE)).is_none());
+            let backward = down(W::ONES) == runs.last().map(|r| r.1)
+                && runs.windows(2).all(|w| down(w[1].0.wrapping_sub(W::ONE)) == Some(w[0].1))
+                && runs.first().is_none_or(|r| r.0 == W::ZERO || down(r.0.wrapping_sub(W::ONE)).is_none());
+            forward && backward
+        }
+    )*};
+}
+
+bigmin_laws! {
+    Morton2.code => morton2_bigmin_matches_cells, morton2_litmax_matches_cells,
+        morton2_bigmin_agrees_with_intersects, morton2_bigmin_walks_the_cover;
+    Hilbert2.index => hilbert2_bigmin_matches_cells, hilbert2_litmax_matches_cells,
+        hilbert2_bigmin_agrees_with_intersects, hilbert2_bigmin_walks_the_cover;
+}
+
+/// LITMAX is BIGMIN read from the other end.
+///
+/// Complementing a key reverses its order and walks the curve
+/// backwards, and the curve walked backwards is the curve of a mirrored
+/// grid: Z-order mirrored in both axes, the Hilbert curve in `x` alone,
+/// its start and end being the two ends of one side. So
+/// `litmax(to, x, y) == !bigmin(!to, x', y')` with the rectangle mirrored
+/// the same way, on any carrier. `x` and `y` are inclusive; what lies
+/// past the grid is clipped first, as the methods clip it.
+#[must_use]
+pub fn litmax_is_bigmin_mirrored<W: Word>(to: W, x: (W, W), y: (W, W)) -> bool {
+    use crate::prelude::*;
+    let side = W::low_ones(W::BITS / 2);
+    if x.0 > side || y.0 > side {
+        // Nothing of it in the grid, from either end.
+        return Morton2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).is_none()
+            && Hilbert2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).is_none();
+    }
+    let mirror = |(lo, hi): (W, W)| (side.wrapping_sub(hi.min(side)), side.wrapping_sub(lo));
+    let (mx, my) = (mirror(x), mirror(y));
+    let morton = Morton2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).map(Morton2::code)
+        == Morton2::<W>::bigmin(to.not(), mx.0..=mx.1, my.0..=my.1).map(|c| c.code().not());
+    let hilbert = Hilbert2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).map(Hilbert2::index)
+        == Hilbert2::<W>::bigmin(to.not(), mx.0..=mx.1, y.0..=y.1).map(|c| c.index().not());
+    morton && hilbert
 }
 
 macro_rules! hilbert_in_place_order_law {
@@ -1957,6 +2081,82 @@ pub fn lane_maps_match_reference<L: Lanes>(lhs: L, rhs: L, n: u32, table: [u8; 1
             && u16::from(lhs.avg_floor(rhs).lane(i)) == u16::midpoint(u16::from(x), u16::from(y))
             && lhs.ternary(rhs, third, truth).lane(i) == x.ternary(y, z, truth)
     }) && L::zero(lhs.isa()).avg_round(L::zero(lhs.isa()).not()) == L::splat(lhs.isa(), 0x80)
+}
+
+/// Two carriers of the same width are the same lanes.
+///
+/// Every operation on `A` leaves the bytes it leaves on `B`. With a
+/// [`Pair`] on one side this pits a wide register against two narrow ones, and a pair of
+/// eight-lane SWAR words against whatever [`U8x16`] compiles to.
+///
+/// `lhs` and `rhs` are `A::LANES` bytes each; `rhs` doubles as the index
+/// of `shuffle` and the weights of `mul_add_pairs`, and `concat_shift` is
+/// checked for every offset.
+///
+/// # Panics
+///
+/// If the widths differ, or the slices are not that long.
+///
+/// [`Pair`]: crate::lanes::Pair
+#[must_use]
+pub fn lanes_agree<A: Lanes, B: Lanes>(
+    (ia, ib): (A::Isa, B::Isa),
+    lhs: &[u8],
+    rhs: &[u8],
+    n: u32,
+    table: [u8; 16],
+) -> bool {
+    assert!(
+        A::LANES == B::LANES,
+        "lanes_agree: carriers of different widths"
+    );
+    let same = |a: A, b: B| (0..A::LANES).all(|i| a.lane(i) == b.lane(i));
+    let (xa, ya) = (A::load(ia, lhs), A::load(ia, rhs));
+    let (xb, yb) = (B::load(ib, lhs), B::load(ib, rhs));
+    let (za, zb) = (xa.add(ya), xb.add(yb));
+    let mut matrix = [0u8; 8];
+    matrix.copy_from_slice(&table[..8]);
+    let map = Affine8::new(u64::from_le_bytes(matrix), table[8]);
+    let mut hi = table;
+    hi.rotate_left(5);
+    same(xa, xb)
+        && same(xa.and(ya), xb.and(yb))
+        && same(xa.or(ya), xb.or(yb))
+        && same(xa.xor(ya), xb.xor(yb))
+        && same(xa.not(), xb.not())
+        && same(xa.add(ya), xb.add(yb))
+        && same(xa.sub(ya), xb.sub(yb))
+        && same(xa.shl(n), xb.shl(n))
+        && same(xa.shr(n), xb.shr(n))
+        && same(xa.cmp_eq(ya), xb.cmp_eq(yb))
+        && same(xa.cmp_le(ya), xb.cmp_le(yb))
+        && same(xa.cmp_lt(ya), xb.cmp_lt(yb))
+        && same(xa.cmp_ge(ya), xb.cmp_ge(yb))
+        && same(xa.cmp_gt(ya), xb.cmp_gt(yb))
+        && same(xa.blend(ya, za), xb.blend(yb, zb))
+        && same(xa.min(ya), xb.min(yb))
+        && same(xa.max(ya), xb.max(yb))
+        && same(xa.lut16(table), xb.lut16(table))
+        && same(xa.lut16_nibbles(table, hi), xb.lut16_nibbles(table, hi))
+        && same(xa.shuffle(ya), xb.shuffle(yb))
+        && (0..=2 * A::LANES + 1).all(|k| same(xa.concat_shift(ya, k), xb.concat_shift(yb, k)))
+        && same(xa.add_sat(ya), xb.add_sat(yb))
+        && same(xa.sub_sat(ya), xb.sub_sat(yb))
+        && same(xa.unpack_lo(ya), xb.unpack_lo(yb))
+        && same(xa.unpack_hi(ya), xb.unpack_hi(yb))
+        && xa.sum_abs_diff(ya) == xb.sum_abs_diff(yb)
+        && same(xa.mul_add_pairs(ya), xb.mul_add_pairs(yb))
+        && same(xa.affine(map), xb.affine(map))
+        && same(xa.reverse_bits(), xb.reverse_bits())
+        && same(xa.sra(n), xb.sra(n))
+        && same(xa.rotl(n), xb.rotl(n))
+        && same(xa.rotr(n), xb.rotr(n))
+        && same(xa.avg_round(ya), xb.avg_round(yb))
+        && same(xa.avg_floor(ya), xb.avg_floor(yb))
+        && same(xa.ternary(ya, za, table[9]), xb.ternary(yb, zb, table[9]))
+        && (0..A::LANES).all(|i| {
+            u32::try_from(i).is_ok_and(|i| xa.to_bitmask().bit(i) == xb.to_bitmask().bit(i))
+        })
 }
 
 // --- carry-rippler and gather ------------------------------------------

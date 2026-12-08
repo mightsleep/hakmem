@@ -132,6 +132,56 @@ fn lanes_of<I: Isa>(cpu: I) {
             assert_eq!(a.isa(), cpu);
         }
     }
+
+    // The wider carriers of the level, and each against a pair of the
+    // portable ones of half the width.
+    let mut wide = [[0u8; 64]; 3];
+    for (k, text) in wide.iter_mut().enumerate() {
+        for (i, byte) in (0u8..).zip(text.iter_mut()) {
+            // An index into every lane, a text, and the top bits set.
+            *byte = [
+                i.wrapping_mul(37) % 64,
+                texts[1][usize::from(i % 16)] ^ i,
+                0x80 | i,
+            ][k];
+        }
+    }
+    for x in &wide {
+        for y in &wide {
+            for n in [0, 1, 7, 8] {
+                let (a, b) = (I::U8x64::load(cpu, x), I::U8x64::load(cpu, y));
+                assert!(
+                    laws::lanes_match_reference(a, b, n, table),
+                    "{cpu:?} x64 n={n}"
+                );
+                let (a, b) = (I::U8x32::load(cpu, &x[..32]), I::U8x32::load(cpu, &y[..32]));
+                assert!(
+                    laws::lanes_match_reference(a, b, n, table),
+                    "{cpu:?} x32 n={n}"
+                );
+                assert!(
+                    laws::lanes_agree::<I::U8x64, <isa::Portable as Isa>::U8x64>(
+                        (cpu, isa::Portable),
+                        x,
+                        y,
+                        n,
+                        table
+                    ),
+                    "{cpu:?} x64 against portable n={n}"
+                );
+                assert!(
+                    laws::lanes_agree::<I::U8x32, <isa::Portable as Isa>::U8x32>(
+                        (cpu, isa::Portable),
+                        &x[..32],
+                        &y[..32],
+                        n,
+                        table
+                    ),
+                    "{cpu:?} x32 against portable n={n}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

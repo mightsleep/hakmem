@@ -559,72 +559,6 @@
 //! the table is a chain of eleven dependent loads, the scan is about
 //! 120 independent operations.
 //!
-//! # 13. Hilbert decode is two scans; Hilbert encode is not
-//!
-//! **Problem.** A 2D Hilbert index to and from `(x, y)`, for the
-//! locality a Z-order does not give: consecutive indices are always
-//! neighbouring cells.
-//!
-//! **Decomposition.** A Hilbert index has the shape of a Morton code,
-//! one pair of bits per level, top level first, and each level is read
-//! in one of four frames (base, transposed, reflected, both) that the
-//! levels above it chose. Which frame is a parity of what the pairs
-//! above did: transpose when the pair is `0` or `3`, reflect when it
-//! is `3`. Parities from the top are [`suffix_xor`](crate::Bits::suffix_xor),
-//! one per flag, over the even lane of the index word; the odd lane of
-//! the same scan holds the parity over the levels *strictly* above,
-//! the exclusive scan for free. Two scans, a handful of lane
-//! operations, then [`Morton2::decode`](crate::Morton2::decode).
-//!
-//! ```
-//! use hakmem::prelude::*;
-//!
-//! // Order 2, the 4 × 4 curve: 0 1 2 3 fill the lower-left quadrant,
-//! // 15 sits at (3, 0).
-//! let cells: Vec<(u8, u8)> = (0..16u8)
-//!     .map(|h| Hilbert2::from_index(h).decode_order(2))
-//!     .collect();
-//! assert_eq!(cells[..4], [(0, 0), (1, 0), (1, 1), (0, 1)]);
-//! assert_eq!(cells[15], (3, 0));
-//! // Every step is one cell.
-//! for w in cells.windows(2) {
-//!     let ((x0, y0), (x1, y1)) = (w[0], w[1]);
-//!     assert_eq!(x0.abs_diff(x1) + y0.abs_diff(y1), 1);
-//! }
-//! assert_eq!(Hilbert2::<u8>::encode_order(3, 0, 2).index(), 15);
-//! ```
-//!
-//! **Why the encode is a loop.** With the coordinates as input the
-//! frame at each level is an affine map of the frame above it,
-//! `(a, c) ↦ (a ^ ¬(c ^ x), c)` when `x = y` and
-//! `(a, c) ↦ (c ^ x, a ^ x)` when `x ≠ y`. The two linear parts do
-//! not commute; they generate `GL(2, 2) ≅ S₃`, and with the
-//! translations `AGL(2, 2) ≅ S₄`. A prefix over a non-abelian group is
-//! not a parity and not a carry chain, so
-//! [`Hilbert2::from_morton`](crate::Hilbert2::from_morton) is
-//! `BITS / 2` steps of a four-state machine, branch-free, three
-//! operations on the loop-carried chain per level. The decode escapes
-//! because its transitions are functions of the *output* pairs, which
-//! are known before the scan starts; the encode's are functions of the
-//! output it is still computing. A log-depth encode exists in
-//! principle: a prefix over `S₄` as a composition of 4-entry tables,
-//! which is what [`Lanes::shuffle`](crate::lanes::Lanes::shuffle)
-//! does to sixteen of them at once. It is not built here.
-//!
-//! **Laws.** `hilbert_matches_reference` (both directions against the
-//! textbook `xy2d` / `d2xy` loops, every cell of every order up to 8
-//! on `u16`), `hilbert_roundtrip`, `hilbert_consecutive_are_adjacent`
-//! (the path property, every index of the 256 × 256 curve),
-//! `hilbert_order_laws` (the order-`n` curve is the first quadrant of
-//! the order-`n + 1` curve transposed, and runs corner to corner).
-//!
-//! **Cost.** Decode: two suffix XORs (one CLMUL each with
-//! `+pclmulqdq`, six operations each without) and about ten lane
-//! operations, then a Morton decode; 1.6 ns per `u64` with CLMUL,
-//! 3 ns without, against 50 to 80 ns for the `d2xy` loop. Encode:
-//! 32 steps for a `u64`, about 40 ns, within 20 % of the `xy2d` loop
-//! it is checked against; the Morton encode it starts from is 1.6 ns.
-//!
 //! # 14. Hilbert in 3D: the group is `A₄`, which is `AGL(1, 4)`
 //!
 //! **Problem.** The 3D Hilbert index to and from `(x, y, z)`; the
@@ -688,3 +622,104 @@
 //! against 16 ns for the table loop. Encode: 21 dependent loads,
 //! 19 ns, the same as the table loop it memoises; the algebraic loop
 //! is 70 ns.
+//!
+//! # 15. BIGMIN: the node from the bound's own bits, then a corner
+//!
+//! **Problem.** Keys sorted on a curve, a rectangle, and a scan that
+//! reads a run of the rectangle until it meets a key outside. Find the
+//! next key inside, so the scan seeks instead of reading the gap:
+//! Tropf and Herzog's BIGMIN (1981), and LITMAX for a scan running
+//! down. Their loop walks the levels one at a time with a candidate in
+//! hand.
+//!
+//! **Decomposition.** The answer lies in a later sibling of some
+//! ancestor of the bound, the deepest one that meets the rectangle,
+//! and the ancestors of the bound are its own high bits. Along one
+//! axis, whether the lower and the upper half of the level-`l`
+//! ancestor meet `lo..=hi` is decided above the highest bit where the
+//! coordinate differs from a bound by the bound's own bit, and at it
+//! by the whole comparison: two leading-zero counts give the answer
+//! for every level at once, a word of levels per half. AND the halves
+//! of the two axes into the three later siblings, AND with which of
+//! them come after the bound's digit, and the deepest level left is a
+//! trailing-zero count. Inside that node Z-order is done in one step:
+//! its part of the rectangle is a rectangle, and the least code of a
+//! rectangle is its low corner, `max(origin, x0)` per axis.
+//!
+//! None of it needs the coordinates. Dilation keeps order and the
+//! highest differing bit, so the comparisons and leading-zero counts
+//! run on the code's own lanes (`code & 0x55…`, `code >> 1 & 0x55…`)
+//! with the levels at the even positions, and the corner is OR-ed back
+//! together. The digit of the sibling need not be picked apart either:
+//! with `sel = later & -later`, the deepest level as a one-bit mask,
+//! the three candidates, each AND `sel`, give its two bits as masks
+//! (`ex = c1 | c3 & !c2`, `ey = (c2 | c3) & !c1`), and the node above
+//! is `!(sel ^ (sel - 1))`. No PEXT or PDEP, no shift by a count.
+//!
+//! Hilbert reads each sibling's cell through its ancestor's frame, and
+//! the frames of all the ancestors are the two suffix XORs of
+//! [`Hilbert2::to_morton`](crate::Hilbert2::to_morton) (recipe 13), so
+//! the first phase is the same sentence with a select per half.
+//! Inside the node the least index is not a corner, so the second
+//! phase is a machine: the frame and, per axis, which bounds cut the
+//! node, 64 states, the level's four bound bits as input, and the
+//! first child in curve order that meets the rectangle as the step.
+//! Greedy is exact, since the children hold increasing intervals of
+//! indices, and the machine stops at the first node inside. Its table,
+//! 1 024 entries, is built by a `const fn` from the encode's level map,
+//! the same memo of the algebra as recipe 14. LITMAX mirrors both
+//! phases: earlier siblings, the high corner, digits in reverse.
+//!
+//! ```
+//! use hakmem::prelude::*;
+//!
+//! // A lazy scan over every key of the grid, one call per run: on
+//! // both curves the seeks land exactly on the exact cover's runs,
+//! // and Hilbert has fewer of them.
+//! fn seeks<C: Curve2<Word = u16>>(x: (u16, u16), y: (u16, u16)) -> usize {
+//!     let mut out = [(0, 0); 512];
+//!     let runs = C::cover(x.0..=x.1, y.0..=y.1, &mut out).to_vec();
+//!     let (mut from, mut calls) = (0u16, 0);
+//!     while let Some(k) = C::bigmin(from, x.0..=x.1, y.0..=y.1) {
+//!         let run = runs[calls];
+//!         assert_eq!(k.key(), run.0);
+//!         calls += 1;
+//!         match run.1.checked_add(1) {
+//!             Some(next) => from = next,
+//!             None => break,
+//!         }
+//!     }
+//!     assert_eq!(calls, runs.len());
+//!     calls
+//! }
+//! let (x, y) = ((3, 40), (5, 29));
+//! assert!(seeks::<Hilbert2<u16>>(x, y) < seeks::<Morton2<u16>>(x, y));
+//! ```
+//!
+//! **Laws.** `morton2_bigmin_matches_cells` and the Hilbert and
+//! LITMAX variants (the least key at or above the bound among the
+//! rectangle's cells, `None` when there is none),
+//! `..._bigmin_agrees_with_intersects` (an interval meets the rectangle
+//! exactly when BIGMIN of its start is within it, and exactly when
+//! LITMAX of its end is), `..._bigmin_walks_the_cover` (BIGMIN from
+//! one past each run's end lands on the next run of the exact
+//! [`cover`](crate::Morton2::cover), LITMAX walks them down).
+//! Exhaustive on `u8`: every rectangle of the 16 × 16 grid and every
+//! bound, both curves, both directions.
+//!
+//! **Cost.** Z-order: four leading-zero counts, one trailing-zero
+//! count, no loop and no PEXT; about 130 instructions for BIGMIN and
+//! 90 for LITMAX on a prepared [`Rect2`](crate::Rect2), five a cycle,
+//! the ALUs full. In a lazy scan on `u64` (Zen 5, `target-cpu=native`)
+//! 6.2 ns a call and 4.2 for LITMAX, 6.9 without BMI2; through ranges
+//! the bounds are dilated on every call, 6.7 ns, and 11.5 without
+//! BMI2. Picking the digit apart with shifts and a second count, and
+//! the coordinates through PEXT and PDEP, cost 180 instructions.
+//! Hilbert: the decode's two suffix XORs, the same first phase with
+//! selects, then at most one table load per level below the node,
+//! which in a lazy scan is a handful; 16 to 18 ns a call, 23 to 25
+//! without BMI2. Hilbert makes about half the calls per rectangle, so
+//! a scan costs Z-order 15 to 30 % less, and Hilbert seeks half as
+//! often, which is what decides when a seek is a cache miss or a page.
+//! Tropf and Herzog's loop is a branch a level on the data, 60 to 80
+//! ns a call on the same scan (`benches/bigmin.rs`).

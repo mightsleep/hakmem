@@ -5,8 +5,8 @@
 # incumbent per run (dimensionless, so it survives a change of runner),
 # and hakmem's own times per run. The model is nix/bench-model.js, run
 # with deno against a real data.js before it ships; palette from
-# _palette.nix. Chart.js is the `chartjs` flake input (a semver-range URL,
-# bumped by the weekly flake.lock PR, bytes pinned by the lock) and ships
+# _palette.nix. Chart.js is the `chartjs` flake input (an exact version,
+# moved by `nix run .#bump-chartjs` in the weekly pins PR) and ships
 # next to the page, so the browser loads nothing from a third party.
 # Built in the pages workflow; not kept in the repository.
 {inputs, ...}: {
