@@ -1073,6 +1073,7 @@ mod bigmin {
             && laws::morton2_litmax_matches_cells(k, x, y)
             && laws::hilbert2_bigmin_matches_cells(k, x, y)
             && laws::hilbert2_litmax_matches_cells(k, x, y)
+            && laws::litmax_is_bigmin_mirrored(k, x, y)
     }
 
     /// One rectangle against the bounds that matter: the ends of the
@@ -1199,6 +1200,7 @@ mod bigmin {
             let y = (u64::from(r.min(s)), u64::from(r.max(s)));
             prop_assert!(laws::morton2_bigmin_agrees_with_intersects(keys, x, y));
             prop_assert!(laws::hilbert2_bigmin_agrees_with_intersects(keys, x, y));
+            prop_assert!(laws::litmax_is_bigmin_mirrored(a, x, y));
         }
     }
 }

@@ -772,6 +772,10 @@ fn bigmin_u8_every_rectangle() {
                             laws::hilbert2_litmax_matches_cells(k, x, y),
                             "Hilbert litmax {k} {x:?} {y:?}"
                         );
+                        assert!(
+                            laws::litmax_is_bigmin_mirrored(k, x, y),
+                            "litmax mirrored {k} {x:?} {y:?}"
+                        );
                         for len in [0u8, 1, 4, 17, 100] {
                             let keys = (k, k.saturating_add(len));
                             assert!(

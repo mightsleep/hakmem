@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0, unreleased
+## 0.3.0, 2026-12-08: A Fugue in Sixty-Four Lanes
 
 `Hilbert2::from_morton_in_place` with AVX-512 VBMI, and `encode_columns`
 through it: the keys in byte planes, as `Hilbert3` has them, in place of
@@ -95,7 +95,12 @@ call waits for the one before, as in a scan that seeks before it asks
 again, Z-order takes 6.7 ns, Hilbert 19 to 21 and the loop 62 to 99.
 Laws against the cells (exhaustive on `u8`, every rectangle and every
 bound, both curves), against `intersects`, and walking the exact
-`cover` up with `bigmin` and down with `litmax`.
+`cover` up with `bigmin` and down with `litmax`. And against each
+other: complementing a key walks the curve backwards, which is the
+curve of a mirrored grid, so `litmax(to)` is `!bigmin(!to)` on the
+rectangle mirrored in both axes for Z-order and in `x` alone for
+Hilbert (`laws::litmax_is_bigmin_mirrored`). Both kernels are kept:
+on Z-order `litmax` by itself is a third cheaper than the round trip.
 
 `Rect2` holds a rectangle made inclusive, clipped and, for Z-order,
 dilated once, for `bigmin_in` and `litmax_in` on both curves and on

@@ -119,8 +119,9 @@ assert_eq!(found, [(4, 0), (28, 2)]);
 ### Bits and bytes
 
 PEXT and PDEP with a portable definition behind them, select in a word,
-runs, scans, and sixteen byte lanes (SSSE3, NEON, or SWAR) whose masks
-hand over to the word tricks: simdjson's first stage, as parts.
+runs, scans, and byte lanes, sixteen to sixty-four to a register (SSSE3,
+AVX2, AVX-512, NEON, or SWAR), whose masks hand over to the word tricks:
+simdjson's first stage, as parts.
 
 ```rust
 use hakmem::lanes::{Lanes, U8x16};

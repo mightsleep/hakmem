@@ -827,6 +827,33 @@ bigmin_laws! {
         hilbert2_bigmin_agrees_with_intersects, hilbert2_bigmin_walks_the_cover;
 }
 
+/// LITMAX is BIGMIN read from the other end.
+///
+/// Complementing a key reverses its order and walks the curve
+/// backwards, and the curve walked backwards is the curve of a mirrored
+/// grid: Z-order mirrored in both axes, the Hilbert curve in `x` alone,
+/// its start and end being the two ends of one side. So
+/// `litmax(to, x, y) == !bigmin(!to, x', y')` with the rectangle mirrored
+/// the same way, on any carrier. `x` and `y` are inclusive; what lies
+/// past the grid is clipped first, as the methods clip it.
+#[must_use]
+pub fn litmax_is_bigmin_mirrored<W: Word>(to: W, x: (W, W), y: (W, W)) -> bool {
+    use crate::prelude::*;
+    let side = W::low_ones(W::BITS / 2);
+    if x.0 > side || y.0 > side {
+        // Nothing of it in the grid, from either end.
+        return Morton2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).is_none()
+            && Hilbert2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).is_none();
+    }
+    let mirror = |(lo, hi): (W, W)| (side.wrapping_sub(hi.min(side)), side.wrapping_sub(lo));
+    let (mx, my) = (mirror(x), mirror(y));
+    let morton = Morton2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).map(Morton2::code)
+        == Morton2::<W>::bigmin(to.not(), mx.0..=mx.1, my.0..=my.1).map(|c| c.code().not());
+    let hilbert = Hilbert2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).map(Hilbert2::index)
+        == Hilbert2::<W>::bigmin(to.not(), mx.0..=mx.1, y.0..=y.1).map(|c| c.index().not());
+    morton && hilbert
+}
+
 macro_rules! hilbert_in_place_order_law {
     ($($w:ty => $name2:ident, $name3:ident),* $(,)?) => {$(
         /// The batch on the curve of `order` levels is
