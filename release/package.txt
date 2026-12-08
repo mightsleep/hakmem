@@ -5,6 +5,7 @@ Cargo.toml.orig
 LICENSE-APACHE
 LICENSE-MIT
 README.md
+benches/bigmin.rs
 benches/compact.rs
 benches/filter.rs
 benches/hilbert.rs
@@ -19,6 +20,7 @@ examples/json_structure.rs
 examples/primes.rs
 rustfmt.toml
 src/affine.rs
+src/bigmin.rs
 src/bits.rs
 src/cookbook.rs
 src/cover.rs

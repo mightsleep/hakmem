@@ -143,30 +143,42 @@ pub mod hakmem::curve
 pub trait hakmem::curve::Curve2: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug
 pub type hakmem::curve::Curve2::Word: hakmem::word::Word
 pub const hakmem::curve::Curve2::LEVELS: u32
+pub fn hakmem::curve::Curve2::bigmin(Self::Word, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> core::option::Option<Self>
+pub fn hakmem::curve::Curve2::bigmin_in(Self::Word, &hakmem::Rect2<Self::Word>) -> core::option::Option<Self>
 pub fn hakmem::curve::Curve2::cover(impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>, &mut [(Self::Word, Self::Word)]) -> &[(Self::Word, Self::Word)]
 pub fn hakmem::curve::Curve2::decode(self) -> (Self::Word, Self::Word)
 pub fn hakmem::curve::Curve2::encode(Self::Word, Self::Word) -> Self
 pub fn hakmem::curve::Curve2::from_key(Self::Word) -> Self
 pub fn hakmem::curve::Curve2::intersects(impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> bool
 pub fn hakmem::curve::Curve2::key(self) -> Self::Word
+pub fn hakmem::curve::Curve2::litmax(Self::Word, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> core::option::Option<Self>
+pub fn hakmem::curve::Curve2::litmax_in(Self::Word, &hakmem::Rect2<Self::Word>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::dilated::Morton2<W>
 pub type hakmem::dilated::Morton2<W>::Word = W
 pub const hakmem::dilated::Morton2<W>::LEVELS: u32
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::decode(self) -> (W, W)
 pub fn hakmem::dilated::Morton2<W>::encode(W, W) -> Self
 pub fn hakmem::dilated::Morton2<W>::from_key(W) -> Self
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::dilated::Morton2<W>::key(self) -> W
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::hilbert::Hilbert2<W>
 pub type hakmem::hilbert::Hilbert2<W>::Word = W
 pub const hakmem::hilbert::Hilbert2<W>::LEVELS: u32
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::decode(self) -> (W, W)
 pub fn hakmem::hilbert::Hilbert2<W>::encode(W, W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::from_key(W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::hilbert::Hilbert2<W>::key(self) -> W
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub trait hakmem::curve::Curve3: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug
 pub type hakmem::curve::Curve3::Word: hakmem::word::Word
 pub const hakmem::curve::Curve3::LEVELS: u32
@@ -233,8 +245,12 @@ pub fn hakmem::dilated::Morton2<W>::with_y(self, hakmem::dilated::Dilated<W, 2>)
 pub fn hakmem::dilated::Morton2<W>::x(self) -> hakmem::dilated::Dilated<W, 2>
 pub fn hakmem::dilated::Morton2<W>::y(self) -> hakmem::dilated::Dilated<W, 2>
 impl<W: hakmem::word::Word> hakmem::dilated::Morton2<W>
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> core::convert::From<hakmem::dilated::Morton2<W>> for hakmem::hilbert::Hilbert2<W>
 pub fn hakmem::hilbert::Hilbert2<W>::from(hakmem::dilated::Morton2<W>) -> Self
 impl<W: hakmem::word::Word> core::convert::From<hakmem::hilbert::Hilbert2<W>> for hakmem::dilated::Morton2<W>
@@ -250,12 +266,16 @@ pub fn hakmem::dilated::Morton2<W>::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::dilated::Morton2<W>
 pub type hakmem::dilated::Morton2<W>::Word = W
 pub const hakmem::dilated::Morton2<W>::LEVELS: u32
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::decode(self) -> (W, W)
 pub fn hakmem::dilated::Morton2<W>::encode(W, W) -> Self
 pub fn hakmem::dilated::Morton2<W>::from_key(W) -> Self
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::dilated::Morton2<W>::key(self) -> W
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W> core::marker::Forget for hakmem::dilated::Morton2<W>
 impl<W> core::marker::Freeze for hakmem::dilated::Morton2<W> where W: core::marker::Freeze
 impl<W> core::marker::Move for hakmem::dilated::Morton2<W>
@@ -334,8 +354,12 @@ pub fn hakmem::hilbert::Hilbert2<W>::from_morton(hakmem::dilated::Morton2<W>) ->
 pub const fn hakmem::hilbert::Hilbert2<W>::index(self) -> W
 pub fn hakmem::hilbert::Hilbert2<W>::to_morton(self) -> hakmem::dilated::Morton2<W>
 impl<W: hakmem::word::Word> hakmem::hilbert::Hilbert2<W>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> core::convert::From<hakmem::dilated::Morton2<W>> for hakmem::hilbert::Hilbert2<W>
 pub fn hakmem::hilbert::Hilbert2<W>::from(hakmem::dilated::Morton2<W>) -> Self
 impl<W: hakmem::word::Word> core::convert::From<hakmem::hilbert::Hilbert2<W>> for hakmem::dilated::Morton2<W>
@@ -351,12 +375,16 @@ pub fn hakmem::hilbert::Hilbert2<W>::fmt(&self, &mut core::fmt::Formatter<'_>) -
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::hilbert::Hilbert2<W>
 pub type hakmem::hilbert::Hilbert2<W>::Word = W
 pub const hakmem::hilbert::Hilbert2<W>::LEVELS: u32
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::decode(self) -> (W, W)
 pub fn hakmem::hilbert::Hilbert2<W>::encode(W, W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::from_key(W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::hilbert::Hilbert2<W>::key(self) -> W
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W> core::marker::Forget for hakmem::hilbert::Hilbert2<W>
 impl<W> core::marker::Freeze for hakmem::hilbert::Hilbert2<W> where W: core::marker::Freeze
 impl<W> core::marker::Move for hakmem::hilbert::Hilbert2<W>
@@ -438,6 +466,8 @@ impl core::panic::unwind_safe::UnwindSafe for hakmem::isa::Level
 pub struct hakmem::isa::Native
 impl hakmem::isa::Isa for hakmem::isa::Native
 pub type hakmem::isa::Native::U8x16 = hakmem::lanes::Swar16<hakmem::isa::Native>
+pub type hakmem::isa::Native::U8x32 = hakmem::lanes::Pair<hakmem::lanes::Swar16<hakmem::isa::Native>>
+pub type hakmem::isa::Native::U8x64 = hakmem::lanes::Pair<hakmem::lanes::Pair<hakmem::lanes::Swar16<hakmem::isa::Native>>>
 pub fn hakmem::isa::Native::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -458,6 +488,8 @@ impl core::panic::unwind_safe::UnwindSafe for hakmem::isa::Native
 pub struct hakmem::isa::Portable
 impl hakmem::isa::Isa for hakmem::isa::Portable
 pub type hakmem::isa::Portable::U8x16 = hakmem::lanes::Swar16
+pub type hakmem::isa::Portable::U8x32 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x16>
+pub type hakmem::isa::Portable::U8x64 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x32>
 pub fn hakmem::isa::Portable::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -484,6 +516,8 @@ impl core::fmt::Debug for hakmem::isa::X86V2
 pub fn hakmem::isa::X86V2::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl hakmem::isa::Isa for hakmem::isa::X86V2
 pub type hakmem::isa::X86V2::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V2>
+pub type hakmem::isa::X86V2::U8x32 = hakmem::lanes::Pair<<hakmem::isa::X86V2 as hakmem::isa::Isa>::U8x16>
+pub type hakmem::isa::X86V2::U8x64 = hakmem::lanes::Pair<<hakmem::isa::X86V2 as hakmem::isa::Isa>::U8x32>
 pub fn hakmem::isa::X86V2::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V2::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V2::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -512,6 +546,8 @@ impl core::fmt::Debug for hakmem::isa::X86V3
 pub fn hakmem::isa::X86V3::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl hakmem::isa::Isa for hakmem::isa::X86V3
 pub type hakmem::isa::X86V3::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V3>
+pub type hakmem::isa::X86V3::U8x32 = hakmem::lanes::X86x32<hakmem::isa::X86V3>
+pub type hakmem::isa::X86V3::U8x64 = hakmem::lanes::Pair<<hakmem::isa::X86V3 as hakmem::isa::Isa>::U8x32>
 pub fn hakmem::isa::X86V3::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V3::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V3::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -520,6 +556,7 @@ pub fn hakmem::isa::X86V3::unzip<W: hakmem::word::Word>(self, W) -> (W, W)
 pub fn hakmem::isa::X86V3::xor_scan<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V3::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V3::zip<W: hakmem::word::Word>(self, W, W) -> W
+impl hakmem::isa::X86Avx2 for hakmem::isa::X86V3
 impl hakmem::isa::X86Level for hakmem::isa::X86V3
 pub const hakmem::isa::X86V3::GFNI: bool
 impl core::marker::Forget for hakmem::isa::X86V3
@@ -540,6 +577,8 @@ impl core::fmt::Debug for hakmem::isa::X86V4
 pub fn hakmem::isa::X86V4::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl hakmem::isa::Isa for hakmem::isa::X86V4
 pub type hakmem::isa::X86V4::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V4>
+pub type hakmem::isa::X86V4::U8x32 = hakmem::lanes::X86x32<hakmem::isa::X86V4>
+pub type hakmem::isa::X86V4::U8x64 = hakmem::lanes::X86x64<hakmem::isa::X86V4>
 pub fn hakmem::isa::X86V4::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V4::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V4::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -548,6 +587,8 @@ pub fn hakmem::isa::X86V4::unzip<W: hakmem::word::Word>(self, W) -> (W, W)
 pub fn hakmem::isa::X86V4::xor_scan<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V4::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V4::zip<W: hakmem::word::Word>(self, W, W) -> W
+impl hakmem::isa::X86Avx2 for hakmem::isa::X86V4
+impl hakmem::isa::X86Avx512 for hakmem::isa::X86V4
 impl hakmem::isa::X86Level for hakmem::isa::X86V4
 pub const hakmem::isa::X86V4::GFNI: bool
 impl core::marker::Forget for hakmem::isa::X86V4
@@ -561,6 +602,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for hakmem::isa::X86V4
 impl core::panic::unwind_safe::UnwindSafe for hakmem::isa::X86V4
 pub trait hakmem::isa::Isa: core::marker::Copy + core::cmp::Eq + core::hash::Hash + core::marker::Send + core::marker::Sync + core::fmt::Debug + 'static + hakmem::isa::sealed::Sealed
 pub type hakmem::isa::Isa::U8x16: hakmem::lanes::Lanes<Isa = Self, Bitmask = u16>
+pub type hakmem::isa::Isa::U8x32: hakmem::lanes::Lanes<Isa = Self, Bitmask = u32>
+pub type hakmem::isa::Isa::U8x64: hakmem::lanes::Lanes<Isa = Self, Bitmask = u64>
 pub fn hakmem::isa::Isa::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Isa::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Isa::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -571,6 +614,8 @@ pub fn hakmem::isa::Isa::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::Isa::zip<W: hakmem::word::Word>(self, W, W) -> W
 impl hakmem::isa::Isa for hakmem::isa::Native
 pub type hakmem::isa::Native::U8x16 = hakmem::lanes::Swar16<hakmem::isa::Native>
+pub type hakmem::isa::Native::U8x32 = hakmem::lanes::Pair<hakmem::lanes::Swar16<hakmem::isa::Native>>
+pub type hakmem::isa::Native::U8x64 = hakmem::lanes::Pair<hakmem::lanes::Pair<hakmem::lanes::Swar16<hakmem::isa::Native>>>
 pub fn hakmem::isa::Native::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -581,6 +626,8 @@ pub fn hakmem::isa::Native::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::Native::zip<W: hakmem::word::Word>(self, W, W) -> W
 impl hakmem::isa::Isa for hakmem::isa::Portable
 pub type hakmem::isa::Portable::U8x16 = hakmem::lanes::Swar16
+pub type hakmem::isa::Portable::U8x32 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x16>
+pub type hakmem::isa::Portable::U8x64 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x32>
 pub fn hakmem::isa::Portable::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -591,6 +638,8 @@ pub fn hakmem::isa::Portable::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::Portable::zip<W: hakmem::word::Word>(self, W, W) -> W
 impl hakmem::isa::Isa for hakmem::isa::X86V2
 pub type hakmem::isa::X86V2::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V2>
+pub type hakmem::isa::X86V2::U8x32 = hakmem::lanes::Pair<<hakmem::isa::X86V2 as hakmem::isa::Isa>::U8x16>
+pub type hakmem::isa::X86V2::U8x64 = hakmem::lanes::Pair<<hakmem::isa::X86V2 as hakmem::isa::Isa>::U8x32>
 pub fn hakmem::isa::X86V2::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V2::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V2::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -601,6 +650,8 @@ pub fn hakmem::isa::X86V2::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V2::zip<W: hakmem::word::Word>(self, W, W) -> W
 impl hakmem::isa::Isa for hakmem::isa::X86V3
 pub type hakmem::isa::X86V3::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V3>
+pub type hakmem::isa::X86V3::U8x32 = hakmem::lanes::X86x32<hakmem::isa::X86V3>
+pub type hakmem::isa::X86V3::U8x64 = hakmem::lanes::Pair<<hakmem::isa::X86V3 as hakmem::isa::Isa>::U8x32>
 pub fn hakmem::isa::X86V3::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V3::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V3::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -611,6 +662,8 @@ pub fn hakmem::isa::X86V3::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V3::zip<W: hakmem::word::Word>(self, W, W) -> W
 impl hakmem::isa::Isa for hakmem::isa::X86V4
 pub type hakmem::isa::X86V4::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V4>
+pub type hakmem::isa::X86V4::U8x32 = hakmem::lanes::X86x32<hakmem::isa::X86V4>
+pub type hakmem::isa::X86V4::U8x64 = hakmem::lanes::X86x64<hakmem::isa::X86V4>
 pub fn hakmem::isa::X86V4::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V4::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V4::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -619,6 +672,11 @@ pub fn hakmem::isa::X86V4::unzip<W: hakmem::word::Word>(self, W) -> (W, W)
 pub fn hakmem::isa::X86V4::xor_scan<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V4::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V4::zip<W: hakmem::word::Word>(self, W, W) -> W
+pub trait hakmem::isa::X86Avx2: hakmem::isa::X86Level
+impl hakmem::isa::X86Avx2 for hakmem::isa::X86V3
+impl hakmem::isa::X86Avx2 for hakmem::isa::X86V4
+pub trait hakmem::isa::X86Avx512: hakmem::isa::X86Avx2
+impl hakmem::isa::X86Avx512 for hakmem::isa::X86V4
 pub trait hakmem::isa::X86Level: hakmem::isa::Isa
 pub const hakmem::isa::X86Level::GFNI: bool
 impl hakmem::isa::X86Level for hakmem::isa::X86V2
@@ -630,6 +688,69 @@ pub const hakmem::isa::X86V4::GFNI: bool
 pub fn hakmem::isa::available() -> impl core::iter::traits::iterator::Iterator<Item = hakmem::isa::Level>
 pub fn hakmem::isa::detect() -> hakmem::isa::Level
 pub mod hakmem::lanes
+pub struct hakmem::lanes::Pair<L>(_)
+impl<L: hakmem::lanes::Lanes<Isacore::default::Default>> hakmem::lanes::Pair<L> where <L as hakmem::lanes::Lanes>::Bitmask: hakmem::lanes::pair::Half
+pub fn hakmem::lanes::Pair<L>::load(&[u8]) -> Self
+pub fn hakmem::lanes::Pair<L>::splat(u8) -> Self
+pub fn hakmem::lanes::Pair<L>::zero() -> Self
+impl<L: hakmem::lanes::Lanes> hakmem::lanes::Pair<L>
+pub const fn hakmem::lanes::Pair<L>::from_halves(L, L) -> Self
+pub fn hakmem::lanes::Pair<L>::halves(self) -> (L, L)
+impl<L: hakmem::lanes::Lanes> core::fmt::Debug for hakmem::lanes::Pair<L> where <L as hakmem::lanes::Lanes>::Bitmask: hakmem::lanes::pair::Half
+pub fn hakmem::lanes::Pair<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<L: hakmem::lanes::Lanes> hakmem::lanes::Lanes for hakmem::lanes::Pair<L> where <L as hakmem::lanes::Lanes>::Bitmask: hakmem::lanes::pair::Half
+pub type hakmem::lanes::Pair<L>::Bitmask = <<L as hakmem::lanes::Lanes>::Bitmask as hakmem::lanes::pair::Half>::Double
+pub type hakmem::lanes::Pair<L>::Isa = <L as hakmem::lanes::Lanes>::Isa
+pub const hakmem::lanes::Pair<L>::LANES: usize
+pub fn hakmem::lanes::Pair<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::Pair<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::Pair<L>::isa(self) -> <L as hakmem::lanes::Lanes>::Isa
+pub fn hakmem::lanes::Pair<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::Pair<L>::load(<L as hakmem::lanes::Lanes>::Isa, &[u8]) -> Self
+pub fn hakmem::lanes::Pair<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::Pair<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::Pair<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::not(self) -> Self
+pub fn hakmem::lanes::Pair<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::Pair<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::splat(<L as hakmem::lanes::Lanes>::Isa, u8) -> Self
+pub fn hakmem::lanes::Pair<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::Pair<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::Pair<L>::to_bitmask(self) -> Self::Bitmask
+pub fn hakmem::lanes::Pair<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::zero(Self::Isa) -> Self
+impl<L> core::marker::Forget for hakmem::lanes::Pair<L>
+impl<L> core::marker::Freeze for hakmem::lanes::Pair<L> where L: core::marker::Freeze
+impl<L> core::marker::Move for hakmem::lanes::Pair<L>
+impl<L> core::marker::Send for hakmem::lanes::Pair<L> where L: core::marker::Send
+impl<L> core::marker::Sync for hakmem::lanes::Pair<L> where L: core::marker::Sync
+impl<L> core::marker::Unpin for hakmem::lanes::Pair<L> where L: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for hakmem::lanes::Pair<L> where L: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for hakmem::lanes::Pair<L> where L: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for hakmem::lanes::Pair<L> where L: core::panic::unwind_safe::UnwindSafe
 pub struct hakmem::lanes::Swar16<I>(_, _)
 impl<I: hakmem::isa::Isa + core::default::Default> hakmem::lanes::Swar16<I>
 pub fn hakmem::lanes::Swar16<I>::from_halves(u64, u64) -> Self
@@ -818,6 +939,138 @@ impl<L> core::marker::Unpin for hakmem::lanes::X86x16<L> where L: core::marker::
 impl<L> core::marker::UnsafeUnpin for hakmem::lanes::X86x16<L> where core::marker::PhantomData<L>: core::marker::UnsafeUnpin
 impl<L> core::panic::unwind_safe::RefUnwindSafe for hakmem::lanes::X86x16<L> where L: core::panic::unwind_safe::RefUnwindSafe
 impl<L> core::panic::unwind_safe::UnwindSafe for hakmem::lanes::X86x16<L> where L: core::panic::unwind_safe::UnwindSafe
+pub struct hakmem::lanes::X86x32<L>(_, _)
+impl<L: hakmem::isa::X86Avx2 + core::default::Default> hakmem::lanes::X86x32<L>
+pub fn hakmem::lanes::X86x32<L>::load(&[u8]) -> Self
+pub fn hakmem::lanes::X86x32<L>::splat(u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::zero() -> Self
+impl<L: hakmem::isa::X86Avx2> hakmem::lanes::X86x32<L>
+pub fn hakmem::lanes::X86x32<L>::from_halves(hakmem::lanes::X86x16<L>, hakmem::lanes::X86x16<L>) -> Self
+pub fn hakmem::lanes::X86x32<L>::halves(self) -> (hakmem::lanes::X86x16<L>, hakmem::lanes::X86x16<L>)
+impl<L: hakmem::isa::X86Avx2> core::cmp::Eq for hakmem::lanes::X86x32<L>
+impl<L: hakmem::isa::X86Avx2> core::cmp::PartialEq for hakmem::lanes::X86x32<L>
+pub fn hakmem::lanes::X86x32<L>::eq(&self, &Self) -> bool
+impl<L: hakmem::isa::X86Avx2> core::fmt::Debug for hakmem::lanes::X86x32<L>
+pub fn hakmem::lanes::X86x32<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<L: hakmem::isa::X86Avx2> hakmem::lanes::Lanes for hakmem::lanes::X86x32<L>
+pub type hakmem::lanes::X86x32<L>::Bitmask = u32
+pub type hakmem::lanes::X86x32<L>::Isa = L
+pub const hakmem::lanes::X86x32<L>::LANES: usize
+pub fn hakmem::lanes::X86x32<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::X86x32<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::X86x32<L>::isa(self) -> L
+pub fn hakmem::lanes::X86x32<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::X86x32<L>::load(L, &[u8]) -> Self
+pub fn hakmem::lanes::X86x32<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x32<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x32<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::not(self) -> Self
+pub fn hakmem::lanes::X86x32<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::X86x32<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::splat(L, u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::X86x32<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::to_bitmask(self) -> u32
+pub fn hakmem::lanes::X86x32<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::zero(Self::Isa) -> Self
+impl<L> core::marker::Forget for hakmem::lanes::X86x32<L>
+impl<L> core::marker::Freeze for hakmem::lanes::X86x32<L> where core::marker::PhantomData<L>: core::marker::Freeze
+impl<L> core::marker::Move for hakmem::lanes::X86x32<L>
+impl<L> core::marker::Send for hakmem::lanes::X86x32<L> where L: core::marker::Send
+impl<L> core::marker::Sync for hakmem::lanes::X86x32<L> where L: core::marker::Sync
+impl<L> core::marker::Unpin for hakmem::lanes::X86x32<L> where L: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for hakmem::lanes::X86x32<L> where core::marker::PhantomData<L>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for hakmem::lanes::X86x32<L> where L: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for hakmem::lanes::X86x32<L> where L: core::panic::unwind_safe::UnwindSafe
+pub struct hakmem::lanes::X86x64<L>(_, _)
+impl<L: hakmem::isa::X86Avx512 + core::default::Default> hakmem::lanes::X86x64<L>
+pub fn hakmem::lanes::X86x64<L>::load(&[u8]) -> Self
+pub fn hakmem::lanes::X86x64<L>::splat(u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::zero() -> Self
+impl<L: hakmem::isa::X86Avx512> hakmem::lanes::X86x64<L>
+pub fn hakmem::lanes::X86x64<L>::from_halves(hakmem::lanes::X86x32<L>, hakmem::lanes::X86x32<L>) -> Self
+pub fn hakmem::lanes::X86x64<L>::halves(self) -> (hakmem::lanes::X86x32<L>, hakmem::lanes::X86x32<L>)
+impl<L: hakmem::isa::X86Avx512> core::cmp::Eq for hakmem::lanes::X86x64<L>
+impl<L: hakmem::isa::X86Avx512> core::cmp::PartialEq for hakmem::lanes::X86x64<L>
+pub fn hakmem::lanes::X86x64<L>::eq(&self, &Self) -> bool
+impl<L: hakmem::isa::X86Avx512> core::fmt::Debug for hakmem::lanes::X86x64<L>
+pub fn hakmem::lanes::X86x64<L>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<L: hakmem::isa::X86Avx512> hakmem::lanes::Lanes for hakmem::lanes::X86x64<L>
+pub type hakmem::lanes::X86x64<L>::Bitmask = u64
+pub type hakmem::lanes::X86x64<L>::Isa = L
+pub const hakmem::lanes::X86x64<L>::LANES: usize
+pub fn hakmem::lanes::X86x64<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::X86x64<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::X86x64<L>::isa(self) -> L
+pub fn hakmem::lanes::X86x64<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::X86x64<L>::load(L, &[u8]) -> Self
+pub fn hakmem::lanes::X86x64<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x64<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x64<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::not(self) -> Self
+pub fn hakmem::lanes::X86x64<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::X86x64<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::splat(L, u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::X86x64<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::to_bitmask(self) -> u64
+pub fn hakmem::lanes::X86x64<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::zero(Self::Isa) -> Self
+impl<L> core::marker::Forget for hakmem::lanes::X86x64<L>
+impl<L> core::marker::Freeze for hakmem::lanes::X86x64<L> where core::marker::PhantomData<L>: core::marker::Freeze
+impl<L> core::marker::Move for hakmem::lanes::X86x64<L>
+impl<L> core::marker::Send for hakmem::lanes::X86x64<L> where L: core::marker::Send
+impl<L> core::marker::Sync for hakmem::lanes::X86x64<L> where L: core::marker::Sync
+impl<L> core::marker::Unpin for hakmem::lanes::X86x64<L> where L: core::marker::Unpin
+impl<L> core::marker::UnsafeUnpin for hakmem::lanes::X86x64<L> where core::marker::PhantomData<L>: core::marker::UnsafeUnpin
+impl<L> core::panic::unwind_safe::RefUnwindSafe for hakmem::lanes::X86x64<L> where L: core::panic::unwind_safe::RefUnwindSafe
+impl<L> core::panic::unwind_safe::UnwindSafe for hakmem::lanes::X86x64<L> where L: core::panic::unwind_safe::UnwindSafe
 pub trait hakmem::lanes::Lanes: core::marker::Copy + core::cmp::Eq + core::fmt::Debug
 pub type hakmem::lanes::Lanes::Bitmask: hakmem::word::Word
 pub type hakmem::lanes::Lanes::Isa: hakmem::isa::Isa
@@ -950,6 +1203,94 @@ pub fn hakmem::lanes::Swar16<I>::unpack_hi(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::xor(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::zero(Self::Isa) -> Self
+impl<L: hakmem::isa::X86Avx2> hakmem::lanes::Lanes for hakmem::lanes::X86x32<L>
+pub type hakmem::lanes::X86x32<L>::Bitmask = u32
+pub type hakmem::lanes::X86x32<L>::Isa = L
+pub const hakmem::lanes::X86x32<L>::LANES: usize
+pub fn hakmem::lanes::X86x32<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::X86x32<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::X86x32<L>::isa(self) -> L
+pub fn hakmem::lanes::X86x32<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::X86x32<L>::load(L, &[u8]) -> Self
+pub fn hakmem::lanes::X86x32<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x32<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x32<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::not(self) -> Self
+pub fn hakmem::lanes::X86x32<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::X86x32<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::splat(L, u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::X86x32<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::to_bitmask(self) -> u32
+pub fn hakmem::lanes::X86x32<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::zero(Self::Isa) -> Self
+impl<L: hakmem::isa::X86Avx512> hakmem::lanes::Lanes for hakmem::lanes::X86x64<L>
+pub type hakmem::lanes::X86x64<L>::Bitmask = u64
+pub type hakmem::lanes::X86x64<L>::Isa = L
+pub const hakmem::lanes::X86x64<L>::LANES: usize
+pub fn hakmem::lanes::X86x64<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::X86x64<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::X86x64<L>::isa(self) -> L
+pub fn hakmem::lanes::X86x64<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::X86x64<L>::load(L, &[u8]) -> Self
+pub fn hakmem::lanes::X86x64<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x64<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x64<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::not(self) -> Self
+pub fn hakmem::lanes::X86x64<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::X86x64<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::splat(L, u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::X86x64<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::to_bitmask(self) -> u64
+pub fn hakmem::lanes::X86x64<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::zero(Self::Isa) -> Self
 impl<L: hakmem::isa::X86Level> hakmem::lanes::Lanes for hakmem::lanes::X86x16<L>
 pub type hakmem::lanes::X86x16<L>::Bitmask = u16
 pub type hakmem::lanes::X86x16<L>::Isa = L
@@ -994,8 +1335,56 @@ pub fn hakmem::lanes::X86x16<L>::unpack_hi(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::xor(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::zero(Self::Isa) -> Self
+impl<L: hakmem::lanes::Lanes> hakmem::lanes::Lanes for hakmem::lanes::Pair<L> where <L as hakmem::lanes::Lanes>::Bitmask: hakmem::lanes::pair::Half
+pub type hakmem::lanes::Pair<L>::Bitmask = <<L as hakmem::lanes::Lanes>::Bitmask as hakmem::lanes::pair::Half>::Double
+pub type hakmem::lanes::Pair<L>::Isa = <L as hakmem::lanes::Lanes>::Isa
+pub const hakmem::lanes::Pair<L>::LANES: usize
+pub fn hakmem::lanes::Pair<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::Pair<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::Pair<L>::isa(self) -> <L as hakmem::lanes::Lanes>::Isa
+pub fn hakmem::lanes::Pair<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::Pair<L>::load(<L as hakmem::lanes::Lanes>::Isa, &[u8]) -> Self
+pub fn hakmem::lanes::Pair<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::Pair<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::Pair<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::not(self) -> Self
+pub fn hakmem::lanes::Pair<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::Pair<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::splat(<L as hakmem::lanes::Lanes>::Isa, u8) -> Self
+pub fn hakmem::lanes::Pair<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::Pair<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::Pair<L>::to_bitmask(self) -> Self::Bitmask
+pub fn hakmem::lanes::Pair<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::zero(Self::Isa) -> Self
 pub type hakmem::lanes::NativeU8x16 = hakmem::lanes::Swar16<hakmem::isa::Native>
+pub type hakmem::lanes::NativeU8x32 = hakmem::lanes::Pair<hakmem::lanes::NativeU8x16>
+pub type hakmem::lanes::NativeU8x64 = hakmem::lanes::Pair<hakmem::lanes::NativeU8x32>
 pub type hakmem::lanes::U8x16 = hakmem::lanes::NativeU8x16
+pub type hakmem::lanes::U8x32 = hakmem::lanes::NativeU8x32
+pub type hakmem::lanes::U8x64 = hakmem::lanes::NativeU8x64
 pub mod hakmem::laws
 pub mod hakmem::laws::reference
 pub fn hakmem::laws::reference::affine(hakmem::affine::Affine8, u8) -> u8
@@ -1044,6 +1433,9 @@ pub fn hakmem::laws::gather_is_exact<W: hakmem::word::Word>(W, W, u32) -> bool
 pub fn hakmem::laws::gather_is_exact_by<W: hakmem::word::Word>(W, W, u32, impl core::ops::function::Fn(u32) -> u32) -> bool
 pub fn hakmem::laws::gray_code_laws<W: hakmem::word::Word>(W) -> bool
 pub fn hakmem::laws::gray_successor_flips_lowest_set<W: hakmem::word::Word>(W) -> bool
+pub fn hakmem::laws::hilbert2_bigmin_agrees_with_intersects<W: hakmem::word::Word>((W, W), (W, W), (W, W)) -> bool
+pub fn hakmem::laws::hilbert2_bigmin_matches_cells<W: hakmem::word::Word>(W, (W, W), (W, W)) -> bool
+pub fn hakmem::laws::hilbert2_bigmin_walks_the_cover<W: hakmem::word::Word>((W, W), (W, W), &mut [(W, W)]) -> bool
 pub fn hakmem::laws::hilbert2_columns_match_per_point_u32(&[u32], &[u32], &mut [u32], &mut [u32]) -> bool
 pub fn hakmem::laws::hilbert2_columns_match_per_point_u64(&[u64], &[u64], &mut [u64], &mut [u64]) -> bool
 pub fn hakmem::laws::hilbert2_cover_holds_points((u64, u64), (u64, u64), &[(u64, u64)], &mut [(u64, u64)]) -> bool
@@ -1054,6 +1446,7 @@ pub fn hakmem::laws::hilbert2_in_place_order_matches_per_key_u32(&[u32], &mut [u
 pub fn hakmem::laws::hilbert2_in_place_order_matches_per_key_u64(&[u64], &mut [u64], u32) -> bool
 pub fn hakmem::laws::hilbert2_intersects_agrees_with_cover<W: hakmem::word::Word>((W, W), (W, W), &[(W, W)], &mut [(W, W)]) -> bool
 pub fn hakmem::laws::hilbert2_intersects_matches_cells<W: hakmem::word::Word>((W, W), (W, W), (W, W)) -> bool
+pub fn hakmem::laws::hilbert2_litmax_matches_cells<W: hakmem::word::Word>(W, (W, W), (W, W)) -> bool
 pub fn hakmem::laws::hilbert3_columns_match_per_point(&[u64], &[u64], &[u64], &mut [u64], &mut [u64]) -> bool
 pub fn hakmem::laws::hilbert3_consecutive_are_adjacent<W: hakmem::word::Word>(W) -> bool
 pub fn hakmem::laws::hilbert3_in_place_matches_per_key_u32(&[u32], &mut [u32]) -> bool
@@ -1068,16 +1461,22 @@ pub fn hakmem::laws::hilbert_matches_reference<W: hakmem::word::Word>(W, W, u32)
 pub fn hakmem::laws::hilbert_order_laws<W: hakmem::word::Word>(W, W, u32) -> bool
 pub fn hakmem::laws::hilbert_roundtrip<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::lane_maps_match_reference<L: hakmem::lanes::Lanes>(L, L, u32, [u8; 16]) -> bool
+pub fn hakmem::laws::lanes_agree<A: hakmem::lanes::Lanes, B: hakmem::lanes::Lanes>((<A as hakmem::lanes::Lanes>::Isa, <B as hakmem::lanes::Lanes>::Isa), &[u8], &[u8], u32, [u8; 16]) -> bool
 pub fn hakmem::laws::lanes_agree_with_bits(u64, u8) -> bool
 pub fn hakmem::laws::lanes_match_reference<L: hakmem::lanes::Lanes>(L, L, u32, [u8; 16]) -> bool
+pub fn hakmem::laws::litmax_is_bigmin_mirrored<W: hakmem::word::Word>(W, (W, W), (W, W)) -> bool
 pub fn hakmem::laws::longest_run_matches_reference<W: hakmem::word::Word>(W) -> bool
 pub fn hakmem::laws::lut16_composes<L: hakmem::lanes::Lanes>(L, [u8; 16], [u8; 16]) -> bool
+pub fn hakmem::laws::morton2_bigmin_agrees_with_intersects<W: hakmem::word::Word>((W, W), (W, W), (W, W)) -> bool
+pub fn hakmem::laws::morton2_bigmin_matches_cells<W: hakmem::word::Word>(W, (W, W), (W, W)) -> bool
+pub fn hakmem::laws::morton2_bigmin_walks_the_cover<W: hakmem::word::Word>((W, W), (W, W), &mut [(W, W)]) -> bool
 pub fn hakmem::laws::morton2_columns_match_per_point_u32(&[u32], &[u32], &mut [u32], &mut [u32]) -> bool
 pub fn hakmem::laws::morton2_columns_match_per_point_u64(&[u64], &[u64], &mut [u64], &mut [u64]) -> bool
 pub fn hakmem::laws::morton2_cover_holds_points((u64, u64), (u64, u64), &[(u64, u64)], &mut [(u64, u64)]) -> bool
 pub fn hakmem::laws::morton2_cover_matches_cells((u16, u16), (u16, u16), &mut [(u16, u16)]) -> bool
 pub fn hakmem::laws::morton2_intersects_agrees_with_cover<W: hakmem::word::Word>((W, W), (W, W), &[(W, W)], &mut [(W, W)]) -> bool
 pub fn hakmem::laws::morton2_intersects_matches_cells<W: hakmem::word::Word>((W, W), (W, W), (W, W)) -> bool
+pub fn hakmem::laws::morton2_litmax_matches_cells<W: hakmem::word::Word>(W, (W, W), (W, W)) -> bool
 pub fn hakmem::laws::morton_aligned_block_is_contiguous<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::morton_roundtrip<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::morton_steps_are_unit_moves<W: hakmem::word::Word>(W, W) -> bool
@@ -1257,8 +1656,12 @@ pub fn hakmem::hilbert::Hilbert2<W>::from_morton(hakmem::dilated::Morton2<W>) ->
 pub const fn hakmem::hilbert::Hilbert2<W>::index(self) -> W
 pub fn hakmem::hilbert::Hilbert2<W>::to_morton(self) -> hakmem::dilated::Morton2<W>
 impl<W: hakmem::word::Word> hakmem::hilbert::Hilbert2<W>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> core::convert::From<hakmem::dilated::Morton2<W>> for hakmem::hilbert::Hilbert2<W>
 pub fn hakmem::hilbert::Hilbert2<W>::from(hakmem::dilated::Morton2<W>) -> Self
 impl<W: hakmem::word::Word> core::convert::From<hakmem::hilbert::Hilbert2<W>> for hakmem::dilated::Morton2<W>
@@ -1274,12 +1677,16 @@ pub fn hakmem::hilbert::Hilbert2<W>::fmt(&self, &mut core::fmt::Formatter<'_>) -
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::hilbert::Hilbert2<W>
 pub type hakmem::hilbert::Hilbert2<W>::Word = W
 pub const hakmem::hilbert::Hilbert2<W>::LEVELS: u32
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::decode(self) -> (W, W)
 pub fn hakmem::hilbert::Hilbert2<W>::encode(W, W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::from_key(W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::hilbert::Hilbert2<W>::key(self) -> W
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W> core::marker::Forget for hakmem::hilbert::Hilbert2<W>
 impl<W> core::marker::Freeze for hakmem::hilbert::Hilbert2<W> where W: core::marker::Freeze
 impl<W> core::marker::Move for hakmem::hilbert::Hilbert2<W>
@@ -1361,8 +1768,12 @@ pub fn hakmem::dilated::Morton2<W>::with_y(self, hakmem::dilated::Dilated<W, 2>)
 pub fn hakmem::dilated::Morton2<W>::x(self) -> hakmem::dilated::Dilated<W, 2>
 pub fn hakmem::dilated::Morton2<W>::y(self) -> hakmem::dilated::Dilated<W, 2>
 impl<W: hakmem::word::Word> hakmem::dilated::Morton2<W>
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> core::convert::From<hakmem::dilated::Morton2<W>> for hakmem::hilbert::Hilbert2<W>
 pub fn hakmem::hilbert::Hilbert2<W>::from(hakmem::dilated::Morton2<W>) -> Self
 impl<W: hakmem::word::Word> core::convert::From<hakmem::hilbert::Hilbert2<W>> for hakmem::dilated::Morton2<W>
@@ -1378,12 +1789,16 @@ pub fn hakmem::dilated::Morton2<W>::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::dilated::Morton2<W>
 pub type hakmem::dilated::Morton2<W>::Word = W
 pub const hakmem::dilated::Morton2<W>::LEVELS: u32
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::decode(self) -> (W, W)
 pub fn hakmem::dilated::Morton2<W>::encode(W, W) -> Self
 pub fn hakmem::dilated::Morton2<W>::from_key(W) -> Self
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::dilated::Morton2<W>::key(self) -> W
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W> core::marker::Forget for hakmem::dilated::Morton2<W>
 impl<W> core::marker::Freeze for hakmem::dilated::Morton2<W> where W: core::marker::Freeze
 impl<W> core::marker::Move for hakmem::dilated::Morton2<W>
@@ -1428,6 +1843,20 @@ impl<W> core::marker::Unpin for hakmem::dilated::Morton3<W> where W: core::marke
 impl<W> core::marker::UnsafeUnpin for hakmem::dilated::Morton3<W> where W: core::marker::UnsafeUnpin
 impl<W> core::panic::unwind_safe::RefUnwindSafe for hakmem::dilated::Morton3<W> where W: core::panic::unwind_safe::RefUnwindSafe
 impl<W> core::panic::unwind_safe::UnwindSafe for hakmem::dilated::Morton3<W> where W: core::panic::unwind_safe::UnwindSafe
+pub struct hakmem::prelude::Rect2<W>
+impl<W: hakmem::word::Word> hakmem::Rect2<W>
+pub fn hakmem::Rect2<W>::new(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub const fn hakmem::Rect2<W>::x(&self) -> (W, W)
+pub const fn hakmem::Rect2<W>::y(&self) -> (W, W)
+impl<W> core::marker::Forget for hakmem::Rect2<W>
+impl<W> core::marker::Freeze for hakmem::Rect2<W> where W: core::marker::Freeze
+impl<W> core::marker::Move for hakmem::Rect2<W>
+impl<W> core::marker::Send for hakmem::Rect2<W> where W: core::marker::Send
+impl<W> core::marker::Sync for hakmem::Rect2<W> where W: core::marker::Sync
+impl<W> core::marker::Unpin for hakmem::Rect2<W> where W: core::marker::Unpin
+impl<W> core::marker::UnsafeUnpin for hakmem::Rect2<W> where W: core::marker::UnsafeUnpin
+impl<W> core::panic::unwind_safe::RefUnwindSafe for hakmem::Rect2<W> where W: core::panic::unwind_safe::RefUnwindSafe
+impl<W> core::panic::unwind_safe::UnwindSafe for hakmem::Rect2<W> where W: core::panic::unwind_safe::UnwindSafe
 pub struct hakmem::prelude::Wide<const N: usize>(_)
 impl<const N: usize> hakmem::wide::Wide<N>
 pub const fn hakmem::wide::Wide<N>::from_limbs([u64; N]) -> Self
@@ -1604,30 +2033,42 @@ pub fn W::zero_bytes(self) -> Self
 pub trait hakmem::prelude::Curve2: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug
 pub type hakmem::prelude::Curve2::Word: hakmem::word::Word
 pub const hakmem::prelude::Curve2::LEVELS: u32
+pub fn hakmem::prelude::Curve2::bigmin(Self::Word, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> core::option::Option<Self>
+pub fn hakmem::prelude::Curve2::bigmin_in(Self::Word, &hakmem::Rect2<Self::Word>) -> core::option::Option<Self>
 pub fn hakmem::prelude::Curve2::cover(impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>, &mut [(Self::Word, Self::Word)]) -> &[(Self::Word, Self::Word)]
 pub fn hakmem::prelude::Curve2::decode(self) -> (Self::Word, Self::Word)
 pub fn hakmem::prelude::Curve2::encode(Self::Word, Self::Word) -> Self
 pub fn hakmem::prelude::Curve2::from_key(Self::Word) -> Self
 pub fn hakmem::prelude::Curve2::intersects(impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> bool
 pub fn hakmem::prelude::Curve2::key(self) -> Self::Word
+pub fn hakmem::prelude::Curve2::litmax(Self::Word, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> core::option::Option<Self>
+pub fn hakmem::prelude::Curve2::litmax_in(Self::Word, &hakmem::Rect2<Self::Word>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::dilated::Morton2<W>
 pub type hakmem::dilated::Morton2<W>::Word = W
 pub const hakmem::dilated::Morton2<W>::LEVELS: u32
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::decode(self) -> (W, W)
 pub fn hakmem::dilated::Morton2<W>::encode(W, W) -> Self
 pub fn hakmem::dilated::Morton2<W>::from_key(W) -> Self
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::dilated::Morton2<W>::key(self) -> W
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::hilbert::Hilbert2<W>
 pub type hakmem::hilbert::Hilbert2<W>::Word = W
 pub const hakmem::hilbert::Hilbert2<W>::LEVELS: u32
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::decode(self) -> (W, W)
 pub fn hakmem::hilbert::Hilbert2<W>::encode(W, W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::from_key(W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::hilbert::Hilbert2<W>::key(self) -> W
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub trait hakmem::prelude::Curve3: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug
 pub type hakmem::prelude::Curve3::Word: hakmem::word::Word
 pub const hakmem::prelude::Curve3::LEVELS: u32
@@ -1781,6 +2222,94 @@ pub fn hakmem::lanes::Swar16<I>::unpack_hi(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::xor(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::zero(Self::Isa) -> Self
+impl<L: hakmem::isa::X86Avx2> hakmem::lanes::Lanes for hakmem::lanes::X86x32<L>
+pub type hakmem::lanes::X86x32<L>::Bitmask = u32
+pub type hakmem::lanes::X86x32<L>::Isa = L
+pub const hakmem::lanes::X86x32<L>::LANES: usize
+pub fn hakmem::lanes::X86x32<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::X86x32<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::X86x32<L>::isa(self) -> L
+pub fn hakmem::lanes::X86x32<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::X86x32<L>::load(L, &[u8]) -> Self
+pub fn hakmem::lanes::X86x32<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x32<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x32<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::not(self) -> Self
+pub fn hakmem::lanes::X86x32<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::X86x32<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::splat(L, u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::X86x32<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::to_bitmask(self) -> u32
+pub fn hakmem::lanes::X86x32<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::zero(Self::Isa) -> Self
+impl<L: hakmem::isa::X86Avx512> hakmem::lanes::Lanes for hakmem::lanes::X86x64<L>
+pub type hakmem::lanes::X86x64<L>::Bitmask = u64
+pub type hakmem::lanes::X86x64<L>::Isa = L
+pub const hakmem::lanes::X86x64<L>::LANES: usize
+pub fn hakmem::lanes::X86x64<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::X86x64<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::X86x64<L>::isa(self) -> L
+pub fn hakmem::lanes::X86x64<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::X86x64<L>::load(L, &[u8]) -> Self
+pub fn hakmem::lanes::X86x64<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x64<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x64<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::not(self) -> Self
+pub fn hakmem::lanes::X86x64<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::X86x64<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::splat(L, u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::X86x64<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::to_bitmask(self) -> u64
+pub fn hakmem::lanes::X86x64<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::zero(Self::Isa) -> Self
 impl<L: hakmem::isa::X86Level> hakmem::lanes::Lanes for hakmem::lanes::X86x16<L>
 pub type hakmem::lanes::X86x16<L>::Bitmask = u16
 pub type hakmem::lanes::X86x16<L>::Isa = L
@@ -1825,6 +2354,50 @@ pub fn hakmem::lanes::X86x16<L>::unpack_hi(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::xor(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::zero(Self::Isa) -> Self
+impl<L: hakmem::lanes::Lanes> hakmem::lanes::Lanes for hakmem::lanes::Pair<L> where <L as hakmem::lanes::Lanes>::Bitmask: hakmem::lanes::pair::Half
+pub type hakmem::lanes::Pair<L>::Bitmask = <<L as hakmem::lanes::Lanes>::Bitmask as hakmem::lanes::pair::Half>::Double
+pub type hakmem::lanes::Pair<L>::Isa = <L as hakmem::lanes::Lanes>::Isa
+pub const hakmem::lanes::Pair<L>::LANES: usize
+pub fn hakmem::lanes::Pair<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::Pair<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::Pair<L>::isa(self) -> <L as hakmem::lanes::Lanes>::Isa
+pub fn hakmem::lanes::Pair<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::Pair<L>::load(<L as hakmem::lanes::Lanes>::Isa, &[u8]) -> Self
+pub fn hakmem::lanes::Pair<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::Pair<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::Pair<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::not(self) -> Self
+pub fn hakmem::lanes::Pair<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::Pair<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::splat(<L as hakmem::lanes::Lanes>::Isa, u8) -> Self
+pub fn hakmem::lanes::Pair<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::Pair<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::Pair<L>::to_bitmask(self) -> Self::Bitmask
+pub fn hakmem::lanes::Pair<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::zero(Self::Isa) -> Self
 pub trait hakmem::prelude::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static
 pub const hakmem::prelude::Word::BITS: u32
 pub const hakmem::prelude::Word::ONE: Self
@@ -2665,8 +3238,12 @@ pub fn hakmem::hilbert::Hilbert2<W>::from_morton(hakmem::dilated::Morton2<W>) ->
 pub const fn hakmem::hilbert::Hilbert2<W>::index(self) -> W
 pub fn hakmem::hilbert::Hilbert2<W>::to_morton(self) -> hakmem::dilated::Morton2<W>
 impl<W: hakmem::word::Word> hakmem::hilbert::Hilbert2<W>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> core::convert::From<hakmem::dilated::Morton2<W>> for hakmem::hilbert::Hilbert2<W>
 pub fn hakmem::hilbert::Hilbert2<W>::from(hakmem::dilated::Morton2<W>) -> Self
 impl<W: hakmem::word::Word> core::convert::From<hakmem::hilbert::Hilbert2<W>> for hakmem::dilated::Morton2<W>
@@ -2682,12 +3259,16 @@ pub fn hakmem::hilbert::Hilbert2<W>::fmt(&self, &mut core::fmt::Formatter<'_>) -
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::hilbert::Hilbert2<W>
 pub type hakmem::hilbert::Hilbert2<W>::Word = W
 pub const hakmem::hilbert::Hilbert2<W>::LEVELS: u32
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::decode(self) -> (W, W)
 pub fn hakmem::hilbert::Hilbert2<W>::encode(W, W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::from_key(W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::hilbert::Hilbert2<W>::key(self) -> W
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W> core::marker::Forget for hakmem::hilbert::Hilbert2<W>
 impl<W> core::marker::Freeze for hakmem::hilbert::Hilbert2<W> where W: core::marker::Freeze
 impl<W> core::marker::Move for hakmem::hilbert::Hilbert2<W>
@@ -2769,8 +3350,12 @@ pub fn hakmem::dilated::Morton2<W>::with_y(self, hakmem::dilated::Dilated<W, 2>)
 pub fn hakmem::dilated::Morton2<W>::x(self) -> hakmem::dilated::Dilated<W, 2>
 pub fn hakmem::dilated::Morton2<W>::y(self) -> hakmem::dilated::Dilated<W, 2>
 impl<W: hakmem::word::Word> hakmem::dilated::Morton2<W>
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> core::convert::From<hakmem::dilated::Morton2<W>> for hakmem::hilbert::Hilbert2<W>
 pub fn hakmem::hilbert::Hilbert2<W>::from(hakmem::dilated::Morton2<W>) -> Self
 impl<W: hakmem::word::Word> core::convert::From<hakmem::hilbert::Hilbert2<W>> for hakmem::dilated::Morton2<W>
@@ -2786,12 +3371,16 @@ pub fn hakmem::dilated::Morton2<W>::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::dilated::Morton2<W>
 pub type hakmem::dilated::Morton2<W>::Word = W
 pub const hakmem::dilated::Morton2<W>::LEVELS: u32
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::decode(self) -> (W, W)
 pub fn hakmem::dilated::Morton2<W>::encode(W, W) -> Self
 pub fn hakmem::dilated::Morton2<W>::from_key(W) -> Self
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::dilated::Morton2<W>::key(self) -> W
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W> core::marker::Forget for hakmem::dilated::Morton2<W>
 impl<W> core::marker::Freeze for hakmem::dilated::Morton2<W> where W: core::marker::Freeze
 impl<W> core::marker::Move for hakmem::dilated::Morton2<W>
@@ -2836,6 +3425,20 @@ impl<W> core::marker::Unpin for hakmem::dilated::Morton3<W> where W: core::marke
 impl<W> core::marker::UnsafeUnpin for hakmem::dilated::Morton3<W> where W: core::marker::UnsafeUnpin
 impl<W> core::panic::unwind_safe::RefUnwindSafe for hakmem::dilated::Morton3<W> where W: core::panic::unwind_safe::RefUnwindSafe
 impl<W> core::panic::unwind_safe::UnwindSafe for hakmem::dilated::Morton3<W> where W: core::panic::unwind_safe::UnwindSafe
+pub struct hakmem::Rect2<W>
+impl<W: hakmem::word::Word> hakmem::Rect2<W>
+pub fn hakmem::Rect2<W>::new(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub const fn hakmem::Rect2<W>::x(&self) -> (W, W)
+pub const fn hakmem::Rect2<W>::y(&self) -> (W, W)
+impl<W> core::marker::Forget for hakmem::Rect2<W>
+impl<W> core::marker::Freeze for hakmem::Rect2<W> where W: core::marker::Freeze
+impl<W> core::marker::Move for hakmem::Rect2<W>
+impl<W> core::marker::Send for hakmem::Rect2<W> where W: core::marker::Send
+impl<W> core::marker::Sync for hakmem::Rect2<W> where W: core::marker::Sync
+impl<W> core::marker::Unpin for hakmem::Rect2<W> where W: core::marker::Unpin
+impl<W> core::marker::UnsafeUnpin for hakmem::Rect2<W> where W: core::marker::UnsafeUnpin
+impl<W> core::panic::unwind_safe::RefUnwindSafe for hakmem::Rect2<W> where W: core::panic::unwind_safe::RefUnwindSafe
+impl<W> core::panic::unwind_safe::UnwindSafe for hakmem::Rect2<W> where W: core::panic::unwind_safe::UnwindSafe
 pub struct hakmem::Wide<const N: usize>(_)
 impl<const N: usize> hakmem::wide::Wide<N>
 pub const fn hakmem::wide::Wide<N>::from_limbs([u64; N]) -> Self
@@ -3012,30 +3615,42 @@ pub fn W::zero_bytes(self) -> Self
 pub trait hakmem::Curve2: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug
 pub type hakmem::Curve2::Word: hakmem::word::Word
 pub const hakmem::Curve2::LEVELS: u32
+pub fn hakmem::Curve2::bigmin(Self::Word, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> core::option::Option<Self>
+pub fn hakmem::Curve2::bigmin_in(Self::Word, &hakmem::Rect2<Self::Word>) -> core::option::Option<Self>
 pub fn hakmem::Curve2::cover(impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>, &mut [(Self::Word, Self::Word)]) -> &[(Self::Word, Self::Word)]
 pub fn hakmem::Curve2::decode(self) -> (Self::Word, Self::Word)
 pub fn hakmem::Curve2::encode(Self::Word, Self::Word) -> Self
 pub fn hakmem::Curve2::from_key(Self::Word) -> Self
 pub fn hakmem::Curve2::intersects(impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> bool
 pub fn hakmem::Curve2::key(self) -> Self::Word
+pub fn hakmem::Curve2::litmax(Self::Word, impl core::ops::range::RangeBounds<Self::Word>, impl core::ops::range::RangeBounds<Self::Word>) -> core::option::Option<Self>
+pub fn hakmem::Curve2::litmax_in(Self::Word, &hakmem::Rect2<Self::Word>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::dilated::Morton2<W>
 pub type hakmem::dilated::Morton2<W>::Word = W
 pub const hakmem::dilated::Morton2<W>::LEVELS: u32
+pub fn hakmem::dilated::Morton2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::dilated::Morton2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::dilated::Morton2<W>::decode(self) -> (W, W)
 pub fn hakmem::dilated::Morton2<W>::encode(W, W) -> Self
 pub fn hakmem::dilated::Morton2<W>::from_key(W) -> Self
 pub fn hakmem::dilated::Morton2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::dilated::Morton2<W>::key(self) -> W
+pub fn hakmem::dilated::Morton2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::dilated::Morton2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 impl<W: hakmem::word::Word> hakmem::curve::Curve2 for hakmem::hilbert::Hilbert2<W>
 pub type hakmem::hilbert::Hilbert2<W>::Word = W
 pub const hakmem::hilbert::Hilbert2<W>::LEVELS: u32
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::bigmin_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub fn hakmem::hilbert::Hilbert2<W>::cover(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, &mut [(W, W)]) -> &[(W, W)]
 pub fn hakmem::hilbert::Hilbert2<W>::decode(self) -> (W, W)
 pub fn hakmem::hilbert::Hilbert2<W>::encode(W, W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::from_key(W) -> Self
 pub fn hakmem::hilbert::Hilbert2<W>::intersects(impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> bool
 pub fn hakmem::hilbert::Hilbert2<W>::key(self) -> W
+pub fn hakmem::hilbert::Hilbert2<W>::litmax(W, impl core::ops::range::RangeBounds<W>, impl core::ops::range::RangeBounds<W>) -> core::option::Option<Self>
+pub fn hakmem::hilbert::Hilbert2<W>::litmax_in(W, &hakmem::Rect2<W>) -> core::option::Option<Self>
 pub trait hakmem::Curve3: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug
 pub type hakmem::Curve3::Word: hakmem::word::Word
 pub const hakmem::Curve3::LEVELS: u32
@@ -3189,6 +3804,94 @@ pub fn hakmem::lanes::Swar16<I>::unpack_hi(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::xor(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::zero(Self::Isa) -> Self
+impl<L: hakmem::isa::X86Avx2> hakmem::lanes::Lanes for hakmem::lanes::X86x32<L>
+pub type hakmem::lanes::X86x32<L>::Bitmask = u32
+pub type hakmem::lanes::X86x32<L>::Isa = L
+pub const hakmem::lanes::X86x32<L>::LANES: usize
+pub fn hakmem::lanes::X86x32<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::X86x32<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::X86x32<L>::isa(self) -> L
+pub fn hakmem::lanes::X86x32<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::X86x32<L>::load(L, &[u8]) -> Self
+pub fn hakmem::lanes::X86x32<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x32<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x32<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::not(self) -> Self
+pub fn hakmem::lanes::X86x32<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::X86x32<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::splat(L, u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::X86x32<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::X86x32<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::X86x32<L>::to_bitmask(self) -> u32
+pub fn hakmem::lanes::X86x32<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::zero(Self::Isa) -> Self
+impl<L: hakmem::isa::X86Avx512> hakmem::lanes::Lanes for hakmem::lanes::X86x64<L>
+pub type hakmem::lanes::X86x64<L>::Bitmask = u64
+pub type hakmem::lanes::X86x64<L>::Isa = L
+pub const hakmem::lanes::X86x64<L>::LANES: usize
+pub fn hakmem::lanes::X86x64<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::X86x64<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::X86x64<L>::isa(self) -> L
+pub fn hakmem::lanes::X86x64<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::X86x64<L>::load(L, &[u8]) -> Self
+pub fn hakmem::lanes::X86x64<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x64<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::X86x64<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::not(self) -> Self
+pub fn hakmem::lanes::X86x64<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::X86x64<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::splat(L, u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::X86x64<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::X86x64<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::X86x64<L>::to_bitmask(self) -> u64
+pub fn hakmem::lanes::X86x64<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::zero(Self::Isa) -> Self
 impl<L: hakmem::isa::X86Level> hakmem::lanes::Lanes for hakmem::lanes::X86x16<L>
 pub type hakmem::lanes::X86x16<L>::Bitmask = u16
 pub type hakmem::lanes::X86x16<L>::Isa = L
@@ -3233,6 +3936,50 @@ pub fn hakmem::lanes::X86x16<L>::unpack_hi(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::xor(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::zero(Self::Isa) -> Self
+impl<L: hakmem::lanes::Lanes> hakmem::lanes::Lanes for hakmem::lanes::Pair<L> where <L as hakmem::lanes::Lanes>::Bitmask: hakmem::lanes::pair::Half
+pub type hakmem::lanes::Pair<L>::Bitmask = <<L as hakmem::lanes::Lanes>::Bitmask as hakmem::lanes::pair::Half>::Double
+pub type hakmem::lanes::Pair<L>::Isa = <L as hakmem::lanes::Lanes>::Isa
+pub const hakmem::lanes::Pair<L>::LANES: usize
+pub fn hakmem::lanes::Pair<L>::add(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::add_sat(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::affine(self, hakmem::affine::Affine8) -> Self
+pub fn hakmem::lanes::Pair<L>::and(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::avg_floor(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::avg_round(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::blend(self, Self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_eq(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_ge(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_gt(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_le(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::cmp_lt(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::concat_shift(self, Self, usize) -> Self
+pub fn hakmem::lanes::Pair<L>::isa(self) -> <L as hakmem::lanes::Lanes>::Isa
+pub fn hakmem::lanes::Pair<L>::lane(self, usize) -> u8
+pub fn hakmem::lanes::Pair<L>::load(<L as hakmem::lanes::Lanes>::Isa, &[u8]) -> Self
+pub fn hakmem::lanes::Pair<L>::lut16(self, [u8; 16]) -> Self
+pub fn hakmem::lanes::Pair<L>::lut16_nibbles(self, [u8; 16], [u8; 16]) -> Self
+pub fn hakmem::lanes::Pair<L>::max(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::min(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::mul_add_pairs(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::not(self) -> Self
+pub fn hakmem::lanes::Pair<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::reverse_bits(self) -> Self
+pub fn hakmem::lanes::Pair<L>::rotl(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::rotr(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shl(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shr(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::shuffle(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::splat(<L as hakmem::lanes::Lanes>::Isa, u8) -> Self
+pub fn hakmem::lanes::Pair<L>::sra(self, u32) -> Self
+pub fn hakmem::lanes::Pair<L>::sub(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::sub_sat(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::sum_abs_diff(self, Self) -> u32
+pub fn hakmem::lanes::Pair<L>::ternary(self, Self, Self, u8) -> Self
+pub fn hakmem::lanes::Pair<L>::to_bitmask(self) -> Self::Bitmask
+pub fn hakmem::lanes::Pair<L>::unpack_hi(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::unpack_lo(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::xor(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::zero(Self::Isa) -> Self
 pub trait hakmem::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static
 pub const hakmem::Word::BITS: u32
 pub const hakmem::Word::ONE: Self
