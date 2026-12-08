@@ -1959,6 +1959,82 @@ pub fn lane_maps_match_reference<L: Lanes>(lhs: L, rhs: L, n: u32, table: [u8; 1
     }) && L::zero(lhs.isa()).avg_round(L::zero(lhs.isa()).not()) == L::splat(lhs.isa(), 0x80)
 }
 
+/// Two carriers of the same width are the same lanes.
+///
+/// Every operation on `A` leaves the bytes it leaves on `B`. With a
+/// [`Pair`] on one side this pits a wide register against two narrow ones, and a pair of
+/// eight-lane SWAR words against whatever [`U8x16`] compiles to.
+///
+/// `lhs` and `rhs` are `A::LANES` bytes each; `rhs` doubles as the index
+/// of `shuffle` and the weights of `mul_add_pairs`, and `concat_shift` is
+/// checked for every offset.
+///
+/// # Panics
+///
+/// If the widths differ, or the slices are not that long.
+///
+/// [`Pair`]: crate::lanes::Pair
+#[must_use]
+pub fn lanes_agree<A: Lanes, B: Lanes>(
+    (ia, ib): (A::Isa, B::Isa),
+    lhs: &[u8],
+    rhs: &[u8],
+    n: u32,
+    table: [u8; 16],
+) -> bool {
+    assert!(
+        A::LANES == B::LANES,
+        "lanes_agree: carriers of different widths"
+    );
+    let same = |a: A, b: B| (0..A::LANES).all(|i| a.lane(i) == b.lane(i));
+    let (xa, ya) = (A::load(ia, lhs), A::load(ia, rhs));
+    let (xb, yb) = (B::load(ib, lhs), B::load(ib, rhs));
+    let (za, zb) = (xa.add(ya), xb.add(yb));
+    let mut matrix = [0u8; 8];
+    matrix.copy_from_slice(&table[..8]);
+    let map = Affine8::new(u64::from_le_bytes(matrix), table[8]);
+    let mut hi = table;
+    hi.rotate_left(5);
+    same(xa, xb)
+        && same(xa.and(ya), xb.and(yb))
+        && same(xa.or(ya), xb.or(yb))
+        && same(xa.xor(ya), xb.xor(yb))
+        && same(xa.not(), xb.not())
+        && same(xa.add(ya), xb.add(yb))
+        && same(xa.sub(ya), xb.sub(yb))
+        && same(xa.shl(n), xb.shl(n))
+        && same(xa.shr(n), xb.shr(n))
+        && same(xa.cmp_eq(ya), xb.cmp_eq(yb))
+        && same(xa.cmp_le(ya), xb.cmp_le(yb))
+        && same(xa.cmp_lt(ya), xb.cmp_lt(yb))
+        && same(xa.cmp_ge(ya), xb.cmp_ge(yb))
+        && same(xa.cmp_gt(ya), xb.cmp_gt(yb))
+        && same(xa.blend(ya, za), xb.blend(yb, zb))
+        && same(xa.min(ya), xb.min(yb))
+        && same(xa.max(ya), xb.max(yb))
+        && same(xa.lut16(table), xb.lut16(table))
+        && same(xa.lut16_nibbles(table, hi), xb.lut16_nibbles(table, hi))
+        && same(xa.shuffle(ya), xb.shuffle(yb))
+        && (0..=2 * A::LANES + 1).all(|k| same(xa.concat_shift(ya, k), xb.concat_shift(yb, k)))
+        && same(xa.add_sat(ya), xb.add_sat(yb))
+        && same(xa.sub_sat(ya), xb.sub_sat(yb))
+        && same(xa.unpack_lo(ya), xb.unpack_lo(yb))
+        && same(xa.unpack_hi(ya), xb.unpack_hi(yb))
+        && xa.sum_abs_diff(ya) == xb.sum_abs_diff(yb)
+        && same(xa.mul_add_pairs(ya), xb.mul_add_pairs(yb))
+        && same(xa.affine(map), xb.affine(map))
+        && same(xa.reverse_bits(), xb.reverse_bits())
+        && same(xa.sra(n), xb.sra(n))
+        && same(xa.rotl(n), xb.rotl(n))
+        && same(xa.rotr(n), xb.rotr(n))
+        && same(xa.avg_round(ya), xb.avg_round(yb))
+        && same(xa.avg_floor(ya), xb.avg_floor(yb))
+        && same(xa.ternary(ya, za, table[9]), xb.ternary(yb, zb, table[9]))
+        && (0..A::LANES).all(|i| {
+            u32::try_from(i).is_ok_and(|i| xa.to_bitmask().bit(i) == xb.to_bitmask().bit(i))
+        })
+}
+
 // --- carry-rippler and gather ------------------------------------------
 
 /// The carry-rippler is `+ 1` in the compacted domain: the next subset

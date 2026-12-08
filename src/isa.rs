@@ -50,6 +50,12 @@ pub trait Isa:
     /// Sixteen byte lanes with this token's instructions: a PSHUFB register
     /// on x86 with SSSE3, NEON on aarch64, two SWAR words elsewhere.
     type U8x16: crate::lanes::Lanes<Isa = Self, Bitmask = u16>;
+    /// Thirty-two byte lanes with this token's instructions: two
+    /// [`U8x16`](Self::U8x16) side by side.
+    type U8x32: crate::lanes::Lanes<Isa = Self, Bitmask = u32>;
+    /// Sixty-four byte lanes with this token's instructions: two
+    /// [`U8x32`](Self::U8x32) side by side.
+    type U8x64: crate::lanes::Lanes<Isa = Self, Bitmask = u64>;
 
     /// `f`, compiled with this token's target features. Everything `f`
     /// inlines gets them too.
@@ -134,6 +140,8 @@ impl sealed::Sealed for Portable {}
 
 impl Isa for Portable {
     type U8x16 = crate::lanes::Swar16<Self>;
+    type U8x32 = crate::lanes::Pair<Self::U8x16>;
+    type U8x64 = crate::lanes::Pair<Self::U8x32>;
     #[inline(always)]
     fn run<R>(self, f: impl FnOnce(Self) -> R) -> R {
         f(self)
@@ -232,6 +240,8 @@ macro_rules! native_clmul {
 #[allow(unsafe_code)]
 impl Isa for Native {
     type U8x16 = crate::lanes::NativeU8x16;
+    type U8x32 = crate::lanes::NativeU8x32;
+    type U8x64 = crate::lanes::NativeU8x64;
     #[inline(always)]
     fn run<R>(self, f: impl FnOnce(Self) -> R) -> R {
         f(self)
@@ -312,7 +322,8 @@ impl Isa for Native {
 macro_rules! x86_level {
     (
         $(#[$doc:meta])*
-        $module:ident, $name:ident, $features:literal, $detect:path, gfni = $gfni:literal, bmi2 = $bmi2:literal, clmul = $clmul:literal
+        $module:ident, $name:ident, $features:literal, $detect:path, gfni = $gfni:literal, bmi2 = $bmi2:literal, clmul = $clmul:literal,
+        u8x32 = $x32:ty, u8x64 = $x64:ty
     ) => {
         #[allow(unsafe_code)]
         mod $module {
@@ -364,6 +375,8 @@ macro_rules! x86_level {
             // level has its feature (`bmi2`, `clmul` below).
             impl Isa for $name {
                 type U8x16 = crate::lanes::X86x16<Self>;
+                type U8x32 = $x32;
+                type U8x64 = $x64;
                 #[inline]
                 fn run<R>(self, f: impl FnOnce(Self) -> R) -> R {
                     #[target_feature(enable = $features)]
@@ -445,7 +458,8 @@ x86_level! {
     /// it, and the check asks anyway.
     x86v3, X86V3,
     "sse3,ssse3,sse4.1,sse4.2,popcnt,cmpxchg16b,avx,avx2,bmi1,bmi2,fma,lzcnt,movbe,f16c,xsave,pclmulqdq",
-    crate::cpu::x86v3, gfni = false, bmi2 = true, clmul = true
+    crate::cpu::x86v3, gfni = false, bmi2 = true, clmul = true,
+    u8x32 = crate::lanes::X86x32<Self>, u8x64 = crate::lanes::Pair<Self::U8x32>
 }
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
@@ -457,7 +471,8 @@ x86_level! {
     /// of the lanes included).
     x86v4, X86V4,
     "sse3,ssse3,sse4.1,sse4.2,popcnt,cmpxchg16b,avx,avx2,bmi1,bmi2,fma,lzcnt,movbe,f16c,xsave,pclmulqdq,avx512f,avx512dq,avx512cd,avx512bw,avx512vl,avx512vbmi,gfni",
-    crate::cpu::x86v4, gfni = true, bmi2 = true, clmul = true
+    crate::cpu::x86v4, gfni = true, bmi2 = true, clmul = true,
+    u8x32 = crate::lanes::X86x32<Self>, u8x64 = crate::lanes::X86x64<Self>
 }
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
@@ -469,7 +484,8 @@ x86_level! {
     /// stay broadword, and no batch kernel.
     x86v2, X86V2,
     "sse3,ssse3,sse4.1,sse4.2,popcnt,cmpxchg16b",
-    crate::cpu::x86v2, gfni = false, bmi2 = false, clmul = false
+    crate::cpu::x86v2, gfni = false, bmi2 = false, clmul = false,
+    u8x32 = crate::lanes::Pair<Self::U8x16>, u8x64 = crate::lanes::Pair<Self::U8x32>
 }
 
 /// The levels, as one value to match on.
@@ -674,3 +690,36 @@ impl X86Level for Native {
         Self
     }
 }
+
+/// The x86 levels with AVX2, which is what
+/// [`X86x32`](crate::lanes::X86x32) needs. Sealed like [`Isa`].
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+pub trait X86Avx2: X86Level {}
+
+/// The x86 levels with AVX-512 BW, VBMI and GFNI, which is what
+/// [`X86x64`](crate::lanes::X86x64) needs. Sealed like [`Isa`].
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+pub trait X86Avx512: X86Avx2 {}
+
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+impl X86Avx2 for X86V3 {}
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+impl X86Avx2 for X86V4 {}
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+impl X86Avx512 for X86V4 {}
+
+// `Native` is one of them when the build says so.
+#[cfg(all(
+    target_arch = "x86_64",
+    target_feature = "avx2",
+    not(feature = "portable")
+))]
+impl X86Avx2 for Native {}
+#[cfg(all(
+    target_arch = "x86_64",
+    target_feature = "avx512bw",
+    target_feature = "avx512vbmi",
+    target_feature = "gfni",
+    not(feature = "portable")
+))]
+impl X86Avx512 for Native {}

@@ -747,7 +747,8 @@ mod board8 {
 // pits the vector instructions against the scalar definitions).
 mod lanes {
     use hakmem::affine::Affine8;
-    use hakmem::lanes::{U8x8, U8x16};
+    use hakmem::isa::Native;
+    use hakmem::lanes::{Pair, U8x8, U8x16, U8x32, U8x64};
     use hakmem::laws;
     use proptest::prelude::*;
 
@@ -760,6 +761,33 @@ mod lanes {
         #[test]
         fn u8x16_matches_reference(a in any::<[u8; 16]>(), b in any::<[u8; 16]>(), n in 0u32..10, t in any::<[u8; 16]>()) {
             prop_assert!(laws::lanes_match_reference(U8x16::load(&a), U8x16::load(&b), n, t));
+        }
+
+        #[test]
+        fn u8x32_matches_reference(a in any::<[u8; 32]>(), b in any::<[u8; 32]>(), n in 0u32..10, t in any::<[u8; 16]>()) {
+            prop_assert!(laws::lanes_match_reference(U8x32::load(&a), U8x32::load(&b), n, t));
+        }
+
+        #[test]
+        fn u8x64_matches_reference(a in any::<[u8; 64]>(), b in any::<[u8; 64]>(), n in 0u32..10, t in any::<[u8; 16]>()) {
+            prop_assert!(laws::lanes_match_reference(U8x64::load(&a), U8x64::load(&b), n, t));
+        }
+
+        // Indices that reach every lane and both halves: uniform bytes
+        // have the top bit set half the time, and then `shuffle` is zero.
+        #[test]
+        fn wide_shuffles_match_reference(a in any::<[u8; 64]>(), i in proptest::array::uniform32(0u8..64), j in proptest::array::uniform32(0u8..64), t in any::<[u8; 16]>()) {
+            let mut idx = [0u8; 64];
+            idx[..32].copy_from_slice(&i);
+            idx[32..].copy_from_slice(&j);
+            prop_assert!(laws::lanes_match_reference(U8x64::load(&a), U8x64::load(&idx), 1, t));
+            prop_assert!(laws::lanes_match_reference(U8x32::load(&a[..32]), U8x32::load(&idx[..32]), 1, t));
+        }
+
+        // A pair of SWAR words against the sixteen-lane carrier of the build.
+        #[test]
+        fn pair_of_u8x8_agrees_with_u8x16(a in any::<[u8; 16]>(), b in any::<[u8; 16]>(), n in 0u32..10, t in any::<[u8; 16]>()) {
+            prop_assert!(laws::lanes_agree::<Pair<U8x8>, U8x16>((hakmem::isa::Portable, Native), &a, &b, n, t));
         }
 
         #[test]
