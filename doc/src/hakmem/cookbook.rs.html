@@ -559,133 +559,168 @@
 <a href=#559 id=559 data-nosnippet>559</a>//! the table is a chain of eleven dependent loads, the scan is about
 <a href=#560 id=560 data-nosnippet>560</a>//! 120 independent operations.
 <a href=#561 id=561 data-nosnippet>561</a>//!
-<a href=#562 id=562 data-nosnippet>562</a>//! # 13. Hilbert decode is two scans; Hilbert encode is not
+<a href=#562 id=562 data-nosnippet>562</a>//! # 14. Hilbert in 3D: the group is `A₄`, which is `AGL(1, 4)`
 <a href=#563 id=563 data-nosnippet>563</a>//!
-<a href=#564 id=564 data-nosnippet>564</a>//! **Problem.** A 2D Hilbert index to and from `(x, y)`, for the
-<a href=#565 id=565 data-nosnippet>565</a>//! locality a Z-order does not give: consecutive indices are always
-<a href=#566 id=566 data-nosnippet>566</a>//! neighbouring cells.
+<a href=#564 id=564 data-nosnippet>564</a>//! **Problem.** The 3D Hilbert index to and from `(x, y, z)`; the
+<a href=#565 id=565 data-nosnippet>565</a>//! curve of rawrunprotected's tables (2016), which is the one people
+<a href=#566 id=566 data-nosnippet>566</a>//! use.
 <a href=#567 id=567 data-nosnippet>567</a>//!
-<a href=#568 id=568 data-nosnippet>568</a>//! **Decomposition.** A Hilbert index has the shape of a Morton code,
-<a href=#569 id=569 data-nosnippet>569</a>//! one pair of bits per level, top level first, and each level is read
-<a href=#570 id=570 data-nosnippet>570</a>//! in one of four frames (base, transposed, reflected, both) that the
-<a href=#571 id=571 data-nosnippet>571</a>//! levels above it chose. Which frame is a parity of what the pairs
-<a href=#572 id=572 data-nosnippet>572</a>//! above did: transpose when the pair is `0` or `3`, reflect when it
-<a href=#573 id=573 data-nosnippet>573</a>//! is `3`. Parities from the top are [`suffix_xor`](crate::Bits::suffix_xor),
-<a href=#574 id=574 data-nosnippet>574</a>//! one per flag, over the even lane of the index word; the odd lane of
-<a href=#575 id=575 data-nosnippet>575</a>//! the same scan holds the parity over the levels *strictly* above,
-<a href=#576 id=576 data-nosnippet>576</a>//! the exclusive scan for free. Two scans, a handful of lane
-<a href=#577 id=577 data-nosnippet>577</a>//! operations, then [`Morton2::decode`](crate::Morton2::decode).
-<a href=#578 id=578 data-nosnippet>578</a>//!
-<a href=#579 id=579 data-nosnippet>579</a>//! ```
-<a href=#580 id=580 data-nosnippet>580</a>//! use hakmem::prelude::*;
-<a href=#581 id=581 data-nosnippet>581</a>//!
-<a href=#582 id=582 data-nosnippet>582</a>//! // Order 2, the 4 × 4 curve: 0 1 2 3 fill the lower-left quadrant,
-<a href=#583 id=583 data-nosnippet>583</a>//! // 15 sits at (3, 0).
-<a href=#584 id=584 data-nosnippet>584</a>//! let cells: Vec&lt;(u8, u8)&gt; = (0..16u8)
-<a href=#585 id=585 data-nosnippet>585</a>//!     .map(|h| Hilbert2::from_index(h).decode_order(2))
-<a href=#586 id=586 data-nosnippet>586</a>//!     .collect();
-<a href=#587 id=587 data-nosnippet>587</a>//! assert_eq!(cells[..4], [(0, 0), (1, 0), (1, 1), (0, 1)]);
-<a href=#588 id=588 data-nosnippet>588</a>//! assert_eq!(cells[15], (3, 0));
-<a href=#589 id=589 data-nosnippet>589</a>//! // Every step is one cell.
-<a href=#590 id=590 data-nosnippet>590</a>//! for w in cells.windows(2) {
-<a href=#591 id=591 data-nosnippet>591</a>//!     let ((x0, y0), (x1, y1)) = (w[0], w[1]);
-<a href=#592 id=592 data-nosnippet>592</a>//!     assert_eq!(x0.abs_diff(x1) + y0.abs_diff(y1), 1);
-<a href=#593 id=593 data-nosnippet>593</a>//! }
-<a href=#594 id=594 data-nosnippet>594</a>//! assert_eq!(Hilbert2::&lt;u8&gt;::encode_order(3, 0, 2).index(), 15);
-<a href=#595 id=595 data-nosnippet>595</a>//! ```
-<a href=#596 id=596 data-nosnippet>596</a>//!
-<a href=#597 id=597 data-nosnippet>597</a>//! **Why the encode is a loop.** With the coordinates as input the
-<a href=#598 id=598 data-nosnippet>598</a>//! frame at each level is an affine map of the frame above it,
-<a href=#599 id=599 data-nosnippet>599</a>//! `(a, c) ↦ (a ^ ¬(c ^ x), c)` when `x = y` and
-<a href=#600 id=600 data-nosnippet>600</a>//! `(a, c) ↦ (c ^ x, a ^ x)` when `x ≠ y`. The two linear parts do
-<a href=#601 id=601 data-nosnippet>601</a>//! not commute; they generate `GL(2, 2) ≅ S₃`, and with the
-<a href=#602 id=602 data-nosnippet>602</a>//! translations `AGL(2, 2) ≅ S₄`. A prefix over a non-abelian group is
-<a href=#603 id=603 data-nosnippet>603</a>//! not a parity and not a carry chain, so
-<a href=#604 id=604 data-nosnippet>604</a>//! [`Hilbert2::from_morton`](crate::Hilbert2::from_morton) is
-<a href=#605 id=605 data-nosnippet>605</a>//! `BITS / 2` steps of a four-state machine, branch-free, three
-<a href=#606 id=606 data-nosnippet>606</a>//! operations on the loop-carried chain per level. The decode escapes
-<a href=#607 id=607 data-nosnippet>607</a>//! because its transitions are functions of the *output* pairs, which
-<a href=#608 id=608 data-nosnippet>608</a>//! are known before the scan starts; the encode's are functions of the
-<a href=#609 id=609 data-nosnippet>609</a>//! output it is still computing. A log-depth encode exists in
-<a href=#610 id=610 data-nosnippet>610</a>//! principle: a prefix over `S₄` as a composition of 4-entry tables,
-<a href=#611 id=611 data-nosnippet>611</a>//! which is what [`Lanes::shuffle`](crate::lanes::Lanes::shuffle)
-<a href=#612 id=612 data-nosnippet>612</a>//! does to sixteen of them at once. It is not built here.
-<a href=#613 id=613 data-nosnippet>613</a>//!
-<a href=#614 id=614 data-nosnippet>614</a>//! **Laws.** `hilbert_matches_reference` (both directions against the
-<a href=#615 id=615 data-nosnippet>615</a>//! textbook `xy2d` / `d2xy` loops, every cell of every order up to 8
-<a href=#616 id=616 data-nosnippet>616</a>//! on `u16`), `hilbert_roundtrip`, `hilbert_consecutive_are_adjacent`
-<a href=#617 id=617 data-nosnippet>617</a>//! (the path property, every index of the 256 × 256 curve),
-<a href=#618 id=618 data-nosnippet>618</a>//! `hilbert_order_laws` (the order-`n` curve is the first quadrant of
-<a href=#619 id=619 data-nosnippet>619</a>//! the order-`n + 1` curve transposed, and runs corner to corner).
-<a href=#620 id=620 data-nosnippet>620</a>//!
-<a href=#621 id=621 data-nosnippet>621</a>//! **Cost.** Decode: two suffix XORs (one CLMUL each with
-<a href=#622 id=622 data-nosnippet>622</a>//! `+pclmulqdq`, six operations each without) and about ten lane
-<a href=#623 id=623 data-nosnippet>623</a>//! operations, then a Morton decode; 1.6 ns per `u64` with CLMUL,
-<a href=#624 id=624 data-nosnippet>624</a>//! 3 ns without, against 50 to 80 ns for the `d2xy` loop. Encode:
-<a href=#625 id=625 data-nosnippet>625</a>//! 32 steps for a `u64`, about 40 ns, within 20 % of the `xy2d` loop
-<a href=#626 id=626 data-nosnippet>626</a>//! it is checked against; the Morton encode it starts from is 1.6 ns.
+<a href=#568 id=568 data-nosnippet>568</a>//! **Decomposition.** Three bits per level, an octant `q(i) = i ^ (i &gt;&gt; 1)`
+<a href=#569 id=569 data-nosnippet>569</a>//! in a frame, and the frame below is the frame above composed with a
+<a href=#570 id=570 data-nosnippet>570</a>//! map `g(i)`. The frames form `A₄`, acting on octants as a cyclic
+<a href=#571 id=571 data-nosnippet>571</a>//! rotation of the axes and an even number of reflections,
+<a href=#572 id=572 data-nosnippet>572</a>//! `o ↦ rot_r(o) ^ c`. Split an octant into its parity and its even
+<a href=#573 id=573 data-nosnippet>573</a>//! part: the even octants `{000, 011, 110, 101}` are GF(4), rotation
+<a href=#574 id=574 data-nosnippet>574</a>//! is multiplication by `ω`, and a frame is `e ↦ m·e + t`, the parity
+<a href=#575 id=575 data-nosnippet>575</a>//! untouched. That is the group of the 2D encode again, so the 2D
+<a href=#576 id=576 data-nosnippet>576</a>//! encode's round, one GF(4) multiplication per word pair, is the 3D
+<a href=#577 id=577 data-nosnippet>577</a>//! decode's round: the maps `g(i)` are read off the index, composed
+<a href=#578 id=578 data-nosnippet>578</a>//! by suffix product, and each octant is placed in its frame. The
+<a href=#579 id=579 data-nosnippet>579</a>//! formulas for `g(i)` and the identification of even octants with
+<a href=#580 id=580 data-nosnippet>580</a>//! GF(4) were read off the tables by a script and are checked against
+<a href=#581 id=581 data-nosnippet>581</a>//! them on every cell of every order up to 5 (`tests/hilbert3.rs`).
+<a href=#582 id=582 data-nosnippet>582</a>//!
+<a href=#583 id=583 data-nosnippet>583</a>//! ```
+<a href=#584 id=584 data-nosnippet>584</a>//! use hakmem::prelude::*;
+<a href=#585 id=585 data-nosnippet>585</a>//!
+<a href=#586 id=586 data-nosnippet>586</a>//! let h = Hilbert3::&lt;u64&gt;::encode(1000, 2000, 3000);
+<a href=#587 id=587 data-nosnippet>587</a>//! assert_eq!(h.decode(), (1000, 2000, 3000));
+<a href=#588 id=588 data-nosnippet>588</a>//! // The first octant of the order-3 curve is the order-2 curve with
+<a href=#589 id=589 data-nosnippet>589</a>//! // the axes rotated once.
+<a href=#590 id=590 data-nosnippet>590</a>//! assert_eq!(
+<a href=#591 id=591 data-nosnippet>591</a>//!     Hilbert3::&lt;u16&gt;::encode_order(1, 2, 3, 3),
+<a href=#592 id=592 data-nosnippet>592</a>//!     Hilbert3::&lt;u16&gt;::encode_order(2, 3, 1, 2)
+<a href=#593 id=593 data-nosnippet>593</a>//! );
+<a href=#594 id=594 data-nosnippet>594</a>//! ```
+<a href=#595 id=595 data-nosnippet>595</a>//!
+<a href=#596 id=596 data-nosnippet>596</a>//! **Why the encode is a table.** With the coordinates as input the
+<a href=#597 id=597 data-nosnippet>597</a>//! maps on the twelve frames are not permutations (eight images
+<a href=#598 id=598 data-nosnippet>598</a>//! each), the monoid they generate passes a million elements at word
+<a href=#599 id=599 data-nosnippet>599</a>//! length seven, and the all-zero word never resets it: no group
+<a href=#600 id=600 data-nosnippet>600</a>//! representation, no window. That is the enumerative regime, and its
+<a href=#601 id=601 data-nosnippet>601</a>//! representation is the machine itself. [`Hilbert3::from_morton`](crate::Hilbert3::from_morton)
+<a href=#602 id=602 data-nosnippet>602</a>//! walks it through a table of 96 bytes, which a
+<a href=#603 id=603 data-nosnippet>603</a>//! `const fn` builds at compile time from the same GF(4) step the
+<a href=#604 id=604 data-nosnippet>604</a>//! reference machine runs; the table is a memo of the algebra, not a
+<a href=#605 id=605 data-nosnippet>605</a>//! constant anyone typed. The algebraic loop costs three to four times
+<a href=#606 id=606 data-nosnippet>606</a>//! the table: its chain is ten operations a level and a level cannot
+<a href=#607 id=607 data-nosnippet>607</a>//! start before the frame above it is known, while a lookup is one
+<a href=#608 id=608 data-nosnippet>608</a>//! load from L1. The monoid lacks composition, not symmetry: a step
+<a href=#609 id=609 data-nosnippet>609</a>//! commutes with the translations of `V₄ ⊲ A₄`, which move an octant
+<a href=#610 id=610 data-nosnippet>610</a>//! by a XOR, so the 96 entries are 24 between two XORs, small enough
+<a href=#611 id=611 data-nosnippet>611</a>//! for two 16-entry shuffles.
+<a href=#612 id=612 data-nosnippet>612</a>//!
+<a href=#613 id=613 data-nosnippet>613</a>//! **Laws.** `hilbert3_matches_reference` (the scan and the table
+<a href=#614 id=614 data-nosnippet>614</a>//! against the machine in GF(4), both directions),
+<a href=#615 id=615 data-nosnippet>615</a>//! `hilbert3_roundtrip`, `hilbert3_consecutive_are_adjacent` (every
+<a href=#616 id=616 data-nosnippet>616</a>//! index of the 32³ curve on `u16`), `hilbert3_order_laws` (the
+<a href=#617 id=617 data-nosnippet>617</a>//! order-`n` curve is the first octant of order `n + 1` with the axes
+<a href=#618 id=618 data-nosnippet>618</a>//! rotated, `(x, y, z) ↦ (y, z, x)`).
+<a href=#619 id=619 data-nosnippet>619</a>//!
+<a href=#620 id=620 data-nosnippet>620</a>//! **Cost.** Decode: five rounds of about 20 operations for a `u64`
+<a href=#621 id=621 data-nosnippet>621</a>//! (21 levels), 10 ns per point portable and 9 ns with `+bmi2`,
+<a href=#622 id=622 data-nosnippet>622</a>//! against 16 ns for the table loop. Encode: 21 dependent loads,
+<a href=#623 id=623 data-nosnippet>623</a>//! 19 ns, the same as the table loop it memoises; the algebraic loop
+<a href=#624 id=624 data-nosnippet>624</a>//! is 70 ns.
+<a href=#625 id=625 data-nosnippet>625</a>//!
+<a href=#626 id=626 data-nosnippet>626</a>//! # 15. BIGMIN: the node from the bound's own bits, then a corner
 <a href=#627 id=627 data-nosnippet>627</a>//!
-<a href=#628 id=628 data-nosnippet>628</a>//! # 14. Hilbert in 3D: the group is `A₄`, which is `AGL(1, 4)`
-<a href=#629 id=629 data-nosnippet>629</a>//!
-<a href=#630 id=630 data-nosnippet>630</a>//! **Problem.** The 3D Hilbert index to and from `(x, y, z)`; the
-<a href=#631 id=631 data-nosnippet>631</a>//! curve of rawrunprotected's tables (2016), which is the one people
-<a href=#632 id=632 data-nosnippet>632</a>//! use.
-<a href=#633 id=633 data-nosnippet>633</a>//!
-<a href=#634 id=634 data-nosnippet>634</a>//! **Decomposition.** Three bits per level, an octant `q(i) = i ^ (i &gt;&gt; 1)`
-<a href=#635 id=635 data-nosnippet>635</a>//! in a frame, and the frame below is the frame above composed with a
-<a href=#636 id=636 data-nosnippet>636</a>//! map `g(i)`. The frames form `A₄`, acting on octants as a cyclic
-<a href=#637 id=637 data-nosnippet>637</a>//! rotation of the axes and an even number of reflections,
-<a href=#638 id=638 data-nosnippet>638</a>//! `o ↦ rot_r(o) ^ c`. Split an octant into its parity and its even
-<a href=#639 id=639 data-nosnippet>639</a>//! part: the even octants `{000, 011, 110, 101}` are GF(4), rotation
-<a href=#640 id=640 data-nosnippet>640</a>//! is multiplication by `ω`, and a frame is `e ↦ m·e + t`, the parity
-<a href=#641 id=641 data-nosnippet>641</a>//! untouched. That is the group of the 2D encode again, so the 2D
-<a href=#642 id=642 data-nosnippet>642</a>//! encode's round, one GF(4) multiplication per word pair, is the 3D
-<a href=#643 id=643 data-nosnippet>643</a>//! decode's round: the maps `g(i)` are read off the index, composed
-<a href=#644 id=644 data-nosnippet>644</a>//! by suffix product, and each octant is placed in its frame. The
-<a href=#645 id=645 data-nosnippet>645</a>//! formulas for `g(i)` and the identification of even octants with
-<a href=#646 id=646 data-nosnippet>646</a>//! GF(4) were read off the tables by a script and are checked against
-<a href=#647 id=647 data-nosnippet>647</a>//! them on every cell of every order up to 5 (`tests/hilbert3.rs`).
+<a href=#628 id=628 data-nosnippet>628</a>//! **Problem.** Keys sorted on a curve, a rectangle, and a scan that
+<a href=#629 id=629 data-nosnippet>629</a>//! reads a run of the rectangle until it meets a key outside. Find the
+<a href=#630 id=630 data-nosnippet>630</a>//! next key inside, so the scan seeks instead of reading the gap:
+<a href=#631 id=631 data-nosnippet>631</a>//! Tropf and Herzog's BIGMIN (1981), and LITMAX for a scan running
+<a href=#632 id=632 data-nosnippet>632</a>//! down. Their loop walks the levels one at a time with a candidate in
+<a href=#633 id=633 data-nosnippet>633</a>//! hand.
+<a href=#634 id=634 data-nosnippet>634</a>//!
+<a href=#635 id=635 data-nosnippet>635</a>//! **Decomposition.** The answer lies in a later sibling of some
+<a href=#636 id=636 data-nosnippet>636</a>//! ancestor of the bound, the deepest one that meets the rectangle,
+<a href=#637 id=637 data-nosnippet>637</a>//! and the ancestors of the bound are its own high bits. Along one
+<a href=#638 id=638 data-nosnippet>638</a>//! axis, whether the lower and the upper half of the level-`l`
+<a href=#639 id=639 data-nosnippet>639</a>//! ancestor meet `lo..=hi` is decided above the highest bit where the
+<a href=#640 id=640 data-nosnippet>640</a>//! coordinate differs from a bound by the bound's own bit, and at it
+<a href=#641 id=641 data-nosnippet>641</a>//! by the whole comparison: two leading-zero counts give the answer
+<a href=#642 id=642 data-nosnippet>642</a>//! for every level at once, a word of levels per half. AND the halves
+<a href=#643 id=643 data-nosnippet>643</a>//! of the two axes into the three later siblings, AND with which of
+<a href=#644 id=644 data-nosnippet>644</a>//! them come after the bound's digit, and the deepest level left is a
+<a href=#645 id=645 data-nosnippet>645</a>//! trailing-zero count. Inside that node Z-order is done in one step:
+<a href=#646 id=646 data-nosnippet>646</a>//! its part of the rectangle is a rectangle, and the least code of a
+<a href=#647 id=647 data-nosnippet>647</a>//! rectangle is its low corner, `max(origin, x0)` per axis.
 <a href=#648 id=648 data-nosnippet>648</a>//!
-<a href=#649 id=649 data-nosnippet>649</a>//! ```
-<a href=#650 id=650 data-nosnippet>650</a>//! use hakmem::prelude::*;
-<a href=#651 id=651 data-nosnippet>651</a>//!
-<a href=#652 id=652 data-nosnippet>652</a>//! let h = Hilbert3::&lt;u64&gt;::encode(1000, 2000, 3000);
-<a href=#653 id=653 data-nosnippet>653</a>//! assert_eq!(h.decode(), (1000, 2000, 3000));
-<a href=#654 id=654 data-nosnippet>654</a>//! // The first octant of the order-3 curve is the order-2 curve with
-<a href=#655 id=655 data-nosnippet>655</a>//! // the axes rotated once.
-<a href=#656 id=656 data-nosnippet>656</a>//! assert_eq!(
-<a href=#657 id=657 data-nosnippet>657</a>//!     Hilbert3::&lt;u16&gt;::encode_order(1, 2, 3, 3),
-<a href=#658 id=658 data-nosnippet>658</a>//!     Hilbert3::&lt;u16&gt;::encode_order(2, 3, 1, 2)
-<a href=#659 id=659 data-nosnippet>659</a>//! );
-<a href=#660 id=660 data-nosnippet>660</a>//! ```
-<a href=#661 id=661 data-nosnippet>661</a>//!
-<a href=#662 id=662 data-nosnippet>662</a>//! **Why the encode is a table.** With the coordinates as input the
-<a href=#663 id=663 data-nosnippet>663</a>//! maps on the twelve frames are not permutations (eight images
-<a href=#664 id=664 data-nosnippet>664</a>//! each), the monoid they generate passes a million elements at word
-<a href=#665 id=665 data-nosnippet>665</a>//! length seven, and the all-zero word never resets it: no group
-<a href=#666 id=666 data-nosnippet>666</a>//! representation, no window. That is the enumerative regime, and its
-<a href=#667 id=667 data-nosnippet>667</a>//! representation is the machine itself. [`Hilbert3::from_morton`](crate::Hilbert3::from_morton)
-<a href=#668 id=668 data-nosnippet>668</a>//! walks it through a table of 96 bytes, which a
-<a href=#669 id=669 data-nosnippet>669</a>//! `const fn` builds at compile time from the same GF(4) step the
-<a href=#670 id=670 data-nosnippet>670</a>//! reference machine runs; the table is a memo of the algebra, not a
-<a href=#671 id=671 data-nosnippet>671</a>//! constant anyone typed. The algebraic loop costs three to four times
-<a href=#672 id=672 data-nosnippet>672</a>//! the table: its chain is ten operations a level and a level cannot
-<a href=#673 id=673 data-nosnippet>673</a>//! start before the frame above it is known, while a lookup is one
-<a href=#674 id=674 data-nosnippet>674</a>//! load from L1. The monoid lacks composition, not symmetry: a step
-<a href=#675 id=675 data-nosnippet>675</a>//! commutes with the translations of `V₄ ⊲ A₄`, which move an octant
-<a href=#676 id=676 data-nosnippet>676</a>//! by a XOR, so the 96 entries are 24 between two XORs, small enough
-<a href=#677 id=677 data-nosnippet>677</a>//! for two 16-entry shuffles.
-<a href=#678 id=678 data-nosnippet>678</a>//!
-<a href=#679 id=679 data-nosnippet>679</a>//! **Laws.** `hilbert3_matches_reference` (the scan and the table
-<a href=#680 id=680 data-nosnippet>680</a>//! against the machine in GF(4), both directions),
-<a href=#681 id=681 data-nosnippet>681</a>//! `hilbert3_roundtrip`, `hilbert3_consecutive_are_adjacent` (every
-<a href=#682 id=682 data-nosnippet>682</a>//! index of the 32³ curve on `u16`), `hilbert3_order_laws` (the
-<a href=#683 id=683 data-nosnippet>683</a>//! order-`n` curve is the first octant of order `n + 1` with the axes
-<a href=#684 id=684 data-nosnippet>684</a>//! rotated, `(x, y, z) ↦ (y, z, x)`).
-<a href=#685 id=685 data-nosnippet>685</a>//!
-<a href=#686 id=686 data-nosnippet>686</a>//! **Cost.** Decode: five rounds of about 20 operations for a `u64`
-<a href=#687 id=687 data-nosnippet>687</a>//! (21 levels), 10 ns per point portable and 9 ns with `+bmi2`,
-<a href=#688 id=688 data-nosnippet>688</a>//! against 16 ns for the table loop. Encode: 21 dependent loads,
-<a href=#689 id=689 data-nosnippet>689</a>//! 19 ns, the same as the table loop it memoises; the algebraic loop
-<a href=#690 id=690 data-nosnippet>690</a>//! is 70 ns.
+<a href=#649 id=649 data-nosnippet>649</a>//! None of it needs the coordinates. Dilation keeps order and the
+<a href=#650 id=650 data-nosnippet>650</a>//! highest differing bit, so the comparisons and leading-zero counts
+<a href=#651 id=651 data-nosnippet>651</a>//! run on the code's own lanes (`code &amp; 0x55…`, `code &gt;&gt; 1 &amp; 0x55…`)
+<a href=#652 id=652 data-nosnippet>652</a>//! with the levels at the even positions, and the corner is OR-ed back
+<a href=#653 id=653 data-nosnippet>653</a>//! together. The digit of the sibling need not be picked apart either:
+<a href=#654 id=654 data-nosnippet>654</a>//! with `sel = later &amp; -later`, the deepest level as a one-bit mask,
+<a href=#655 id=655 data-nosnippet>655</a>//! the three candidates, each AND `sel`, give its two bits as masks
+<a href=#656 id=656 data-nosnippet>656</a>//! (`ex = c1 | c3 &amp; !c2`, `ey = (c2 | c3) &amp; !c1`), and the node above
+<a href=#657 id=657 data-nosnippet>657</a>//! is `!(sel ^ (sel - 1))`. No PEXT or PDEP, no shift by a count.
+<a href=#658 id=658 data-nosnippet>658</a>//!
+<a href=#659 id=659 data-nosnippet>659</a>//! Hilbert reads each sibling's cell through its ancestor's frame, and
+<a href=#660 id=660 data-nosnippet>660</a>//! the frames of all the ancestors are the two suffix XORs of
+<a href=#661 id=661 data-nosnippet>661</a>//! [`Hilbert2::to_morton`](crate::Hilbert2::to_morton) (recipe 13), so
+<a href=#662 id=662 data-nosnippet>662</a>//! the first phase is the same sentence with a select per half.
+<a href=#663 id=663 data-nosnippet>663</a>//! Inside the node the least index is not a corner, so the second
+<a href=#664 id=664 data-nosnippet>664</a>//! phase is a machine: the frame and, per axis, which bounds cut the
+<a href=#665 id=665 data-nosnippet>665</a>//! node, 64 states, the level's four bound bits as input, and the
+<a href=#666 id=666 data-nosnippet>666</a>//! first child in curve order that meets the rectangle as the step.
+<a href=#667 id=667 data-nosnippet>667</a>//! Greedy is exact, since the children hold increasing intervals of
+<a href=#668 id=668 data-nosnippet>668</a>//! indices, and the machine stops at the first node inside. Its table,
+<a href=#669 id=669 data-nosnippet>669</a>//! 1 024 entries, is built by a `const fn` from the encode's level map,
+<a href=#670 id=670 data-nosnippet>670</a>//! the same memo of the algebra as recipe 14. LITMAX mirrors both
+<a href=#671 id=671 data-nosnippet>671</a>//! phases: earlier siblings, the high corner, digits in reverse.
+<a href=#672 id=672 data-nosnippet>672</a>//!
+<a href=#673 id=673 data-nosnippet>673</a>//! ```
+<a href=#674 id=674 data-nosnippet>674</a>//! use hakmem::prelude::*;
+<a href=#675 id=675 data-nosnippet>675</a>//!
+<a href=#676 id=676 data-nosnippet>676</a>//! // A lazy scan over every key of the grid, one call per run: on
+<a href=#677 id=677 data-nosnippet>677</a>//! // both curves the seeks land exactly on the exact cover's runs,
+<a href=#678 id=678 data-nosnippet>678</a>//! // and Hilbert has fewer of them.
+<a href=#679 id=679 data-nosnippet>679</a>//! fn seeks&lt;C: Curve2&lt;Word = u16&gt;&gt;(x: (u16, u16), y: (u16, u16)) -&gt; usize {
+<a href=#680 id=680 data-nosnippet>680</a>//!     let mut out = [(0, 0); 512];
+<a href=#681 id=681 data-nosnippet>681</a>//!     let runs = C::cover(x.0..=x.1, y.0..=y.1, &amp;mut out).to_vec();
+<a href=#682 id=682 data-nosnippet>682</a>//!     let (mut from, mut calls) = (0u16, 0);
+<a href=#683 id=683 data-nosnippet>683</a>//!     while let Some(k) = C::bigmin(from, x.0..=x.1, y.0..=y.1) {
+<a href=#684 id=684 data-nosnippet>684</a>//!         let run = runs[calls];
+<a href=#685 id=685 data-nosnippet>685</a>//!         assert_eq!(k.key(), run.0);
+<a href=#686 id=686 data-nosnippet>686</a>//!         calls += 1;
+<a href=#687 id=687 data-nosnippet>687</a>//!         match run.1.checked_add(1) {
+<a href=#688 id=688 data-nosnippet>688</a>//!             Some(next) =&gt; from = next,
+<a href=#689 id=689 data-nosnippet>689</a>//!             None =&gt; break,
+<a href=#690 id=690 data-nosnippet>690</a>//!         }
+<a href=#691 id=691 data-nosnippet>691</a>//!     }
+<a href=#692 id=692 data-nosnippet>692</a>//!     assert_eq!(calls, runs.len());
+<a href=#693 id=693 data-nosnippet>693</a>//!     calls
+<a href=#694 id=694 data-nosnippet>694</a>//! }
+<a href=#695 id=695 data-nosnippet>695</a>//! let (x, y) = ((3, 40), (5, 29));
+<a href=#696 id=696 data-nosnippet>696</a>//! assert!(seeks::&lt;Hilbert2&lt;u16&gt;&gt;(x, y) &lt; seeks::&lt;Morton2&lt;u16&gt;&gt;(x, y));
+<a href=#697 id=697 data-nosnippet>697</a>//! ```
+<a href=#698 id=698 data-nosnippet>698</a>//!
+<a href=#699 id=699 data-nosnippet>699</a>//! **Laws.** `morton2_bigmin_matches_cells` and the Hilbert and
+<a href=#700 id=700 data-nosnippet>700</a>//! LITMAX variants (the least key at or above the bound among the
+<a href=#701 id=701 data-nosnippet>701</a>//! rectangle's cells, `None` when there is none),
+<a href=#702 id=702 data-nosnippet>702</a>//! `..._bigmin_agrees_with_intersects` (an interval meets the rectangle
+<a href=#703 id=703 data-nosnippet>703</a>//! exactly when BIGMIN of its start is within it, and exactly when
+<a href=#704 id=704 data-nosnippet>704</a>//! LITMAX of its end is), `..._bigmin_walks_the_cover` (BIGMIN from
+<a href=#705 id=705 data-nosnippet>705</a>//! one past each run's end lands on the next run of the exact
+<a href=#706 id=706 data-nosnippet>706</a>//! [`cover`](crate::Morton2::cover), LITMAX walks them down).
+<a href=#707 id=707 data-nosnippet>707</a>//! Exhaustive on `u8`: every rectangle of the 16 × 16 grid and every
+<a href=#708 id=708 data-nosnippet>708</a>//! bound, both curves, both directions.
+<a href=#709 id=709 data-nosnippet>709</a>//!
+<a href=#710 id=710 data-nosnippet>710</a>//! **Cost.** Z-order: four leading-zero counts, one trailing-zero
+<a href=#711 id=711 data-nosnippet>711</a>//! count, no loop and no PEXT; about 130 instructions for BIGMIN and
+<a href=#712 id=712 data-nosnippet>712</a>//! 90 for LITMAX on a prepared [`Rect2`](crate::Rect2), five a cycle,
+<a href=#713 id=713 data-nosnippet>713</a>//! the ALUs full. In a lazy scan on `u64` (Zen 5, `target-cpu=native`)
+<a href=#714 id=714 data-nosnippet>714</a>//! 6.2 ns a call and 4.2 for LITMAX, 6.9 without BMI2; through ranges
+<a href=#715 id=715 data-nosnippet>715</a>//! the bounds are dilated on every call, 6.7 ns, and 11.5 without
+<a href=#716 id=716 data-nosnippet>716</a>//! BMI2. Picking the digit apart with shifts and a second count, and
+<a href=#717 id=717 data-nosnippet>717</a>//! the coordinates through PEXT and PDEP, cost 180 instructions.
+<a href=#718 id=718 data-nosnippet>718</a>//! Hilbert: the decode's two suffix XORs, the same first phase with
+<a href=#719 id=719 data-nosnippet>719</a>//! selects, then at most one table load per level below the node,
+<a href=#720 id=720 data-nosnippet>720</a>//! which in a lazy scan is a handful; 16 to 18 ns a call, 23 to 25
+<a href=#721 id=721 data-nosnippet>721</a>//! without BMI2. Hilbert makes about half the calls per rectangle, so
+<a href=#722 id=722 data-nosnippet>722</a>//! a scan costs Z-order 15 to 30 % less, and Hilbert seeks half as
+<a href=#723 id=723 data-nosnippet>723</a>//! often, which is what decides when a seek is a cache miss or a page.
+<a href=#724 id=724 data-nosnippet>724</a>//! Tropf and Herzog's loop is a branch a level on the data, 60 to 80
+<a href=#725 id=725 data-nosnippet>725</a>//! ns a call on the same scan (`benches/bigmin.rs`).
 </span></code></pre></div></section></main></body></html>

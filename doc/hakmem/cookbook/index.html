@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="How the shipped kernels were composed, so you can compose your own."><title>hakmem::cookbook - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="hakmem" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (6181cc4f0 2026-11-28)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-419f3a3f.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module cookbook</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../hakmem/index.html">hakmem</a><span class="version">0.3.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module cookbook</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#reading-a-sentence" title="Reading a sentence">Reading a sentence</a></li><li><a href="#verifying-your-own" title="Verifying your own">Verifying your own</a></li><li><a href="#1-the-inside-string-mask-simdjson" title="1. The inside-string mask (simdjson)">1. The inside-string mask (simdjson)</a></li><li><a href="#2-first-fit-of-a-run-across-words" title="2. First fit of a run across words">2. First fit of a run across words</a></li><li><a href="#3-the-myers-column-step" title="3. The Myers column step">3. The Myers column step</a></li><li><a href="#4-morton-neighbours-without-decoding" title="4. Morton neighbours without decoding">4. Morton neighbours without decoding</a></li><li><a href="#5-strlen-in-one-word" title="5. `strlen` in one word">5. <code>strlen</code> in one word</a></li><li><a href="#6-sliding-piece-attacks-koggestone" title="6. Sliding-piece attacks (Kogge–Stone)">6. Sliding-piece attacks (Kogge–Stone)</a></li><li><a href="#7-not-built-here-banded-myers-over-widen" title="7. Not built here: banded Myers over `Wide&#60;N&#62;`">7. Not built here: banded Myers over <code>Wide&lt;N&gt;</code></a></li><li><a href="#8-every-byte-map-is-one-instruction-or-two-lookups" title="8. Every byte map is one instruction, or two lookups">8. Every byte map is one instruction, or two lookups</a></li><li><a href="#9-the-truth-table-is-the-function-at-0xf0-0xcc-0xaa" title="9. The truth table is the function at `(0xF0, 0xCC, 0xAA)`">9. The truth table is the function at <code>(0xF0, 0xCC, 0xAA)</code></a></li><li><a href="#10-constants-from-registers" title="10. Constants from registers">10. Constants from registers</a></li><li><a href="#11-every-occupancy-of-a-mask-in-order" title="11. Every occupancy of a mask, in order">11. Every occupancy of a mask, in order</a></li><li><a href="#12-a-column-as-a-byte-by-one-multiply-kindergarten" title="12. A column as a byte, by one multiply (Kindergarten)">12. A column as a byte, by one multiply (Kindergarten)</a></li><li><a href="#13-hilbert-parities-one-way-the-carry-chain-two-bits-wide-the-other" title="13. Hilbert: parities one way, the carry chain two bits wide the other">13. Hilbert: parities one way, the carry chain two bits wide the other</a></li><li><a href="#13-hilbert-decode-is-two-scans-hilbert-encode-is-not" title="13. Hilbert decode is two scans; Hilbert encode is not">13. Hilbert decode is two scans; Hilbert encode is not</a></li><li><a href="#14-hilbert-in-3d-the-group-is-a₄-which-is-agl1-4" title="14. Hilbert in 3D: the group is `A₄`, which is `AGL(1, 4)`">14. Hilbert in 3D: the group is <code>A₄</code>, which is <code>AGL(1, 4)</code></a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate hakmem</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">hakmem</a></div><h1>Module <span>cookbook</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/hakmem/cookbook.rs.html#1-690">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>How the shipped kernels were composed, so you can compose your own.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="How the shipped kernels were composed, so you can compose your own."><title>hakmem::cookbook - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="hakmem" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (6181cc4f0 2026-11-28)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-419f3a3f.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module cookbook</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../hakmem/index.html">hakmem</a><span class="version">0.3.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module cookbook</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#reading-a-sentence" title="Reading a sentence">Reading a sentence</a></li><li><a href="#verifying-your-own" title="Verifying your own">Verifying your own</a></li><li><a href="#1-the-inside-string-mask-simdjson" title="1. The inside-string mask (simdjson)">1. The inside-string mask (simdjson)</a></li><li><a href="#2-first-fit-of-a-run-across-words" title="2. First fit of a run across words">2. First fit of a run across words</a></li><li><a href="#3-the-myers-column-step" title="3. The Myers column step">3. The Myers column step</a></li><li><a href="#4-morton-neighbours-without-decoding" title="4. Morton neighbours without decoding">4. Morton neighbours without decoding</a></li><li><a href="#5-strlen-in-one-word" title="5. `strlen` in one word">5. <code>strlen</code> in one word</a></li><li><a href="#6-sliding-piece-attacks-koggestone" title="6. Sliding-piece attacks (Kogge–Stone)">6. Sliding-piece attacks (Kogge–Stone)</a></li><li><a href="#7-not-built-here-banded-myers-over-widen" title="7. Not built here: banded Myers over `Wide&#60;N&#62;`">7. Not built here: banded Myers over <code>Wide&lt;N&gt;</code></a></li><li><a href="#8-every-byte-map-is-one-instruction-or-two-lookups" title="8. Every byte map is one instruction, or two lookups">8. Every byte map is one instruction, or two lookups</a></li><li><a href="#9-the-truth-table-is-the-function-at-0xf0-0xcc-0xaa" title="9. The truth table is the function at `(0xF0, 0xCC, 0xAA)`">9. The truth table is the function at <code>(0xF0, 0xCC, 0xAA)</code></a></li><li><a href="#10-constants-from-registers" title="10. Constants from registers">10. Constants from registers</a></li><li><a href="#11-every-occupancy-of-a-mask-in-order" title="11. Every occupancy of a mask, in order">11. Every occupancy of a mask, in order</a></li><li><a href="#12-a-column-as-a-byte-by-one-multiply-kindergarten" title="12. A column as a byte, by one multiply (Kindergarten)">12. A column as a byte, by one multiply (Kindergarten)</a></li><li><a href="#13-hilbert-parities-one-way-the-carry-chain-two-bits-wide-the-other" title="13. Hilbert: parities one way, the carry chain two bits wide the other">13. Hilbert: parities one way, the carry chain two bits wide the other</a></li><li><a href="#14-hilbert-in-3d-the-group-is-a₄-which-is-agl1-4" title="14. Hilbert in 3D: the group is `A₄`, which is `AGL(1, 4)`">14. Hilbert in 3D: the group is <code>A₄</code>, which is <code>AGL(1, 4)</code></a></li><li><a href="#15-bigmin-the-node-from-the-bounds-own-bits-then-a-corner" title="15. BIGMIN: the node from the bound’s own bits, then a corner">15. BIGMIN: the node from the bound’s own bits, then a corner</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate hakmem</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">hakmem</a></div><h1>Module <span>cookbook</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/hakmem/cookbook.rs.html#1-725">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>How the shipped kernels were composed, so you can compose your own.</p>
 <p>This module is documentation only. Every recipe has the same shape:
 the <strong>problem</strong>, the <strong>decomposition</strong> into combinators, the
 <strong>laws</strong> that justify each step (all of them live in <a href="../laws/index.html" title="mod hakmem::laws"><code>crate::laws</code></a>
@@ -455,64 +455,6 @@ takes about 70 ns either way. The decode here wins by four to
 eight times, the encode by 5 % portable and twice with <code>+bmi2</code>;
 the table is a chain of eleven dependent loads, the scan is about
 120 independent operations.</p>
-<h2 id="13-hilbert-decode-is-two-scans-hilbert-encode-is-not"><a class="doc-anchor" href="#13-hilbert-decode-is-two-scans-hilbert-encode-is-not">§</a>13. Hilbert decode is two scans; Hilbert encode is not</h2>
-<p><strong>Problem.</strong> A 2D Hilbert index to and from <code>(x, y)</code>, for the
-locality a Z-order does not give: consecutive indices are always
-neighbouring cells.</p>
-<p><strong>Decomposition.</strong> A Hilbert index has the shape of a Morton code,
-one pair of bits per level, top level first, and each level is read
-in one of four frames (base, transposed, reflected, both) that the
-levels above it chose. Which frame is a parity of what the pairs
-above did: transpose when the pair is <code>0</code> or <code>3</code>, reflect when it
-is <code>3</code>. Parities from the top are <a href="../bits/trait.Bits.html#method.suffix_xor" title="method hakmem::bits::Bits::suffix_xor"><code>suffix_xor</code></a>,
-one per flag, over the even lane of the index word; the odd lane of
-the same scan holds the parity over the levels <em>strictly</em> above,
-the exclusive scan for free. Two scans, a handful of lane
-operations, then <a href="../dilated/struct.Morton2.html#method.decode" title="method hakmem::dilated::Morton2::decode"><code>Morton2::decode</code></a>.</p>
-
-<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>hakmem::prelude::<span class="kw-2">*</span>;
-
-<span class="comment">// Order 2, the 4 × 4 curve: 0 1 2 3 fill the lower-left quadrant,
-// 15 sits at (3, 0).
-</span><span class="kw">let </span>cells: Vec&lt;(u8, u8)&gt; = (<span class="number">0</span>..<span class="number">16u8</span>)
-    .map(|h| Hilbert2::from_index(h).decode_order(<span class="number">2</span>))
-    .collect();
-<span class="macro">assert_eq!</span>(cells[..<span class="number">4</span>], [(<span class="number">0</span>, <span class="number">0</span>), (<span class="number">1</span>, <span class="number">0</span>), (<span class="number">1</span>, <span class="number">1</span>), (<span class="number">0</span>, <span class="number">1</span>)]);
-<span class="macro">assert_eq!</span>(cells[<span class="number">15</span>], (<span class="number">3</span>, <span class="number">0</span>));
-<span class="comment">// Every step is one cell.
-</span><span class="kw">for </span>w <span class="kw">in </span>cells.windows(<span class="number">2</span>) {
-    <span class="kw">let </span>((x0, y0), (x1, y1)) = (w[<span class="number">0</span>], w[<span class="number">1</span>]);
-    <span class="macro">assert_eq!</span>(x0.abs_diff(x1) + y0.abs_diff(y1), <span class="number">1</span>);
-}
-<span class="macro">assert_eq!</span>(Hilbert2::&lt;u8&gt;::encode_order(<span class="number">3</span>, <span class="number">0</span>, <span class="number">2</span>).index(), <span class="number">15</span>);</code></pre></div>
-<p><strong>Why the encode is a loop.</strong> With the coordinates as input the
-frame at each level is an affine map of the frame above it,
-<code>(a, c) ↦ (a ^ ¬(c ^ x), c)</code> when <code>x = y</code> and
-<code>(a, c) ↦ (c ^ x, a ^ x)</code> when <code>x ≠ y</code>. The two linear parts do
-not commute; they generate <code>GL(2, 2) ≅ S₃</code>, and with the
-translations <code>AGL(2, 2) ≅ S₄</code>. A prefix over a non-abelian group is
-not a parity and not a carry chain, so
-<a href="../hilbert/struct.Hilbert2.html#method.from_morton" title="associated function hakmem::hilbert::Hilbert2::from_morton"><code>Hilbert2::from_morton</code></a> is
-<code>BITS / 2</code> steps of a four-state machine, branch-free, three
-operations on the loop-carried chain per level. The decode escapes
-because its transitions are functions of the <em>output</em> pairs, which
-are known before the scan starts; the encode’s are functions of the
-output it is still computing. A log-depth encode exists in
-principle: a prefix over <code>S₄</code> as a composition of 4-entry tables,
-which is what <a href="../lanes/trait.Lanes.html#method.shuffle" title="method hakmem::lanes::Lanes::shuffle"><code>Lanes::shuffle</code></a>
-does to sixteen of them at once. It is not built here.</p>
-<p><strong>Laws.</strong> <code>hilbert_matches_reference</code> (both directions against the
-textbook <code>xy2d</code> / <code>d2xy</code> loops, every cell of every order up to 8
-on <code>u16</code>), <code>hilbert_roundtrip</code>, <code>hilbert_consecutive_are_adjacent</code>
-(the path property, every index of the 256 × 256 curve),
-<code>hilbert_order_laws</code> (the order-<code>n</code> curve is the first quadrant of
-the order-<code>n + 1</code> curve transposed, and runs corner to corner).</p>
-<p><strong>Cost.</strong> Decode: two suffix XORs (one CLMUL each with
-<code>+pclmulqdq</code>, six operations each without) and about ten lane
-operations, then a Morton decode; 1.6 ns per <code>u64</code> with CLMUL,
-3 ns without, against 50 to 80 ns for the <code>d2xy</code> loop. Encode:
-32 steps for a <code>u64</code>, about 40 ns, within 20 % of the <code>xy2d</code> loop
-it is checked against; the Morton encode it starts from is 1.6 ns.</p>
 <h2 id="14-hilbert-in-3d-the-group-is-a₄-which-is-agl1-4"><a class="doc-anchor" href="#14-hilbert-in-3d-the-group-is-a%E2%82%84-which-is-agl1-4">§</a>14. Hilbert in 3D: the group is <code>A₄</code>, which is <code>AGL(1, 4)</code></h2>
 <p><strong>Problem.</strong> The 3D Hilbert index to and from <code>(x, y, z)</code>; the
 curve of rawrunprotected’s tables (2016), which is the one people
@@ -569,4 +511,96 @@ rotated, <code>(x, y, z) ↦ (y, z, x)</code>).</p>
 against 16 ns for the table loop. Encode: 21 dependent loads,
 19 ns, the same as the table loop it memoises; the algebraic loop
 is 70 ns.</p>
+<h2 id="15-bigmin-the-node-from-the-bounds-own-bits-then-a-corner"><a class="doc-anchor" href="#15-bigmin-the-node-from-the-bounds-own-bits-then-a-corner">§</a>15. BIGMIN: the node from the bound’s own bits, then a corner</h2>
+<p><strong>Problem.</strong> Keys sorted on a curve, a rectangle, and a scan that
+reads a run of the rectangle until it meets a key outside. Find the
+next key inside, so the scan seeks instead of reading the gap:
+Tropf and Herzog’s BIGMIN (1981), and LITMAX for a scan running
+down. Their loop walks the levels one at a time with a candidate in
+hand.</p>
+<p><strong>Decomposition.</strong> The answer lies in a later sibling of some
+ancestor of the bound, the deepest one that meets the rectangle,
+and the ancestors of the bound are its own high bits. Along one
+axis, whether the lower and the upper half of the level-<code>l</code>
+ancestor meet <code>lo..=hi</code> is decided above the highest bit where the
+coordinate differs from a bound by the bound’s own bit, and at it
+by the whole comparison: two leading-zero counts give the answer
+for every level at once, a word of levels per half. AND the halves
+of the two axes into the three later siblings, AND with which of
+them come after the bound’s digit, and the deepest level left is a
+trailing-zero count. Inside that node Z-order is done in one step:
+its part of the rectangle is a rectangle, and the least code of a
+rectangle is its low corner, <code>max(origin, x0)</code> per axis.</p>
+<p>None of it needs the coordinates. Dilation keeps order and the
+highest differing bit, so the comparisons and leading-zero counts
+run on the code’s own lanes (<code>code &amp; 0x55…</code>, <code>code &gt;&gt; 1 &amp; 0x55…</code>)
+with the levels at the even positions, and the corner is OR-ed back
+together. The digit of the sibling need not be picked apart either:
+with <code>sel = later &amp; -later</code>, the deepest level as a one-bit mask,
+the three candidates, each AND <code>sel</code>, give its two bits as masks
+(<code>ex = c1 | c3 &amp; !c2</code>, <code>ey = (c2 | c3) &amp; !c1</code>), and the node above
+is <code>!(sel ^ (sel - 1))</code>. No PEXT or PDEP, no shift by a count.</p>
+<p>Hilbert reads each sibling’s cell through its ancestor’s frame, and
+the frames of all the ancestors are the two suffix XORs of
+<a href="../hilbert/struct.Hilbert2.html#method.to_morton" title="method hakmem::hilbert::Hilbert2::to_morton"><code>Hilbert2::to_morton</code></a> (recipe 13), so
+the first phase is the same sentence with a select per half.
+Inside the node the least index is not a corner, so the second
+phase is a machine: the frame and, per axis, which bounds cut the
+node, 64 states, the level’s four bound bits as input, and the
+first child in curve order that meets the rectangle as the step.
+Greedy is exact, since the children hold increasing intervals of
+indices, and the machine stops at the first node inside. Its table,
+1 024 entries, is built by a <code>const fn</code> from the encode’s level map,
+the same memo of the algebra as recipe 14. LITMAX mirrors both
+phases: earlier siblings, the high corner, digits in reverse.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>hakmem::prelude::<span class="kw-2">*</span>;
+
+<span class="comment">// A lazy scan over every key of the grid, one call per run: on
+// both curves the seeks land exactly on the exact cover's runs,
+// and Hilbert has fewer of them.
+</span><span class="kw">fn </span>seeks&lt;C: Curve2&lt;Word = u16&gt;&gt;(x: (u16, u16), y: (u16, u16)) -&gt; usize {
+    <span class="kw">let </span><span class="kw-2">mut </span>out = [(<span class="number">0</span>, <span class="number">0</span>); <span class="number">512</span>];
+    <span class="kw">let </span>runs = C::cover(x.<span class="number">0</span>..=x.<span class="number">1</span>, y.<span class="number">0</span>..=y.<span class="number">1</span>, <span class="kw-2">&amp;mut </span>out).to_vec();
+    <span class="kw">let </span>(<span class="kw-2">mut </span>from, <span class="kw-2">mut </span>calls) = (<span class="number">0u16</span>, <span class="number">0</span>);
+    <span class="kw">while let </span><span class="prelude-val">Some</span>(k) = C::bigmin(from, x.<span class="number">0</span>..=x.<span class="number">1</span>, y.<span class="number">0</span>..=y.<span class="number">1</span>) {
+        <span class="kw">let </span>run = runs[calls];
+        <span class="macro">assert_eq!</span>(k.key(), run.<span class="number">0</span>);
+        calls += <span class="number">1</span>;
+        <span class="kw">match </span>run.<span class="number">1</span>.checked_add(<span class="number">1</span>) {
+            <span class="prelude-val">Some</span>(next) =&gt; from = next,
+            <span class="prelude-val">None </span>=&gt; <span class="kw">break</span>,
+        }
+    }
+    <span class="macro">assert_eq!</span>(calls, runs.len());
+    calls
+}
+<span class="kw">let </span>(x, y) = ((<span class="number">3</span>, <span class="number">40</span>), (<span class="number">5</span>, <span class="number">29</span>));
+<span class="macro">assert!</span>(seeks::&lt;Hilbert2&lt;u16&gt;&gt;(x, y) &lt; seeks::&lt;Morton2&lt;u16&gt;&gt;(x, y));</code></pre></div>
+<p><strong>Laws.</strong> <code>morton2_bigmin_matches_cells</code> and the Hilbert and
+LITMAX variants (the least key at or above the bound among the
+rectangle’s cells, <code>None</code> when there is none),
+<code>..._bigmin_agrees_with_intersects</code> (an interval meets the rectangle
+exactly when BIGMIN of its start is within it, and exactly when
+LITMAX of its end is), <code>..._bigmin_walks_the_cover</code> (BIGMIN from
+one past each run’s end lands on the next run of the exact
+<a href="../dilated/struct.Morton2.html#method.cover" title="associated function hakmem::dilated::Morton2::cover"><code>cover</code></a>, LITMAX walks them down).
+Exhaustive on <code>u8</code>: every rectangle of the 16 × 16 grid and every
+bound, both curves, both directions.</p>
+<p><strong>Cost.</strong> Z-order: four leading-zero counts, one trailing-zero
+count, no loop and no PEXT; about 130 instructions for BIGMIN and
+90 for LITMAX on a prepared <a href="../prelude/struct.Rect2.html" title="struct hakmem::prelude::Rect2"><code>Rect2</code></a>, five a cycle,
+the ALUs full. In a lazy scan on <code>u64</code> (Zen 5, <code>target-cpu=native</code>)
+6.2 ns a call and 4.2 for LITMAX, 6.9 without BMI2; through ranges
+the bounds are dilated on every call, 6.7 ns, and 11.5 without
+BMI2. Picking the digit apart with shifts and a second count, and
+the coordinates through PEXT and PDEP, cost 180 instructions.
+Hilbert: the decode’s two suffix XORs, the same first phase with
+selects, then at most one table load per level below the node,
+which in a lazy scan is a handful; 16 to 18 ns a call, 23 to 25
+without BMI2. Hilbert makes about half the calls per rectangle, so
+a scan costs Z-order 15 to 30 % less, and Hilbert seeks half as
+often, which is what decides when a seek is a cache miss or a page.
+Tropf and Herzog’s loop is a branch a level on the data, 60 to 80
+ns a call on the same scan (<code>benches/bigmin.rs</code>).</p>
 </div></details></section></div></main></body></html>
