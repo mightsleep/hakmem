@@ -135,57 +135,6 @@ impl<const N: usize> Word for Wide<N> {
     const ONES: Self = Self([u64::MAX; N]);
 
     #[inline]
-    fn and(self, other: Self) -> Self {
-        self.zip(other, |a, b| a & b)
-    }
-    #[inline]
-    fn or(self, other: Self) -> Self {
-        self.zip(other, |a, b| a | b)
-    }
-    #[inline]
-    fn xor(self, other: Self) -> Self {
-        self.zip(other, |a, b| a ^ b)
-    }
-    #[inline]
-    fn not(self) -> Self {
-        self.map(|a| !a)
-    }
-
-    #[inline]
-    fn shl(self, n: u32) -> Self {
-        debug_assert!(n < Self::BITS, "shift {n} >= width {}", Self::BITS);
-        let (q, r) = ((n / 64) as usize, n % 64);
-        let mut out = [0; N];
-        for i in q..N {
-            let lo = self.0[i - q] << r;
-            let hi = if r != 0 && i > q {
-                self.0[i - q - 1] >> (64 - r)
-            } else {
-                0
-            };
-            out[i] = lo | hi;
-        }
-        Self(out)
-    }
-
-    #[inline]
-    fn shr(self, n: u32) -> Self {
-        debug_assert!(n < Self::BITS, "shift {n} >= width {}", Self::BITS);
-        let (q, r) = ((n / 64) as usize, n % 64);
-        let mut out = [0; N];
-        for i in 0..N - q {
-            let lo = self.0[i + q] >> r;
-            let hi = if r != 0 && i + q + 1 < N {
-                self.0[i + q + 1] << (64 - r)
-            } else {
-                0
-            };
-            out[i] = lo | hi;
-        }
-        Self(out)
-    }
-
-    #[inline]
     fn wrapping_add(self, other: Self) -> Self {
         let mut out = [0; N];
         let mut carry = false;
@@ -337,5 +286,77 @@ impl<const N: usize> Word for Wide<N> {
     #[inline]
     fn bit(self, i: u32) -> bool {
         (self.0[(i / 64) as usize] >> (i % 64)) & 1 != 0
+    }
+}
+
+impl<const N: usize> core::ops::BitAnd for Wide<N> {
+    type Output = Self;
+    #[inline]
+    fn bitand(self, other: Self) -> Self {
+        self.zip(other, |a, b| a & b)
+    }
+}
+
+impl<const N: usize> core::ops::BitOr for Wide<N> {
+    type Output = Self;
+    #[inline]
+    fn bitor(self, other: Self) -> Self {
+        self.zip(other, |a, b| a | b)
+    }
+}
+
+impl<const N: usize> core::ops::BitXor for Wide<N> {
+    type Output = Self;
+    #[inline]
+    fn bitxor(self, other: Self) -> Self {
+        self.zip(other, |a, b| a ^ b)
+    }
+}
+
+impl<const N: usize> core::ops::Not for Wide<N> {
+    type Output = Self;
+    #[inline]
+    fn not(self) -> Self {
+        self.map(|a| !a)
+    }
+}
+
+impl<const N: usize> core::ops::Shl<u32> for Wide<N> {
+    type Output = Self;
+    #[inline]
+    fn shl(self, n: u32) -> Self {
+        debug_assert!(n < Self::BITS, "shift {n} >= width {}", Self::BITS);
+        let (q, r) = ((n / 64) as usize, n % 64);
+        let mut out = [0; N];
+        for i in q..N {
+            let lo = self.0[i - q] << r;
+            let hi = if r != 0 && i > q {
+                self.0[i - q - 1] >> (64 - r)
+            } else {
+                0
+            };
+            out[i] = lo | hi;
+        }
+        Self(out)
+    }
+}
+
+impl<const N: usize> core::ops::Shr<u32> for Wide<N> {
+    type Output = Self;
+    #[inline]
+    fn shr(self, n: u32) -> Self {
+        debug_assert!(n < Self::BITS, "shift {n} >= width {}", Self::BITS);
+        let (q, r) = ((n / 64) as usize, n % 64);
+        let mut out = [0; N];
+        for i in 0..N - q {
+            let lo = self.0[i + q] >> r;
+            let hi = if r != 0 && i + q + 1 < N {
+                self.0[i + q + 1] << (64 - r)
+            } else {
+                0
+            };
+            out[i] = lo | hi;
+        }
+        Self(out)
     }
 }

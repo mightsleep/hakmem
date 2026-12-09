@@ -53,6 +53,17 @@ waits for).
 past the end, no word read that is not there. What every reader of a bit
 stream writes first.
 
+`Word` has operators. `&`, `|`, `^`, `!`, and `<<` and `>>` by a `u32`
+are supertraits of `Word`, and the methods `and`, `or`, `xor`, `not`,
+`shl` and `shr` are gone: `(a & !b) | c` where it was
+`a.and(b.not()).or(c)`, for a type parameter as for a `u64`. Breaking
+twice. Code generic over `W: Word` changes its spelling, one call at a
+time and with nothing else to decide. A carrier written outside the
+crate writes the same six operations as six `impl` blocks from
+`core::ops` in place of six methods; the contract is the one the
+methods had, a shift amount below `BITS` included. `Lanes` keeps its
+methods.
+
 ## 0.3.0, 2026-12-08: A Fugue in Sixty-Four Lanes
 
 `Hilbert2::from_morton_in_place` with AVX-512 VBMI, and `encode_columns`

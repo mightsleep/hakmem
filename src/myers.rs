@@ -41,8 +41,8 @@ impl<W: Word> Peq<W> {
         for (i, c) in pattern.enumerate() {
             // `i < m <= BITS`.
             #[allow(clippy::cast_possible_truncation)]
-            let bit = W::ONE.shl(i as u32);
-            table[usize::from(c)] = table[usize::from(c)].or(bit);
+            let bit = W::ONE << i as u32;
+            table[usize::from(c)] = table[usize::from(c)] | bit;
         }
         Self { table, m }
     }
@@ -61,7 +61,7 @@ impl<W: Word> Column<W> {
         Self {
             pv: W::ONES,
             mv: W::ZERO,
-            top: W::ONE.shl(m - 1),
+            top: (W::ONE << (m - 1)),
         }
     }
 
@@ -70,27 +70,27 @@ impl<W: Word> Column<W> {
     /// `D[0][j] = j` (global) versus `0` (semi-global).
     #[inline]
     fn step(&mut self, eq: W, charge_start: bool) -> i32 {
-        let xv = eq.or(self.mv);
-        let xh = eq.and(self.pv).wrapping_add(self.pv).xor(self.pv).or(eq);
-        let ph = self.mv.or(xh.or(self.pv).not());
-        let mh = self.pv.and(xh);
+        let xv = eq | self.mv;
+        let xh = ((eq & self.pv).wrapping_add(self.pv) ^ self.pv) | eq;
+        let ph = self.mv | !(xh | self.pv);
+        let mh = self.pv & xh;
 
-        let delta = if !ph.and(self.top).is_zero() {
+        let delta = if !(ph & self.top).is_zero() {
             1
-        } else if !mh.and(self.top).is_zero() {
+        } else if !(mh & self.top).is_zero() {
             -1
         } else {
             0
         };
 
         let ph = if charge_start {
-            ph.shl(1).or(W::ONE)
+            (ph << 1) | W::ONE
         } else {
-            ph.shl(1)
+            ph << 1
         };
-        let mh = mh.shl(1);
-        self.pv = mh.or(xv.or(ph).not());
-        self.mv = ph.and(xv);
+        let mh = mh << 1;
+        self.pv = mh | !(xv | ph);
+        self.mv = ph & xv;
         delta
     }
 }

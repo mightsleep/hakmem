@@ -50,7 +50,7 @@ pub fn block_starts<W: Word>(rows: &[W], w: u32, h: u32, out: &mut [W]) {
     while n > 1 {
         let s = n >> 1;
         for r in 0..len.saturating_sub(s) {
-            out[r] = out[r].and(out[r + s]);
+            out[r] = out[r] & out[r + s];
         }
         for cell in out.iter_mut().skip(len.saturating_sub(s)) {
             *cell = W::ZERO;
@@ -115,7 +115,7 @@ pub fn find_block<W: Word>(rows: &[W], w: u32, h: u32, scratch: &mut [W]) -> Opt
 pub fn fill_block<W: Word>(rows: &mut [W], row: usize, col: u32, w: u32, h: u32) {
     let mask = block_mask::<W>(rows.len(), row, col, w, h);
     for cell in &mut rows[row..row + h as usize] {
-        *cell = cell.or(mask);
+        *cell = *cell | mask;
     }
 }
 
@@ -129,7 +129,7 @@ pub fn fill_block<W: Word>(rows: &mut [W], row: usize, col: u32, w: u32, h: u32)
 pub fn clear_block<W: Word>(rows: &mut [W], row: usize, col: u32, w: u32, h: u32) {
     let mask = block_mask::<W>(rows.len(), row, col, w, h);
     for cell in &mut rows[row..row + h as usize] {
-        *cell = cell.and(mask.not());
+        *cell = *cell & !mask;
     }
 }
 
@@ -140,5 +140,5 @@ fn block_mask<W: Word>(len: usize, row: usize, col: u32, w: u32, h: u32) -> W {
         col + w <= W::BITS && row + h as usize <= len,
         "block outside grid"
     );
-    W::low_ones(w).shl(col)
+    W::low_ones(w) << col
 }

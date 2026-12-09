@@ -104,10 +104,15 @@ programmer searches for the `std` name.
 
 ### 2.4 Carriers: words, lanes and byte maps
 
-`Word` is open: a carrier is one `impl` block, with portable defaults
-for everything that can be derived (the bitwise operations, shifts,
-wrapping arithmetic, counts, `pext`, `pdep`, `select_lowest`, the XOR
-scans, `zip`, `unzip`). It is implemented for `u8` through `u128` and
+`Word` is open: a carrier is one `impl` block and the six bitwise
+operators (`&`, `|`, `^`, `!`, `<<` and `>>` by a `u32`), with portable
+defaults for everything that can be derived (counts, `pext`, `pdep`,
+`select_lowest`, the XOR scans, `zip`, `unzip`). The operators are
+supertraits and not methods: a formula over `W: Word` reads as the same
+formula over `u64` does, and `Word` asks for them as it asks for `Ord`
+and `Binary`, at the start, because asking later would break every
+carrier written meanwhile. Until 0.4 they were methods (`a.and(b)`),
+and twelve rules in a row did not read. It is implemented for `u8` through `u128` and
 for `Wide<N>`, which is `[u64; N]` treated as one word: carries
 propagate across limbs and shifts cross limb boundaries, at `N` limb
 operations per operation. `Wide<N>` is the test that a word need not be

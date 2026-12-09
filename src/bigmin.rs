@@ -25,7 +25,7 @@ use crate::word::Word;
 fn below_top<W: Word>(t: W) -> W {
     // `t | 1` has the same highest bit unless `t` is 0 or 1, where
     // nothing lies below it either: no branch, no shift by `BITS`.
-    W::ONES.shr(1).shr(t.or(W::ONE).leading_zeros())
+    (W::ONES >> 1) >> (t | W::ONE).leading_zeros()
 }
 
 /// All ones or all zeros.
@@ -43,7 +43,7 @@ const fn from_bit<W: Word>(b: u32) -> W {
 /// Bit `i` of `w`.
 #[inline]
 fn bit<W: Word>(w: W, i: u32) -> u32 {
-    u32::from(!w.shr(i).and(W::ONE).is_zero())
+    u32::from(!((w >> i) & W::ONE).is_zero())
 }
 
 /// Along one axis, for every level at its position in `at`: whether the
@@ -58,15 +58,15 @@ fn bit<W: Word>(w: W, i: u32) -> u32 {
 /// comparison of `c` with the bound does. Two leading-zero counts.
 #[inline]
 pub(crate) fn halves<W: Word>(c: W, lo: W, hi: W, at: W) -> (W, W) {
-    let km = below_top(c.xor(hi));
+    let km = below_top(c ^ hi);
     let lt = ones_if::<W>(c < hi);
-    let le0 = lt.or(km.not());
-    let le1 = km.and(lt).or(km.not().and(hi));
-    let kn = below_top(c.xor(lo));
+    let le0 = lt | !km;
+    let le1 = (km & lt) | (!km & hi);
+    let kn = below_top(c ^ lo);
     let gt = ones_if::<W>(c > lo);
-    let ge0 = kn.and(gt).or(kn.not().and(lo.not()));
-    let ge1 = gt.or(kn.not());
-    (le0.and(ge0).and(at), le1.and(ge1).and(at))
+    let ge0 = (kn & gt) | (!kn & !lo);
+    let ge1 = gt | !kn;
+    (le0 & ge0 & at, le1 & ge1 & at)
 }
 
 /// A rectangle of cells prepared for [`bigmin_in`](crate::Curve2::bigmin_in)
@@ -153,7 +153,7 @@ impl<W: Word> Rect2<W> {
 #[inline]
 fn lanes<W: Word>(code: W) -> (W, W) {
     let even = W::splat_byte(0x55);
-    (code.and(even), code.shr(1).and(even))
+    (code & even, (code >> 1) & even)
 }
 
 /// The least Morton code at or above `from` whose cell lies in the
@@ -172,23 +172,23 @@ pub(crate) fn morton_bigmin<W: Word>(from: W, r: &Rect2<W>) -> Option<W> {
     let (iy0, iy1) = halves(yc, y0, y1, even);
     // Siblings of digit 1, 2, 3 (ex | ey << 1) that meet the rectangle,
     // where the bound's digit d leaves them later: d = 0, d < 2, d < 3.
-    let t1 = xc.or(yc).not().and(ix1).and(iy0);
-    let t2 = yc.not().and(ix0).and(iy1);
-    let t3 = xc.and(yc).not().and(ix1).and(iy1);
-    let later = t1.or(t2).or(t3);
+    let t1 = !(xc | yc) & ix1 & iy0;
+    let t2 = !yc & ix0 & iy1;
+    let t3 = !(xc & yc) & ix1 & iy1;
+    let later = t1 | t2 | t3;
     if later.is_zero() {
         return None;
     }
     // The deepest level, and at it the least sibling, as one-bit masks.
-    let sel = later.and(W::ZERO.wrapping_sub(later));
-    let (c1, c2, c3) = (t1.and(sel), t2.and(sel), t3.and(sel));
-    let ex = c1.or(c3.and(c2.not()));
-    let ey = c2.or(c3).and(c1.not());
+    let sel = later & W::ZERO.wrapping_sub(later);
+    let (c1, c2, c3) = (t1 & sel, t2 & sel, t3 & sel);
+    let ex = c1 | (c3 & !c2);
+    let ey = (c2 | c3) & !c1;
     // That sibling's node, and the least cell of its part of the box.
-    let above = sel.xor(sel.wrapping_sub(W::ONE)).not();
-    let ox = xc.and(above).or(ex);
-    let oy = yc.and(above).or(ey);
-    Some(ox.max(x0).or(oy.max(y0).shl(1)))
+    let above = !(sel ^ sel.wrapping_sub(W::ONE));
+    let ox = (xc & above) | ex;
+    let oy = (yc & above) | ey;
+    Some(ox.max(x0) | (oy.max(y0) << 1))
 }
 
 /// The greatest Morton code at or below `to` whose cell lies in the
@@ -206,25 +206,25 @@ pub(crate) fn morton_litmax<W: Word>(to: W, r: &Rect2<W>) -> Option<W> {
     let (iy0, iy1) = halves(yc, y0, y1, even);
     // Siblings of digit 0, 1, 2 that meet the rectangle, where the
     // bound's digit leaves them earlier: d > 0, d > 1, d = 3.
-    let t0 = xc.or(yc).and(ix0).and(iy0);
-    let t1 = yc.and(ix1).and(iy0);
-    let t2 = xc.and(yc).and(ix0).and(iy1);
-    let earlier = t0.or(t1).or(t2);
+    let t0 = (xc | yc) & ix0 & iy0;
+    let t1 = yc & ix1 & iy0;
+    let t2 = xc & yc & ix0 & iy1;
+    let earlier = t0 | t1 | t2;
     if earlier.is_zero() {
         return None;
     }
     // The deepest level, and at it the greatest sibling.
-    let sel = earlier.and(W::ZERO.wrapping_sub(earlier));
-    let (c1, c2) = (t1.and(sel), t2.and(sel));
-    let ex = c1.and(c2.not());
+    let sel = earlier & W::ZERO.wrapping_sub(earlier);
+    let (c1, c2) = (t1 & sel, t2 & sel);
+    let ex = c1 & !c2;
     let ey = c2;
     // That sibling's node, and the greatest cell of its part of the box.
     let below = sel.wrapping_sub(W::ONE);
-    let above = sel.or(below).not();
-    let inside = below.and(even);
-    let ox = xc.and(above).or(ex).or(inside);
-    let oy = yc.and(above).or(ey).or(inside);
-    Some(ox.min(x1).or(oy.min(y1).shl(1)))
+    let above = !(sel | below);
+    let inside = below & even;
+    let ox = (xc & above) | ex | inside;
+    let oy = (yc & above) | ey | inside;
+    Some(ox.min(x1) | (oy.min(y1) << 1))
 }
 
 /// A bound state of one axis for the next half `c` of a node, the
@@ -306,18 +306,18 @@ fn hilbert_inside<W: Word>(
     let (x0, x1, y0, y1) = r;
     let tab = if last { &HILBERT_DOWN } else { &HILBERT_UP };
     let span = W::low_ones(b);
-    let cut = |o: W, lo: W, hi: W| u32::from(o < lo) | u32::from(o.or(span) > hi) << 1;
+    let cut = |o: W, lo: W, hi: W| u32::from(o < lo) | u32::from((o | span) > hi) << 1;
     let mut st = frame << 4 | cut(ox, x0, x1) << 2 | cut(oy, y0, y1);
     let mut l = b;
     while l > 0 {
         if st.trailing_zeros() >= 4 {
             // Inside the rectangle: the first cell, or the last.
-            return if last { n.or(W::low_ones(2 * l)) } else { n };
+            return if last { n | W::low_ones(2 * l) } else { n };
         }
         l -= 1;
         let sym = bit(x0, l) | bit(x1, l) << 1 | bit(y0, l) << 2 | bit(y1, l) << 3;
         let e = u32::from(tab[(st << 4 | sym) as usize]);
-        n = n.or(crate::cover::small::<W>(e >> 6 & 3).shl(2 * l));
+        n = n | (crate::cover::small::<W>(e >> 6 & 3) << (2 * l));
         st = e & 63;
     }
     n
@@ -326,7 +326,7 @@ fn hilbert_inside<W: Word>(
 /// `(i0, i1)` read at `s`: `i1` where `s` is set, `i0` elsewhere.
 #[inline]
 fn pick<W: Word>((i0, i1): (W, W), s: W) -> W {
-    i1.and(s).or(i0.and(s.not()))
+    (i1 & s) | (i0 & !s)
 }
 
 /// The index digits `(lo, hi)` per level, the frames `(swap, flip)` of
@@ -336,10 +336,10 @@ fn pick<W: Word>((i0, i1): (W, W), s: W) -> W {
 fn hilbert_path<W: Word>(index: W, levels: u32) -> [W; 6] {
     let all = W::low_ones(levels);
     let (lo, hi) = index.unzip();
-    let swap = lo.xor(hi).not().and(all).xor_scan_down().shr(1);
-    let flip = hi.and(lo).xor_scan_down().shr(1);
-    let x = hi.xor(swap.and(lo)).xor(flip).and(all);
-    let y = x.xor(lo);
+    let swap = (!(lo ^ hi) & all).xor_scan_down() >> 1;
+    let flip = (hi & lo).xor_scan_down() >> 1;
+    let x = (hi ^ (swap & lo) ^ flip) & all;
+    let y = x ^ lo;
     [lo, hi, swap, flip, x, y]
 }
 
@@ -358,17 +358,11 @@ pub(crate) fn hilbert_bigmin<W: Word>(from: W, r: (W, W, W, W)) -> Option<W> {
     let ix = halves(xc, x0, x1, W::low_ones(levels));
     let iy = halves(yc, y0, y1, W::low_ones(levels));
     // Digit e = hi << 1 | lo sits at x = hi ^ swap·lo ^ flip, y = x ^ lo.
-    let sf = swap.xor(flip);
-    let s1 = pick(ix, sf).and(pick(iy, sf.not()));
-    let s2 = pick(ix, flip.not()).and(pick(iy, flip.not()));
-    let s3 = pick(ix, sf.not()).and(pick(iy, sf));
-    let later = lo
-        .not()
-        .and(hi.not())
-        .and(s1)
-        .or(hi.not().and(s2))
-        .or(hi.and(lo).not().and(s3))
-        .and(W::low_ones(levels));
+    let sf = swap ^ flip;
+    let s1 = pick(ix, sf) & pick(iy, !sf);
+    let s2 = pick(ix, !flip) & pick(iy, !flip);
+    let s3 = pick(ix, !sf) & pick(iy, sf);
+    let later = ((!lo & !hi & s1) | (!hi & s2) | (!(hi & lo) & s3)) & W::low_ones(levels);
     if later.is_zero() {
         return None;
     }
@@ -392,16 +386,11 @@ pub(crate) fn hilbert_litmax<W: Word>(to: W, r: (W, W, W, W)) -> Option<W> {
     }
     let ix = halves(xc, x0, x1, W::low_ones(levels));
     let iy = halves(yc, y0, y1, W::low_ones(levels));
-    let sf = swap.xor(flip);
-    let s0 = pick(ix, flip).and(pick(iy, flip));
-    let s1 = pick(ix, sf).and(pick(iy, sf.not()));
-    let s2 = pick(ix, flip.not()).and(pick(iy, flip.not()));
-    let earlier = lo
-        .or(hi)
-        .and(s0)
-        .or(hi.and(s1))
-        .or(hi.and(lo).and(s2))
-        .and(W::low_ones(levels));
+    let sf = swap ^ flip;
+    let s0 = pick(ix, flip) & pick(iy, flip);
+    let s1 = pick(ix, sf) & pick(iy, !sf);
+    let s2 = pick(ix, !flip) & pick(iy, !flip);
+    let earlier = (((lo | hi) & s0) | (hi & s1) | (hi & lo & s2)) & W::low_ones(levels);
     if earlier.is_zero() {
         return None;
     }
@@ -428,11 +417,9 @@ fn hilbert_sibling<W: Word>(
     let cx = eh ^ (sw & el) ^ fl;
     let cy = cx ^ el;
     let frame = (sw ^ u32::from(e == 0 || e == 3)) | (fl ^ u32::from(e == 3)) << 1;
-    let above = W::low_ones(b + 1).not();
-    let ox = xc.and(above).or(from_bit::<W>(cx).shl(b));
-    let oy = yc.and(above).or(from_bit::<W>(cy).shl(b));
-    let prefix = bound
-        .and(W::low_ones(2 * b + 2).not())
-        .or(crate::cover::small::<W>(e).shl(2 * b));
+    let above = !W::low_ones(b + 1);
+    let ox = (xc & above) | (from_bit::<W>(cx) << b);
+    let oy = (yc & above) | (from_bit::<W>(cy) << b);
+    let prefix = (bound & !W::low_ones(2 * b + 2)) | (crate::cover::small::<W>(e) << (2 * b));
     hilbert_inside(last, r, b, frame, (ox, oy), prefix)
 }

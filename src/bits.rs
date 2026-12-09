@@ -61,7 +61,7 @@ pub trait Bits: Word {
         let mut n = k;
         while n > 1 {
             let s = n >> 1;
-            x = x.and(x.shr(s));
+            x = x & (x >> s);
             n -= s;
         }
         x
@@ -118,7 +118,7 @@ pub trait Bits: Word {
     #[must_use]
     #[doc(alias("rank1"))]
     fn rank(self, i: u32) -> u32 {
-        self.and(Self::low_ones(i)).count_ones()
+        (self & Self::low_ones(i)).count_ones()
     }
 
     /// Position of the `k`-th set bit (0-indexed), if `k < popcount`.
@@ -188,7 +188,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn prefix_or(self) -> Self {
-        self.or(Self::ZERO.wrapping_sub(self))
+        self | Self::ZERO.wrapping_sub(self)
     }
 
     /// Bit `i` of the result is the XOR (parity) of bits `0..=i`.
@@ -227,9 +227,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn prefix_xor_carry(self, carry: &mut bool) -> Self {
-        let x = self
-            .prefix_xor()
-            .xor(if *carry { Self::ONES } else { Self::ZERO });
+        let x = self.prefix_xor() ^ if *carry { Self::ONES } else { Self::ZERO };
         *carry = x.bit(Self::BITS - 1);
         x
     }
@@ -239,7 +237,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn delta_xor(self) -> Self {
-        self.xor(self.shl(1))
+        self ^ (self << 1)
     }
     /// Reflected binary Gray code: `x ^ (x >> 1)`. Consecutive integers
     /// map to words differing in exactly one bit.
@@ -247,7 +245,7 @@ pub trait Bits: Word {
     #[must_use]
     #[doc(alias("gray code"))]
     fn gray_encode(self) -> Self {
-        self.xor(self.shr(1))
+        self ^ (self >> 1)
     }
 
     /// Bit `i` of the result is the XOR (parity) of bits `i..BITS`: the
@@ -313,8 +311,8 @@ pub trait Bits: Word {
         // The carry of the scan below is the carry here: the word before
         // ended on the first of a pair.
         let mut before = *carry;
-        let first = self.and(self.odd_in_runs(carry).not());
-        first.delay(&mut before).and(self.not())
+        let first = self & !self.odd_in_runs(carry);
+        first.delay(&mut before) & !self
     }
 
     // ===================================================================
@@ -340,7 +338,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn delay(self, carry: &mut bool) -> Self {
-        let out = self.shl(1).or(if *carry { Self::ONE } else { Self::ZERO });
+        let out = (self << 1) | if *carry { Self::ONE } else { Self::ZERO };
         *carry = self.bit(Self::BITS - 1);
         out
     }
@@ -368,10 +366,7 @@ pub trait Bits: Word {
             self.wrapping_add(other)
                 .wrapping_add(if *carry { Self::ONE } else { Self::ZERO });
         // A carry leaves a position that generates one, or passes one on.
-        *carry = self
-            .and(other)
-            .or(self.or(other).and(sum.not()))
-            .bit(Self::BITS - 1);
+        *carry = ((self & other) | ((self | other) & !sum)).bit(Self::BITS - 1);
         sum
     }
 
@@ -396,11 +391,8 @@ pub trait Bits: Word {
     #[must_use]
     #[doc(alias("ScanThru"))]
     fn scan_thru(self, class: Self, carry: &mut bool) -> Self {
-        let outside = class.not();
-        self.and(class)
-            .add_carry(class, carry)
-            .and(outside)
-            .or(self.and(outside))
+        let outside = !class;
+        ((self & class).add_carry(class, carry) & outside) | (self & outside)
     }
 
     /// The runs of `self` that begin at a position of `starts`, whole.
@@ -418,7 +410,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn runs_from(self, starts: Self, carry: &mut bool) -> Self {
-        self.and(self.add_carry(starts, carry).not())
+        self & !self.add_carry(starts, carry)
     }
 
     /// The odd places of every run of `self`, its places counted from
@@ -446,11 +438,11 @@ pub trait Bits: Word {
         let even = Self::splat_byte(0x55);
         // A run that comes in on its second place began, as far as this
         // word can tell, one position before it: an odd position.
-        let before = self.shl(1).or(if *carry { Self::ONE } else { Self::ZERO });
-        let starts = self.and(before.not());
-        let from_even = self.runs_from(starts.and(even), &mut false);
-        let odd = self.and(from_even.xor(even));
-        *carry = self.and(odd.not()).bit(Self::BITS - 1);
+        let before = (self << 1) | if *carry { Self::ONE } else { Self::ZERO };
+        let starts = self & !before;
+        let from_even = self.runs_from(starts & even, &mut false);
+        let odd = self & (from_even ^ even);
+        *carry = (self & !odd).bit(Self::BITS - 1);
         odd
     }
     /// Cells reachable from the set bits of `self` by repeatedly
@@ -481,8 +473,8 @@ pub trait Bits: Word {
         let mut prop = propagate;
         let mut s = stride;
         while s < Self::BITS {
-            reach = reach.or(prop.and(reach.shl(s)));
-            prop = prop.and(prop.shl(s));
+            reach = reach | (prop & (reach << s));
+            prop = prop & (prop << s);
             s <<= 1;
         }
         reach
@@ -499,8 +491,8 @@ pub trait Bits: Word {
         let mut prop = propagate;
         let mut s = stride;
         while s < Self::BITS {
-            reach = reach.or(prop.and(reach.shr(s)));
-            prop = prop.and(prop.shr(s));
+            reach = reach | (prop & (reach >> s));
+            prop = prop & (prop >> s);
             s <<= 1;
         }
         reach
@@ -584,10 +576,7 @@ pub trait Bits: Word {
         if target >= Self::BITS {
             return Self::ZERO;
         }
-        self.and(mask)
-            .wrapping_mul(factor)
-            .shr(target)
-            .and(Self::low_ones(mask.count_ones()))
+        ((self & mask).wrapping_mul(factor) >> target) & Self::low_ones(mask.count_ones())
     }
 
     /// The factor that sends the `i`-th set bit of `mask` (ascending)
@@ -611,7 +600,7 @@ pub trait Bits: Word {
             if t < q || t >= Self::BITS {
                 return None;
             }
-            factor = factor.or(Self::ONE.shl(t - q));
+            factor = factor | (Self::ONE << (t - q));
         }
         Some(factor)
     }
@@ -647,7 +636,7 @@ pub trait Bits: Word {
     #[must_use]
     #[doc(alias("blsi"))]
     fn lowest_set_mask(self) -> Self {
-        self.and(Self::ZERO.wrapping_sub(self))
+        self & Self::ZERO.wrapping_sub(self)
     }
 
     /// Every bit strictly below the lowest set bit: `!x & (x − 1)`;
@@ -655,7 +644,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn below_lowest_set(self) -> Self {
-        self.not().and(self.wrapping_sub(Self::ONE))
+        !self & self.wrapping_sub(Self::ONE)
     }
 
     /// Every bit at or below the lowest set bit (BLSMSK): `x ^ (x − 1)`;
@@ -664,14 +653,14 @@ pub trait Bits: Word {
     #[must_use]
     #[doc(alias("blsmsk"))]
     fn up_to_lowest_set(self) -> Self {
-        self.xor(self.wrapping_sub(Self::ONE))
+        self ^ self.wrapping_sub(Self::ONE)
     }
 
     /// Sets the lowest clear bit: `x | (x + 1)`; all-ones stays.
     #[inline]
     #[must_use]
     fn set_lowest_zero(self) -> Self {
-        self.or(self.wrapping_add(Self::ONE))
+        self | self.wrapping_add(Self::ONE)
     }
 
     /// Clears the lowest run of consecutive set bits:
@@ -685,9 +674,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn clear_lowest_run(self) -> Self {
-        self.or(self.wrapping_sub(Self::ONE))
-            .wrapping_add(Self::ONE)
-            .and(self)
+        (self | self.wrapping_sub(Self::ONE)).wrapping_add(Self::ONE) & self
     }
 
     /// Bits of `other` where `mask` is set, bits of `self` elsewhere,
@@ -695,7 +682,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn blend(self, other: Self, mask: Self) -> Self {
-        self.xor(self.xor(other).and(mask))
+        self ^ ((self ^ other) & mask)
     }
 
     /// Any Boolean function of three words, bit by bit, from its 8-bit
@@ -720,12 +707,12 @@ pub trait Bits: Word {
     fn ternary(self, b: Self, c: Self, table: u8) -> Self {
         let leaf = |t: u8| match t & 3 {
             0 => Self::ZERO,
-            1 => c.not(),
+            1 => !c,
             2 => c,
             _ => Self::ONES,
         };
-        let on_b = |t: u8| b.and(leaf(t >> 2)).or(b.not().and(leaf(t)));
-        self.and(on_b(table >> 4)).or(self.not().and(on_b(table)))
+        let on_b = |t: u8| (b & leaf(t >> 2)) | (!b & leaf(t));
+        (self & on_b(table >> 4)) | (!self & on_b(table))
     }
 
     /// Overflow of `self + other` read as two's complement, from the
@@ -750,10 +737,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn signed_add_overflows(self, other: Self) -> bool {
-        self.xor(other)
-            .not()
-            .and(self.xor(self.wrapping_add(other)))
-            .bit(Self::BITS - 1)
+        (!(self ^ other) & (self ^ self.wrapping_add(other))).bit(Self::BITS - 1)
     }
 
     /// Overflow of `self − other` read as two's complement: the operands
@@ -769,9 +753,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn signed_sub_overflows(self, other: Self) -> bool {
-        self.xor(other)
-            .and(self.xor(self.wrapping_sub(other)))
-            .bit(Self::BITS - 1)
+        ((self ^ other) & (self ^ self.wrapping_sub(other))).bit(Self::BITS - 1)
     }
 
     /// Gosper's hack (HAKMEM 175): the next larger integer with the
@@ -799,8 +781,8 @@ pub trait Bits: Word {
         // Ones cleared by the carry, minus one, moved back to the bottom.
         // Two shifts: `tzcnt + 2` may equal `BITS` when the run sits at
         // the top, and a single shift by `BITS` is out of range.
-        let ones = self.xor(r).shr(self.trailing_zeros()).shr(2);
-        Some(r.or(ones))
+        let ones = ((self ^ r) >> self.trailing_zeros()) >> 2;
+        Some(r | ones)
     }
 
     /// The carry-rippler: the next subset of `mask` after `self`, in
@@ -822,11 +804,11 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn next_subset(self, mask: Self) -> Option<Self> {
-        let s = self.and(mask);
+        let s = self & mask;
         if s == mask {
             None
         } else {
-            Some(s.wrapping_sub(mask).and(mask))
+            Some(s.wrapping_sub(mask) & mask)
         }
     }
 
@@ -841,7 +823,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn round_down_pow2(self) -> Option<Self> {
-        self.last_set().map(|p| Self::ONE.shl(p))
+        self.last_set().map(|p| Self::ONE << p)
     }
 
     /// Smallest power of two `>= self` (`1` for zero); `None` when it
@@ -859,14 +841,14 @@ pub trait Bits: Word {
     #[must_use]
     #[doc(alias("next_power_of_two"))]
     fn round_up_pow2(self) -> Option<Self> {
-        if self.shr(1).is_zero() {
+        if (self >> 1).is_zero() {
             return Some(Self::ONE);
         }
         let lz = self.wrapping_sub(Self::ONE).leading_zeros();
         if lz == 0 {
             None
         } else {
-            Some(Self::ONE.shl(Self::BITS - lz))
+            Some(Self::ONE << (Self::BITS - lz))
         }
     }
 
@@ -921,8 +903,8 @@ pub trait Bits: Word {
         let low7 = Self::splat_byte(0x7F);
         // Lane sum ≥ 0x80 iff its low seven bits are non-zero; OR in
         // the byte's own high bit; every non-zero byte now has bit 7.
-        let y = self.and(low7).wrapping_add(low7).or(self).or(low7);
-        y.not()
+        let y = (self & low7).wrapping_add(low7) | self | low7;
+        !y
     }
 
     /// `true` when any lane is zero.
@@ -954,7 +936,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn bytes_eq(self, b: u8) -> Self {
-        self.xor(Self::splat_byte(b)).zero_bytes()
+        (self ^ Self::splat_byte(b)).zero_bytes()
     }
 
     /// High bit of every lane whose byte is `>= n`, for `n` in `1..=128`.
@@ -966,10 +948,7 @@ pub trait Bits: Word {
         // low7 + (128 - n) reaches bit 7 iff low7 >= n; a byte >= 128
         // already carries bit 7 itself.
         let low7 = Self::splat_byte(0x7F);
-        self.and(low7)
-            .wrapping_add(Self::splat_byte(0x80 - n))
-            .or(self)
-            .and(Self::lanes_hi())
+        ((self & low7).wrapping_add(Self::splat_byte(0x80 - n)) | self) & Self::lanes_hi()
     }
 
     /// High bit of every lane whose byte is `< n`, for `n` in `1..=128`.
@@ -983,7 +962,7 @@ pub trait Bits: Word {
     #[inline]
     #[must_use]
     fn bytes_lt(self, n: u8) -> Self {
-        self.bytes_ge(n).xor(Self::lanes_hi())
+        self.bytes_ge(n) ^ Self::lanes_hi()
     }
 
     /// Number of lanes equal to `b`.
@@ -1000,11 +979,7 @@ pub trait Bits: Word {
     #[must_use]
     fn sum_bytes(self) -> u32 {
         // Multiply by 0x01…01: the top lane accumulates every lane.
-        u32::from(
-            self.wrapping_mul(Self::lanes_lo())
-                .shr(Self::BITS - 8)
-                .low_byte(),
-        )
+        u32::from((self.wrapping_mul(Self::lanes_lo()) >> (Self::BITS - 8)).low_byte())
     }
 
     // ===================================================================
@@ -1025,11 +1000,11 @@ pub trait Bits: Word {
     #[must_use]
     fn delta_swap(self, mask: Self, shift: u32) -> Self {
         debug_assert!(
-            mask.and(mask.shl(shift)).is_zero() && mask.shl(shift).shr(shift) == mask,
+            (mask & (mask << shift)).is_zero() && (mask << shift) >> shift == mask,
             "delta_swap: mask and mask << shift must be disjoint and in range"
         );
-        let t = self.xor(self.shr(shift)).and(mask);
-        self.xor(t).xor(t.shl(shift))
+        let t = (self ^ (self >> shift)) & mask;
+        self ^ t ^ (t << shift)
     }
 }
 

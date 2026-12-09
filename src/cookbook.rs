@@ -13,7 +13,7 @@
 //!
 //! | shape | combinators | what it does to the container |
 //! |---|---|---|
-//! | map | `and`, `or`, `xor`, `not`, `delta_swap` | every cell independently, or a fixed permutation |
+//! | map | `&`, `\|`, `^`, `!`, `delta_swap` | every cell independently, or a fixed permutation |
 //! | scan | `wrapping_add`, `prefix_xor`, `prefix_or`, `fill_up` | information flows along the word (the carry chain is the scan primitive) |
 //! | filter | `compact`, `expand` | keep the cells a mask selects, in order |
 //! | reduce | `count_ones`, `trailing_zeros`, `select`, `longest_run` | one number out |

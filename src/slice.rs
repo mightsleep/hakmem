@@ -174,7 +174,7 @@ impl<W: Word> Words for [W] {
     fn set_bit(&mut self, i: usize) {
         let bits = W::BITS as usize;
         let w = &mut self[i / bits];
-        *w = w.or(W::ONE.shl((i % bits) as u32));
+        *w = *w | (W::ONE << (i % bits) as u32);
     }
 
     #[allow(clippy::cast_possible_truncation)]
@@ -182,7 +182,7 @@ impl<W: Word> Words for [W] {
     fn clear_bit(&mut self, i: usize) {
         let bits = W::BITS as usize;
         let w = &mut self[i / bits];
-        *w = w.and(W::ONE.shl((i % bits) as u32).not());
+        *w = *w & !(W::ONE << (i % bits) as u32);
     }
 
     #[allow(clippy::cast_possible_truncation)]
@@ -194,7 +194,7 @@ impl<W: Word> Words for [W] {
         if r == 0 {
             word(q)
         } else {
-            word(q).shr(r).or(word(q + 1).shl(W::BITS - r))
+            (word(q) >> r) | (word(q + 1) << (W::BITS - r))
         }
     }
 
@@ -278,7 +278,7 @@ impl<W: Word> Words for [W] {
         let first = self.get(wi)?;
         // `bit < BITS` fits a u32.
         #[allow(clippy::cast_possible_truncation)]
-        let masked = first.and(W::low_ones(bit as u32).not());
+        let masked = *first & !W::low_ones(bit as u32);
         if let Some(p) = masked.first_set() {
             return Some(wi * bits + p as usize);
         }

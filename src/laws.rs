@@ -36,7 +36,7 @@ pub fn run_starts_one_is_identity<W: Word>(x: W) -> bool {
 #[must_use]
 pub fn run_starts_shrinks<W: Word>(x: W, k: u32) -> bool {
     let (longer, shorter) = (x.run_starts(k + 1), x.run_starts(k));
-    longer.and(shorter) == longer
+    (longer & shorter) == longer
 }
 
 /// `run_starts` agrees with the per-bit definition. `k` in `1..=BITS`.
@@ -62,7 +62,7 @@ pub fn delta_after_prefix_xor_is_identity<W: Word>(x: W) -> bool {
 /// `prefix_or` is all-ones from the lowest set bit upward.
 #[must_use]
 pub fn prefix_or_is_smear_from_first_set<W: Word>(x: W) -> bool {
-    let expect = x.first_set().map_or(W::ZERO, |p| W::ONES.shl(p));
+    let expect = x.first_set().map_or(W::ZERO, |p| W::ONES << p);
     x.prefix_or() == expect
 }
 
@@ -168,20 +168,20 @@ pub fn expand_matches_reference<W: Word>(x: W, m: W) -> bool {
 /// `expand ∘ compact` under the same mask keeps exactly the masked bits.
 #[must_use]
 pub fn compact_expand_roundtrip<W: Word>(x: W, m: W) -> bool {
-    x.compact(m).expand(m) == x.and(m)
+    x.compact(m).expand(m) == (x & m)
 }
 
 /// `compact ∘ expand` under the same mask keeps exactly the low
 /// `count_ones(m)` bits.
 #[must_use]
 pub fn expand_compact_roundtrip<W: Word>(x: W, m: W) -> bool {
-    x.expand(m).compact(m) == x.and(W::low_ones(m.count_ones()))
+    x.expand(m).compact(m) == (x & W::low_ones(m.count_ones()))
 }
 
 /// `compact` preserves the count of selected bits.
 #[must_use]
 pub fn compact_preserves_popcount<W: Word>(x: W, m: W) -> bool {
-    x.compact(m).count_ones() == x.and(m).count_ones()
+    x.compact(m).count_ones() == (x & m).count_ones()
 }
 
 /// Composition: extracting under `n` from an extract under `m` is one
@@ -196,7 +196,7 @@ pub fn compact_composes<W: Word>(x: W, m: W, n: W) -> bool {
 #[must_use]
 pub fn unzip_is_two_compacts<W: Word>(x: W) -> bool {
     let even = W::splat_byte(0x55);
-    x.unzip() == (x.compact(even), x.compact(even.shl(1)))
+    x.unzip() == (x.compact(even), x.compact(even << 1))
 }
 
 /// `zip` is two expands, the second a bit up: `a` on the even bits, `b`
@@ -204,14 +204,14 @@ pub fn unzip_is_two_compacts<W: Word>(x: W) -> bool {
 #[must_use]
 pub fn zip_is_two_expands<W: Word>(a: W, b: W) -> bool {
     let even = W::splat_byte(0x55);
-    a.zip(b) == a.expand(even).or(b.expand(even).shl(1))
+    a.zip(b) == (a.expand(even) | (b.expand(even) << 1))
 }
 
 /// `unzip` undoes `zip` on the low halves, which is all `zip` reads.
 #[must_use]
 pub fn unzip_after_zip<W: Word>(a: W, b: W) -> bool {
     let low = W::low_ones(W::BITS / 2);
-    a.zip(b).unzip() == (a.and(low), b.and(low))
+    a.zip(b).unzip() == (a & low, b & low)
 }
 
 // --- dilated / Morton -------------------------------------------------
@@ -219,7 +219,7 @@ pub fn unzip_after_zip<W: Word>(a: W, b: W) -> bool {
 /// Dilating then un-dilating is the identity on values that fit.
 #[must_use]
 pub fn dilated_roundtrip<W: Word, const D: u32>(x: W) -> bool {
-    let x = x.and(W::low_ones(Dilated::<W, D>::width()));
+    let x = x & W::low_ones(Dilated::<W, D>::width());
     Dilated::<W, D>::from_int(x).to_int() == x
 }
 
@@ -227,14 +227,14 @@ pub fn dilated_roundtrip<W: Word, const D: u32>(x: W) -> bool {
 #[must_use]
 pub fn dilated_incr_is_add_one<W: Word, const D: u32>(x: W) -> bool {
     let width = W::low_ones(Dilated::<W, D>::width());
-    let x = x.and(width);
-    Dilated::<W, D>::from_int(x).incr().to_int() == x.wrapping_add(W::ONE).and(width)
+    let x = x & width;
+    Dilated::<W, D>::from_int(x).incr().to_int() == (x.wrapping_add(W::ONE) & width)
 }
 
 /// `decr` undoes `incr`.
 #[must_use]
 pub fn dilated_decr_after_incr_is_identity<W: Word, const D: u32>(x: W) -> bool {
-    let d = Dilated::<W, D>::from_int(x.and(W::low_ones(Dilated::<W, D>::width())));
+    let d = Dilated::<W, D>::from_int(x & W::low_ones(Dilated::<W, D>::width()));
     d.incr().decr() == d
 }
 
@@ -242,16 +242,16 @@ pub fn dilated_decr_after_incr_is_identity<W: Word, const D: u32>(x: W) -> bool 
 #[must_use]
 pub fn dilated_add_is_add<W: Word, const D: u32>(a: W, b: W) -> bool {
     let width = W::low_ones(Dilated::<W, D>::width());
-    let (a, b) = (a.and(width), b.and(width));
+    let (a, b) = (a & width, b & width);
     let (da, db) = (Dilated::<W, D>::from_int(a), Dilated::<W, D>::from_int(b));
-    da.wrapping_add(db).to_int() == a.wrapping_add(b).and(width)
+    da.wrapping_add(db).to_int() == (a.wrapping_add(b) & width)
 }
 
 /// Encoding then decoding a Morton code returns the coordinates.
 #[must_use]
 pub fn morton_roundtrip<W: Word>(x: W, y: W) -> bool {
     let half = W::low_ones(W::BITS / 2);
-    let (x, y) = (x.and(half), y.and(half));
+    let (x, y) = (x & half, y & half);
     Morton2::encode(x, y).decode() == (x, y)
 }
 
@@ -259,10 +259,10 @@ pub fn morton_roundtrip<W: Word>(x: W, y: W) -> bool {
 #[must_use]
 pub fn morton_steps_are_unit_moves<W: Word>(x: W, y: W) -> bool {
     let half = W::low_ones(W::BITS / 2);
-    let (x, y) = (x.and(half), y.and(half));
+    let (x, y) = (x & half, y & half);
     let m = Morton2::encode(x, y);
-    m.step_x() == Morton2::encode(x.wrapping_add(W::ONE).and(half), y)
-        && m.step_y() == Morton2::encode(x, y.wrapping_add(W::ONE).and(half))
+    m.step_x() == Morton2::encode(x.wrapping_add(W::ONE) & half, y)
+        && m.step_y() == Morton2::encode(x, y.wrapping_add(W::ONE) & half)
 }
 
 /// Aligned `2×2` blocks are contiguous code ranges: the block at even
@@ -270,14 +270,14 @@ pub fn morton_steps_are_unit_moves<W: Word>(x: W, y: W) -> bool {
 #[must_use]
 pub fn morton_aligned_block_is_contiguous<W: Word>(x: W, y: W) -> bool {
     let half = W::low_ones(W::BITS / 2);
-    let even = half.and(W::ONE.not());
-    let (x, y) = (x.and(even), y.and(even));
+    let even = half & !W::ONE;
+    let (x, y) = (x & even, y & even);
     let base = Morton2::encode(x, y).code();
-    let cell = |dx: W, dy: W| Morton2::encode(x.or(dx), y.or(dy)).code();
+    let cell = |dx: W, dy: W| Morton2::encode(x | dx, y | dy).code();
     cell(W::ZERO, W::ZERO) == base
-        && cell(W::ONE, W::ZERO) == base.or(W::ONE)
-        && cell(W::ZERO, W::ONE) == base.or(W::ONE.shl(1))
-        && cell(W::ONE, W::ONE) == base.or(W::low_ones(2))
+        && cell(W::ONE, W::ZERO) == (base | W::ONE)
+        && cell(W::ZERO, W::ONE) == (base | (W::ONE << 1))
+        && cell(W::ONE, W::ONE) == (base | W::low_ones(2))
 }
 
 // --- Hilbert ------------------------------------------------------------
@@ -287,7 +287,7 @@ pub fn morton_aligned_block_is_contiguous<W: Word>(x: W, y: W) -> bool {
 /// both directions, and undo each other. On the full-width curve.
 #[must_use]
 pub fn hilbert3_matches_reference<W: Word>(h: W) -> bool {
-    let h = h.and(W::low_ones(3 * Hilbert3::<W>::LEVELS));
+    let h = h & W::low_ones(3 * Hilbert3::<W>::LEVELS);
     let hi = Hilbert3::from_index(h);
     let m = hi.to_morton();
     m == reference::hilbert3_morton_machine(hi)
@@ -300,7 +300,7 @@ pub fn hilbert3_matches_reference<W: Word>(h: W) -> bool {
 #[must_use]
 pub fn hilbert3_roundtrip<W: Word>(x: W, y: W, z: W) -> bool {
     let side = W::low_ones(Hilbert3::<W>::LEVELS);
-    let (x, y, z) = (x.and(side), y.and(side), z.and(side));
+    let (x, y, z) = (x & side, y & side, z & side);
     let m = Morton3::encode(x, y, z);
     Hilbert3::encode(x, y, z).decode() == (x, y, z) && Hilbert3::from_morton(m).to_morton() == m
 }
@@ -310,7 +310,7 @@ pub fn hilbert3_roundtrip<W: Word>(x: W, y: W, z: W) -> bool {
 #[must_use]
 pub fn hilbert3_consecutive_are_adjacent<W: Word>(h: W) -> bool {
     let last = W::low_ones(3 * Hilbert3::<W>::LEVELS);
-    let h = h.and(last);
+    let h = h & last;
     if h == last {
         return true;
     }
@@ -328,7 +328,7 @@ pub fn hilbert3_consecutive_are_adjacent<W: Word>(h: W) -> bool {
 #[must_use]
 pub fn hilbert3_order_laws<W: Word>(x: W, y: W, z: W, order: u32) -> bool {
     let side = W::low_ones(order);
-    let (x, y, z) = (x.and(side), y.and(side), z.and(side));
+    let (x, y, z) = (x & side, y & side, z & side);
     let h = Hilbert3::encode_order(x, y, z, order + 1);
     h == Hilbert3::encode_order(y, z, x, order)
         && h.decode_order(order + 1) == (x, y, z)
@@ -343,7 +343,7 @@ pub fn hilbert3_order_laws<W: Word>(x: W, y: W, z: W, order: u32) -> bool {
 #[must_use]
 pub fn hilbert_matches_reference<W: Word>(x: W, y: W, order: u32) -> bool {
     let side = W::low_ones(order);
-    let (x, y) = (x.and(side), y.and(side));
+    let (x, y) = (x & side, y & side);
     let h = Hilbert2::encode_order(x, y, order);
     h.index() == reference::hilbert_index(x, y, order)
         && Hilbert2::encode(x, y).index() == reference::hilbert_index_machine(x, y)
@@ -356,7 +356,7 @@ pub fn hilbert_matches_reference<W: Word>(x: W, y: W, order: u32) -> bool {
 #[must_use]
 pub fn hilbert_roundtrip<W: Word>(x: W, y: W) -> bool {
     let half = W::low_ones(W::BITS / 2);
-    let (x, y) = (x.and(half), y.and(half));
+    let (x, y) = (x & half, y & half);
     let h = Hilbert2::encode(x, y);
     let m = Morton2::encode(x, y);
     h.decode() == (x, y)
@@ -386,7 +386,7 @@ pub fn hilbert_consecutive_are_adjacent<W: Word>(h: W) -> bool {
 #[must_use]
 pub fn hilbert_order_laws<W: Word>(x: W, y: W, order: u32) -> bool {
     let side = W::low_ones(order);
-    let (x, y) = (x.and(side), y.and(side));
+    let (x, y) = (x & side, y & side);
     Hilbert2::encode_order(x, y, order + 1) == Hilbert2::encode_order(y, x, order)
         && Hilbert2::encode_order(W::ZERO, W::ZERO, order).index() == W::ZERO
         && Hilbert2::encode_order(side, W::ZERO, order).index() == W::low_ones(2 * order)
@@ -722,7 +722,7 @@ macro_rules! intersects_laws {
                     && (out[n - 1].1 == W::ONES || !meets(out[n - 1].1.wrapping_add(W::ONE), W::ONES)));
             let side = W::low_ones(W::BITS / 2);
             // 2^40 keys on u64, as many relative to the width elsewhere.
-            let long = W::ONE.shl(W::BITS * 5 / 8);
+            let long = W::ONE << (W::BITS * 5 / 8);
             let hits = points
                 .iter()
                 .filter(|p| x.0 <= p.0 && p.0 <= x.1.min(side) && y.0 <= p.1 && p.1 <= y.1.min(side))
@@ -848,9 +848,9 @@ pub fn litmax_is_bigmin_mirrored<W: Word>(to: W, x: (W, W), y: (W, W)) -> bool {
     let mirror = |(lo, hi): (W, W)| (side.wrapping_sub(hi.min(side)), side.wrapping_sub(lo));
     let (mx, my) = (mirror(x), mirror(y));
     let morton = Morton2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).map(Morton2::code)
-        == Morton2::<W>::bigmin(to.not(), mx.0..=mx.1, my.0..=my.1).map(|c| c.code().not());
+        == Morton2::<W>::bigmin(!to, mx.0..=mx.1, my.0..=my.1).map(|c| !c.code());
     let hilbert = Hilbert2::<W>::litmax(to, x.0..=x.1, y.0..=y.1).map(Hilbert2::index)
-        == Hilbert2::<W>::bigmin(to.not(), mx.0..=mx.1, y.0..=y.1).map(|c| c.index().not());
+        == Hilbert2::<W>::bigmin(!to, mx.0..=mx.1, y.0..=y.1).map(|c| !c.index());
     morton && hilbert
 }
 
@@ -924,7 +924,7 @@ pub mod reference {
         for p in 0..W::BITS {
             let inside = p + k <= W::BITS;
             if inside && (p..p + k).all(|b| x.bit(b)) {
-                out = out.or(W::ONE.shl(p));
+                out = out | (W::ONE << p);
             }
         }
         out
@@ -938,7 +938,7 @@ pub mod reference {
         for i in 0..W::BITS {
             parity ^= x.bit(i);
             if parity {
-                out = out.or(W::ONE.shl(i));
+                out = out | (W::ONE << i);
             }
         }
         out
@@ -952,7 +952,7 @@ pub mod reference {
         for i in (0..W::BITS).rev() {
             seen |= x.bit(i);
             if seen {
-                out = out.or(W::ONE.shl(i));
+                out = out | (W::ONE << i);
             }
         }
         out
@@ -978,7 +978,7 @@ pub mod reference {
     /// `a <= b` without an `Ord` bound: no borrow out of `b - a`.
     fn le<W: Word>(a: W, b: W) -> bool {
         let d = b.wrapping_sub(a);
-        let borrow = b.not().and(a).or(b.not().or(a).and(d));
+        let borrow = (!b & a) | ((!b | a) & d);
         !borrow.bit(W::BITS - 1)
     }
 
@@ -993,7 +993,7 @@ pub mod reference {
             if p.bit(W::BITS - 1) {
                 return None;
             }
-            p = p.shl(1);
+            p = p << 1;
         }
     }
 
@@ -1005,7 +1005,7 @@ pub mod reference {
         for i in (0..W::BITS).rev() {
             parity ^= x.bit(i);
             if parity {
-                out = out.or(W::ONE.shl(i));
+                out = out | (W::ONE << i);
             }
         }
         out
@@ -1017,7 +1017,7 @@ pub mod reference {
         let mut out = W::ZERO;
         for i in 0..W::BITS {
             if x.bit(i) {
-                out = out.or(W::ONE.shl(W::BITS - 1 - i));
+                out = out | (W::ONE << (W::BITS - 1 - i));
             }
         }
         out
@@ -1039,13 +1039,13 @@ pub mod reference {
                 (true, true) => 2,
                 (true, false) => 3,
             };
-            d = d.or(quad::<W>(q).shl(2 * level));
+            d = d | (quad::<W>(q) << (2 * level));
             // Only the bits below `level` still matter.
             let below = W::low_ones(level);
-            (x, y) = (x.and(below), y.and(below));
+            (x, y) = (x & below, y & below);
             if !ry {
                 if rx {
-                    (x, y) = (x.xor(below), y.xor(below));
+                    (x, y) = (x ^ below, y ^ below);
                 }
                 (x, y) = (y, x);
             }
@@ -1065,15 +1065,15 @@ pub mod reference {
             let below = W::low_ones(level);
             if !ry {
                 if rx {
-                    (x, y) = (x.xor(below), y.xor(below));
+                    (x, y) = (x ^ below, y ^ below);
                 }
                 (x, y) = (y, x);
             }
             if rx {
-                x = x.or(W::ONE.shl(level));
+                x = x | (W::ONE << level);
             }
             if ry {
-                y = y.or(W::ONE.shl(level));
+                y = y | (W::ONE << level);
             }
         }
         (x, y)
@@ -1094,7 +1094,7 @@ pub mod reference {
             let hi = xb ^ flip ^ (swap && lo);
             swap ^= !(hi ^ lo);
             flip ^= hi && lo;
-            index = index.or(quad::<W>(u32::from(hi) << 1 | u32::from(lo)).shl(2 * level));
+            index = index | (quad::<W>(u32::from(hi) << 1 | u32::from(lo)) << (2 * level));
         }
         index
     }
@@ -1120,16 +1120,16 @@ pub mod reference {
             let (fa, fb) = gf4(ma, mb, e.0, e.1);
             let (ea, eb) = (fa ^ ta, fb ^ tb);
             let (v0, v1, v2) = (ea ^ p, ea ^ eb ^ p, eb ^ p);
-            code = code.or(quad::<W>(u32::from(v0) | u32::from(v1) << 1).shl(3 * level));
+            code = code | (quad::<W>(u32::from(v0) | u32::from(v1) << 1) << (3 * level));
             if v2 == 1 {
-                code = code.or(W::ONE.shl(3 * level + 2));
+                code = code | (W::ONE << (3 * level + 2));
             }
             // The map of this triple, then the frame below.
             let both = i0 & i1;
             let either = i0 | i1;
             let maj = both | (i2 & (i0 ^ i1));
             let par = i0 ^ i1 ^ i2;
-            let (ga, gb) = (par ^ maj, (i2 ^ maj) ^ 1);
+            let (ga, gb) = (par ^ maj, i2 ^ maj ^ 1);
             let (ha, hb) = (both | (i2 & (either ^ 1)), i2 & either);
             let (sa, sb) = gf4(ma, mb, ha, hb);
             (ta, tb) = (ta ^ sa, tb ^ sb);
@@ -1160,14 +1160,14 @@ pub mod reference {
             let either = i0 | i1;
             let maj = both | (i2 & (i0 ^ i1));
             let par = i0 ^ i1 ^ i2;
-            let (ga, gb) = (par ^ maj, (i2 ^ maj) ^ 1);
+            let (ga, gb) = (par ^ maj, i2 ^ maj ^ 1);
             let (ha, hb) = (both | (i2 & (either ^ 1)), i2 & either);
             let (sa, sb) = gf4(ma, mb, ha, hb);
             (ta, tb) = (ta ^ sa, tb ^ sb);
             (ma, mb) = gf4(ma, mb, ga, gb);
-            index = index.or(quad::<W>(u32::from(i0) | u32::from(i1) << 1).shl(3 * level));
+            index = index | (quad::<W>(u32::from(i0) | u32::from(i1) << 1) << (3 * level));
             if i2 == 1 {
-                index = index.or(W::ONE.shl(3 * level + 2));
+                index = index | (W::ONE << (3 * level + 2));
             }
         }
         Hilbert3::from_index(index)
@@ -1183,7 +1183,7 @@ pub mod reference {
         match q {
             0 => W::ZERO,
             1 => W::ONE,
-            2 => W::ONE.shl(1),
+            2 => W::ONE << 1,
             _ => W::low_ones(2),
         }
     }
@@ -1211,7 +1211,7 @@ pub mod reference {
         for i in 0..W::BITS {
             if m.bit(i) {
                 if x.bit(i) {
-                    out = out.or(W::ONE.shl(k));
+                    out = out | (W::ONE << k);
                 }
                 k += 1;
             }
@@ -1227,7 +1227,7 @@ pub mod reference {
         for i in 0..W::BITS {
             if m.bit(i) {
                 if x.bit(k) {
-                    out = out.or(W::ONE.shl(i));
+                    out = out | (W::ONE << i);
                 }
                 k += 1;
             }
@@ -1243,7 +1243,7 @@ pub mod reference {
         for i in 0..8 {
             let mut bit = map.add() >> i & 1;
             for j in 0..8 {
-                bit ^= (map.row(i) >> j & 1) & (x >> j & 1);
+                bit ^= map.row(i) >> j & 1 & x >> j & 1;
             }
             out |= bit << i;
         }
@@ -1257,7 +1257,7 @@ pub mod reference {
         for i in 0..W::BITS {
             let k = u32::from(a.bit(i)) << 2 | u32::from(b.bit(i)) << 1 | u32::from(c.bit(i));
             if table >> k & 1 == 1 {
-                out = out.or(W::ONE.shl(i));
+                out = out | (W::ONE << i);
             }
         }
         out
@@ -1308,16 +1308,16 @@ pub fn swar_lanes_match_reference<W: Word>(x: W, b: u8, n: u8) -> bool {
     let mut ge = W::ZERO;
     let mut sum = 0u32;
     for lane in 0..lanes {
-        let byte = x.shr(lane * 8).low_byte();
-        let hi = W::ONE.shl(lane * 8 + 7);
+        let byte = (x >> (lane * 8)).low_byte();
+        let hi = W::ONE << (lane * 8 + 7);
         if byte == 0 {
-            zero = zero.or(hi);
+            zero = zero | hi;
         }
         if byte == b {
-            eq = eq.or(hi);
+            eq = eq | hi;
         }
         if byte >= n {
-            ge = ge.or(hi);
+            ge = ge | hi;
         }
         sum += u32::from(byte);
     }
@@ -1327,7 +1327,7 @@ pub fn swar_lanes_match_reference<W: Word>(x: W, b: u8, n: u8) -> bool {
         && x.bytes_eq(b) == eq
         && x.count_bytes_eq(b) == eq.count_ones()
         && x.bytes_ge(n) == ge
-        && x.bytes_lt(n) == ge.xor(W::lanes_hi())
+        && x.bytes_lt(n) == (ge ^ W::lanes_hi())
         && (sum >= 256 || x.sum_bytes() == sum)
 }
 
@@ -1391,13 +1391,13 @@ pub fn slice_bit_writes_touch_one_bit<W: Word>(words: &[W], scratch: &mut [W], i
 #[must_use]
 pub fn delta_swap_is_involution<W: Word>(x: W, mask: W, shift: u32) -> bool {
     // Keep only bits whose partner is in range and not itself masked.
-    let mask = mask.and(W::ONES.shr(shift)).and(mask.shl(shift).not());
+    let mask = mask & (W::ONES >> shift) & !(mask << shift);
     let y = x.delta_swap(mask, shift);
-    let untouched = mask.or(mask.shl(shift)).not();
+    let untouched = !(mask | (mask << shift));
     y.delta_swap(mask, shift) == x
-        && y.and(untouched) == x.and(untouched)
-        && y.and(mask) == x.shr(shift).and(mask)
-        && y.and(mask.shl(shift)) == x.and(mask).shl(shift)
+        && (y & untouched) == (x & untouched)
+        && (y & mask) == ((x >> shift) & mask)
+        && (y & (mask << shift)) == ((x & mask) << shift)
 }
 
 /// The 8×8 board permutations are correct.
@@ -1447,8 +1447,8 @@ pub fn fills_match_reference<W: Word>(x: W, propagate: W, stride: u32) -> bool {
     let mut up = x;
     let mut down = x;
     for _ in 0..W::BITS {
-        up = up.or(propagate.and(up.shl(stride)));
-        down = down.or(propagate.and(down.shr(stride)));
+        up = up | (propagate & (up << stride));
+        down = down | (propagate & (down >> stride));
     }
     x.fill_up(propagate, stride) == up
         && x.fill_down(propagate, stride) == down
@@ -1462,23 +1462,23 @@ pub fn fills_match_reference<W: Word>(x: W, propagate: W, stride: u32) -> bool {
 #[must_use]
 pub fn basics_match_reference<W: Word>(x: W, y: W, m: W) -> bool {
     let low = x.first_set();
-    let lowest_mask = low.map_or(W::ZERO, |p| W::ONE.shl(p));
+    let lowest_mask = low.map_or(W::ZERO, |p| W::ONE << p);
     let below = low.map_or(W::ONES, |p| W::low_ones(p));
     let up_to = low.map_or(W::ONES, |p| W::low_ones(p + 1));
-    let lowest_zero = x.not().first_set().map_or(W::ZERO, |p| W::ONE.shl(p));
-    let run_len = low.map_or(0, |p| x.shr(p).trailing_ones());
-    let run_mask = low.map_or(W::ZERO, |p| W::low_ones(run_len).shl(p));
+    let lowest_zero = (!x).first_set().map_or(W::ZERO, |p| W::ONE << p);
+    let run_len = low.map_or(0, |p| (x >> p).trailing_ones());
+    let run_mask = low.map_or(W::ZERO, |p| W::low_ones(run_len) << p);
     let mut blend = W::ZERO;
     for i in 0..W::BITS {
         if if m.bit(i) { y.bit(i) } else { x.bit(i) } {
-            blend = blend.or(W::ONE.shl(i));
+            blend = blend | (W::ONE << i);
         }
     }
     x.lowest_set_mask() == lowest_mask
         && x.below_lowest_set() == below
         && x.up_to_lowest_set() == up_to
-        && x.set_lowest_zero() == x.or(lowest_zero)
-        && x.clear_lowest_run() == x.and(run_mask.not())
+        && x.set_lowest_zero() == (x | lowest_zero)
+        && x.clear_lowest_run() == (x & !run_mask)
         && x.blend(y, m) == blend
 }
 
@@ -1493,7 +1493,7 @@ pub fn next_same_popcount_matches_reference<W: Word>(x: W) -> bool {
 #[must_use]
 pub fn pow2_helpers_match_reference<W: Word>(x: W) -> bool {
     let is_pow2 = x.count_ones() == 1;
-    let down = x.last_set().map(|p| W::ONE.shl(p));
+    let down = x.last_set().map(|p| W::ONE << p);
     let up = reference::round_up_pow2(x);
     let floor = x.last_set();
     let ceil = if x.is_zero() {
@@ -1532,7 +1532,7 @@ pub fn gray_code_laws<W: Word>(x: W) -> bool {
     let next = x.wrapping_add(W::ONE);
     x.gray_encode().gray_decode() == x
         && x.gray_decode().gray_encode() == x
-        && x.gray_encode().xor(next.gray_encode()).count_ones() == 1
+        && (x.gray_encode() ^ next.gray_encode()).count_ones() == 1
         && x.gray_decode() == reference::prefix_xor_from_top(x)
 }
 
@@ -1547,7 +1547,7 @@ pub fn find_escaped_matches_reference<W: Word>(words: &[W], prev_ends_odd: bool)
         let mut want = W::ZERO;
         for i in 0..W::BITS {
             if run_odd && !w.bit(i) {
-                want = want.or(W::ONE.shl(i));
+                want = want | (W::ONE << i);
             }
             run_odd = w.bit(i) && !run_odd;
         }
@@ -1680,8 +1680,8 @@ pub fn runs_from_matches_reference<W: Word>(runs: &[W], starts: &[W], carry_in: 
     );
     let (mut carry, mut before, mut keep) = (carry_in, carry_in, carry_in);
     for (&r, &s) in runs.iter().zip(starts) {
-        let first = r.and(r.delay(&mut before).not());
-        let s = s.and(first);
+        let first = r & !r.delay(&mut before);
+        let s = s & first;
         let single = r.runs_from(s, &mut false) == s.fill_up(r, 1);
         let got = r.runs_from(s, &mut carry);
         for i in 0..W::BITS {
@@ -1752,7 +1752,7 @@ pub fn run_starts_composes<W: Word>(x: W, a: u32, b: u32) -> bool {
 /// is all-set in both. (It is monotone, not linear.)
 #[must_use]
 pub fn run_starts_preserves_and<W: Word>(x: W, y: W, k: u32) -> bool {
-    x.and(y).run_starts(k) == x.run_starts(k).and(y.run_starts(k))
+    (x & y).run_starts(k) == (x.run_starts(k) & y.run_starts(k))
 }
 
 /// Fills are idempotent and extensive (contain their generator).
@@ -1760,7 +1760,7 @@ pub fn run_starts_preserves_and<W: Word>(x: W, y: W, k: u32) -> bool {
 pub fn fills_are_closure_operators<W: Word>(x: W, p: W, s: u32) -> bool {
     let up = x.fill_up(p, s);
     let down = x.fill_down(p, s);
-    up.fill_up(p, s) == up && down.fill_down(p, s) == down && up.and(x) == x && down.and(x) == x
+    up.fill_up(p, s) == up && down.fill_down(p, s) == down && (up & x) == x && (down & x) == x
 }
 
 /// The XOR-linear combinators.
@@ -1770,21 +1770,21 @@ pub fn fills_are_closure_operators<W: Word>(x: W, p: W, s: u32) -> bool {
 /// single-bit checks prove a permutation.
 #[must_use]
 pub fn xor_linear_combinators<W: Word>(x: W, y: W, m: W, shift: u32) -> bool {
-    let z = x.xor(y);
-    let mask = m.and(W::ONES.shr(shift)).and(m.shl(shift).not());
-    z.prefix_xor() == x.prefix_xor().xor(y.prefix_xor())
-        && z.gray_encode() == x.gray_encode().xor(y.gray_encode())
-        && z.gray_decode() == x.gray_decode().xor(y.gray_decode())
-        && z.compact(m) == x.compact(m).xor(y.compact(m))
-        && z.expand(m) == x.expand(m).xor(y.expand(m))
-        && z.delta_swap(mask, shift) == x.delta_swap(mask, shift).xor(y.delta_swap(mask, shift))
+    let z = x ^ y;
+    let mask = m & (W::ONES >> shift) & !(m << shift);
+    z.prefix_xor() == (x.prefix_xor() ^ y.prefix_xor())
+        && z.gray_encode() == (x.gray_encode() ^ y.gray_encode())
+        && z.gray_decode() == (x.gray_decode() ^ y.gray_decode())
+        && z.compact(m) == (x.compact(m) ^ y.compact(m))
+        && z.expand(m) == (x.expand(m) ^ y.expand(m))
+        && z.delta_swap(mask, shift) == (x.delta_swap(mask, shift) ^ y.delta_swap(mask, shift))
 }
 
 /// The OR-to-AND (De Morgan-shaped) combinators: a lane is zero in
 /// `x | y` iff zero in both; a window is all-set in `x & y` iff in both.
 #[must_use]
 pub fn zero_bytes_turns_or_into_and<W: Word>(x: W, y: W) -> bool {
-    x.or(y).zero_bytes() == x.zero_bytes().and(y.zero_bytes())
+    (x | y).zero_bytes() == (x.zero_bytes() & y.zero_bytes())
 }
 
 /// `expand` composes dually to `compact` (doc 13 §9.1 folklore,
@@ -1800,14 +1800,14 @@ pub fn expand_composes<W: Word>(x: W, m: W, n: W) -> bool {
 /// cannot be made disjoint are skipped (vacuously true).
 #[must_use]
 pub fn delta_swaps_merge<W: Word>(x: W, mask1: W, mask2: W, shift: u32) -> bool {
-    let fit = W::ONES.shr(shift);
-    let mask1 = mask1.and(fit).and(mask1.shl(shift).not());
-    let taken = mask1.or(mask1.shl(shift));
-    let mask2 = mask2.and(fit).and(mask2.shl(shift).not()).and(taken.not());
-    if !mask2.shl(shift).and(taken).is_zero() {
+    let fit = W::ONES >> shift;
+    let mask1 = mask1 & fit & !(mask1 << shift);
+    let taken = mask1 | (mask1 << shift);
+    let mask2 = mask2 & fit & !(mask2 << shift) & !taken;
+    if !((mask2 << shift) & taken).is_zero() {
         return true;
     }
-    x.delta_swap(mask1, shift).delta_swap(mask2, shift) == x.delta_swap(mask1.or(mask2), shift)
+    x.delta_swap(mask1, shift).delta_swap(mask2, shift) == x.delta_swap(mask1 | mask2, shift)
 }
 
 /// Gray code successor: consecutive codes differ exactly in the
@@ -1815,7 +1815,7 @@ pub fn delta_swaps_merge<W: Word>(x: W, mask1: W, mask2: W, shift: u32) -> bool 
 #[must_use]
 pub fn gray_successor_flips_lowest_set<W: Word>(x: W) -> bool {
     let next = x.wrapping_add(W::ONE);
-    x.gray_encode().xor(next.gray_encode()) == next.lowest_set_mask()
+    (x.gray_encode() ^ next.gray_encode()) == next.lowest_set_mask()
 }
 
 /// Rank and select are inverse on set bits: `select(rank(i)) = i`
@@ -2123,19 +2123,19 @@ pub fn ternary_is_truth_table<W: Word>(a: W, b: W, c: W, table: u8) -> bool {
 #[must_use]
 pub fn truth_table_names_the_function<W: Word>(a: W, b: W, c: W) -> bool {
     fn mux<W: Word>(m: W, x: W, y: W) -> W {
-        m.and(x).or(m.not().and(y))
+        (m & x) | (!m & y)
     }
     fn majority<W: Word>(a: W, b: W, c: W) -> W {
-        a.and(b).or(a.and(c)).or(b.and(c))
+        (a & b) | (a & c) | (b & c)
     }
     fn xor3<W: Word>(a: W, b: W, c: W) -> W {
-        a.xor(b).xor(c)
+        a ^ b ^ c
     }
     fn add_overflow<W: Word>(a: W, b: W, s: W) -> W {
-        a.xor(b).not().and(a.xor(s))
+        !(a ^ b) & (a ^ s)
     }
     fn sub_overflow<W: Word>(a: W, b: W, d: W) -> W {
-        a.xor(b).and(a.xor(d))
+        (a ^ b) & (a ^ d)
     }
     a.ternary(b, c, truth_table(mux::<u8>)) == mux(a, b, c)
         && a.ternary(b, c, truth_table(majority::<u8>)) == majority(a, b, c)
@@ -2322,7 +2322,7 @@ pub fn lanes_agree<A: Lanes, B: Lanes>(
 /// after the mask itself. Bits of `x` outside the mask are ignored.
 #[must_use]
 pub fn next_subset_is_increment_in_mask<W: Word>(x: W, mask: W) -> bool {
-    let s = x.and(mask);
+    let s = x & mask;
     let want = if s == mask {
         None
     } else {
@@ -2347,7 +2347,7 @@ pub fn subsets_enumerate_each_once<W: Word>(mask: W) -> bool {
         count += 1;
         let consecutive =
             previous.is_none_or(|p: W| p.compact(mask).wrapping_add(W::ONE) == s.compact(mask));
-        if !consecutive || s.and(mask) != s {
+        if !consecutive || (s & mask) != s {
             return false;
         }
         previous = Some(s);
@@ -2376,7 +2376,7 @@ pub fn gather_is_exact_by<W: Word>(
         let mut want = W::ZERO;
         for i in 0..mask.count_ones() {
             if packed.bit(i) {
-                want = want.or(W::ONE.shl(place(i) - target));
+                want = want | (W::ONE << (place(i) - target));
             }
         }
         s.gather(mask, factor, target) == want
@@ -2411,7 +2411,7 @@ pub fn strided_gather_is_exact<W: Word>(
     }
     let mut mask = W::ZERO;
     for i in 0..k {
-        mask = mask.or(W::ONE.shl(start + stride * i));
+        mask = mask | (W::ONE << (start + stride * i));
     }
     let fits = target + k <= W::BITS && target >= start + (stride - 1) * (k - 1);
     W::gather_factor(mask, target).map_or(!fits, |factor| {

@@ -160,7 +160,7 @@ macro_rules! laws_for {
                 #[test]
                 fn next_same_popcount_matches_reference(x in $strategy) {
                     // The reference is a linear search; keep it near the answer.
-                    let x = hakmem::Word::or(x, hakmem::Word::shl($max, (BITS - 4).min(BITS - 1)));
+                    let x = x | ($max << (BITS - 4).min(BITS - 1));
                     prop_assert!(laws::next_same_popcount_matches_reference(x));
                 }
                 #[test]
@@ -342,7 +342,7 @@ macro_rules! laws_for {
                 #[test]
                 fn subsets_enumerate_each_once(m in $strategy) {
                     let small = <$t as hakmem::Word>::low_ones(12.min(BITS));
-                    prop_assert!(laws::subsets_enumerate_each_once(hakmem::Word::and(m, small)));
+                    prop_assert!(laws::subsets_enumerate_each_once(m & small));
                 }
                 #[test]
                 fn strided_gather_is_exact(x in $strategy, start in 0..BITS, stride in 1..BITS, k in 1u32..=8, target in 0..BITS) {
@@ -393,7 +393,7 @@ mod broadword_compress {
         let mut k = 0;
         while !mask.is_zero() {
             if x.bit(mask.trailing_zeros()) {
-                out = out.or(W::ONE.shl(k));
+                out = out | (W::ONE << k);
             }
             k += 1;
             mask = mask.clear_lowest_set();
@@ -406,7 +406,7 @@ mod broadword_compress {
         let mut k = 0;
         while !mask.is_zero() {
             if x.bit(k) {
-                out = out.or(W::ONE.shl(mask.trailing_zeros()));
+                out = out | (W::ONE << mask.trailing_zeros());
             }
             k += 1;
             mask = mask.clear_lowest_set();

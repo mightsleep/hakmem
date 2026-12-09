@@ -69,7 +69,7 @@ pub struct Hilbert3<W: Word>(W);
 /// GF(4) product of bit-sliced elements `a + bω`, `ω² = ω + 1`.
 #[inline]
 fn gf4_mul<W: Word>((a, b): (W, W), (c, d): (W, W)) -> (W, W) {
-    (a.and(c).xor(b.and(d)), a.and(d).xor(b.and(c)).xor(b.and(d)))
+    ((a & c) ^ (b & d), (a & d) ^ (b & c) ^ (b & d))
 }
 
 /// The map `g(i)` of every level at once, in the lane, from the index
@@ -79,12 +79,12 @@ fn gf4_mul<W: Word>((a, b): (W, W), (c, d): (W, W)) -> (W, W) {
 /// holding one bit and `lane = 1` it is the machine's step.
 #[inline]
 fn level_maps<W: Word>(i0: W, i1: W, i2: W, lane: W) -> ((W, W), (W, W)) {
-    let both = i0.and(i1);
-    let either = i0.or(i1);
-    let maj = both.or(i2.and(i0.xor(i1)));
-    let par = i0.xor(i1).xor(i2);
-    let m = (par.xor(maj), i2.xor(maj).xor(lane));
-    let t = (both.or(i2.and(either.xor(lane))), i2.and(either));
+    let both = i0 & i1;
+    let either = i0 | i1;
+    let maj = both | (i2 & (i0 ^ i1));
+    let par = i0 ^ i1 ^ i2;
+    let m = (par ^ maj, i2 ^ maj ^ lane);
+    let t = (both | (i2 & (either ^ lane)), i2 & either);
     (m, t)
 }
 
@@ -104,18 +104,18 @@ const fn rotate_axes<W: Word>(c: (W, W, W), k: u32) -> (W, W, W) {
 /// order becomes that of `rotate_axes(_, k)`.
 fn rotate_triples<W: Word>(keys: &mut [W], k: u32) {
     let x = Dilated::<W, 3>::mask();
-    let (y, z) = (x.shl(1), x.shl(2));
+    let (y, z) = (x << 1, x << 2);
     match k {
         // (x, y, z) ↦ (z, x, y): x moves up to y, y to z, z down to x.
         1 => {
             for key in keys {
-                *key = key.shl(1).and(y.or(z)).or(key.shr(2).and(x));
+                *key = ((*key << 1) & (y | z)) | ((*key >> 2) & x);
             }
         }
         // (x, y, z) ↦ (y, z, x): y moves down to x, z to y, x up to z.
         2 => {
             for key in keys {
-                *key = key.shr(1).and(x.or(y)).or(key.and(x).shl(2));
+                *key = ((*key >> 1) & (x | y)) | ((*key & x) << 2);
             }
         }
         _ => {}
@@ -151,9 +151,9 @@ impl<W: Word> Hilbert3<W> {
     #[must_use]
     pub fn encode_order(x: W, y: W, z: W, order: u32) -> Self {
         debug_assert!(order <= Self::LEVELS, "order {order} > {}", Self::LEVELS);
-        let above = W::low_ones(order).not();
+        let above = !W::low_ones(order);
         debug_assert!(
-            x.and(above).is_zero() && y.and(above).is_zero() && z.and(above).is_zero(),
+            (x & above).is_zero() && (y & above).is_zero() && (z & above).is_zero(),
             "coordinates above 2^{order}"
         );
         // The zero levels above leave the frame rotated by their count;
@@ -169,7 +169,7 @@ impl<W: Word> Hilbert3<W> {
     pub fn decode_order(self, order: u32) -> (W, W, W) {
         debug_assert!(order <= Self::LEVELS, "order {order} > {}", Self::LEVELS);
         debug_assert!(
-            self.0.and(W::low_ones(3 * order).not()).is_zero(),
+            (self.0 & !W::low_ones(3 * order)).is_zero(),
             "index above 8^{order}"
         );
         rotate_axes(self.decode(), 2 * (Self::LEVELS - order))
@@ -192,7 +192,7 @@ impl<W: Word> Hilbert3<W> {
     /// The lane of level bits: positions `0, 3, 6, …` below `3 · LEVELS`.
     #[inline]
     fn lane() -> W {
-        Dilated::<W, 3>::mask().and(W::low_ones(3 * Self::LEVELS))
+        Dilated::<W, 3>::mask() & W::low_ones(3 * Self::LEVELS)
     }
 
     /// To the Morton code of the same cell: the frames as a suffix
@@ -207,33 +207,33 @@ impl<W: Word> Hilbert3<W> {
     #[must_use]
     pub fn to_morton(self) -> Morton3<W> {
         let lane = Self::lane();
-        let i0 = self.0.and(lane);
-        let i1 = self.0.shr(1).and(lane);
-        let i2 = self.0.shr(2).and(lane);
+        let i0 = self.0 & lane;
+        let i1 = (self.0 >> 1) & lane;
+        let i2 = (self.0 >> 2) & lane;
         let ((ma, mb), (mut ta, mut tb)) = level_maps(i0, i1, i2, lane);
-        let (mut na, mut nb) = (ma.xor(lane), mb);
+        let (mut na, mut nb) = (ma ^ lane, mb);
         let mut step = 3;
         while step < 3 * Self::LEVELS {
-            let above_n = (na.shr(step), nb.shr(step));
-            let above_t = (ta.shr(step), tb.shr(step));
+            let above_n = (na >> step, nb >> step);
+            let above_t = (ta >> step, tb >> step);
             let (pa, pb) = gf4_mul(above_n, (na, nb));
             let (qa, qb) = gf4_mul(above_n, (ta, tb));
-            (ta, tb) = (ta.xor(above_t.0).xor(qa), tb.xor(above_t.1).xor(qb));
-            (na, nb) = (na.xor(above_n.0).xor(pa), nb.xor(above_n.1).xor(pb));
+            (ta, tb) = (ta ^ above_t.0 ^ qa, tb ^ above_t.1 ^ qb);
+            (na, nb) = (na ^ above_n.0 ^ pa, nb ^ above_n.1 ^ pb);
             step <<= 1;
         }
         // The frame at a level: the product of the maps above it.
-        let frame_m = (na.shr(3).xor(lane), nb.shr(3));
-        let frame_t = (ta.shr(3), tb.shr(3));
+        let frame_m = ((na >> 3) ^ lane, nb >> 3);
+        let frame_t = (ta >> 3, tb >> 3);
         // The octant `q(i) = i ^ (i >> 1)` as `(e, p)`: `e = (i1, i0 ^ i2)`,
         // `p = i0`; placed in its frame, `e ↦ m·e + t`; back to bits.
-        let (ea, eb) = gf4_mul(frame_m, (i1, i0.xor(i2)));
-        let (ea, eb) = (ea.xor(frame_t.0), eb.xor(frame_t.1));
+        let (ea, eb) = gf4_mul(frame_m, (i1, i0 ^ i2));
+        let (ea, eb) = (ea ^ frame_t.0, eb ^ frame_t.1);
         let p = i0;
-        let v0 = ea.xor(p);
-        let v1 = ea.xor(eb).xor(p);
-        let v2 = eb.xor(p);
-        Morton3::from_code(v0.or(v1.shl(1)).or(v2.shl(2)))
+        let v0 = ea ^ p;
+        let v1 = ea ^ eb ^ p;
+        let v2 = eb ^ p;
+        Morton3::from_code(v0 | (v1 << 1) | (v2 << 2))
     }
 
     /// From the Morton code of the same cell: the twelve-state machine,
@@ -256,7 +256,7 @@ impl<W: Word> Hilbert3<W> {
         let mut level = Self::LEVELS;
         while level > 0 {
             level -= 1;
-            let octant = code.shr(3 * level).and(W::low_ones(3)).low_byte() as usize;
+            let octant = ((code >> (3 * level)) & W::low_ones(3)).low_byte() as usize;
             // Padded to 128 entries so the mask proves the index in range:
             // no bounds check, and the loop over keys still vectorises
             // (gathers under AVX-512), which a restructured body did not.
@@ -264,8 +264,8 @@ impl<W: Word> Hilbert3<W> {
             state = entry & !7;
             // Truncation is the point: the low three bits are the triple.
             #[allow(clippy::cast_possible_truncation)]
-            let triple = W::splat_byte(entry as u8 & 7).and(W::low_ones(3));
-            index = index.or(triple.shl(3 * level));
+            let triple = W::splat_byte(entry as u8 & 7) & W::low_ones(3);
+            index = index | (triple << (3 * level));
         }
         Self(index)
     }
@@ -304,7 +304,7 @@ pub(crate) const fn encode_step(state: u8, octant: u8) -> (u8, u8) {
     let either = i0 | i1;
     let maj = both | (i2 & (i0 ^ i1));
     let par = i0 ^ i1 ^ i2;
-    let (ga, gb) = (par ^ maj, (i2 ^ maj) ^ 1);
+    let (ga, gb) = (par ^ maj, i2 ^ maj ^ 1);
     let (ha, hb) = (both | (i2 & (either ^ 1)), i2 & either);
     let (sa, sb) = gf4_scalar(ma, mb, ha, hb);
     let (na, nb) = gf4_scalar(ma, mb, ga, gb);
