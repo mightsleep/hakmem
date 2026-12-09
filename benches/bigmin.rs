@@ -109,6 +109,10 @@ fn scattered<C: Curve2<Word = u64>>(
     next: &mut impl FnMut() -> u64,
 ) -> Vec<u64> {
     let runs = runs::<C>(r);
+    // One run: every key between its ends is in the rectangle.
+    if runs.len() == 1 {
+        return Vec::new();
+    }
     let (lo, hi) = (runs[0].0, runs[runs.len() - 1].1);
     let mut v = Vec::with_capacity(count);
     while v.len() < count {
@@ -227,7 +231,11 @@ fn lat_row(
 }
 
 fn bench(c: &mut Criterion) {
-    for (side_bits, n) in [(6u32, 256usize), (10, 32)] {
+    // Enough rectangles that the sequence of calls does not fit in a
+    // branch predictor: with 256 of them a Zen 5 learns it and the
+    // Hilbert rows come out a quarter faster than on bounds it has not
+    // seen. The Z-order kernel has no such branch and does not care.
+    for (side_bits, n) in [(6u32, 2048usize), (10, 128)] {
         let rects = rects(n, side_bits);
         // The incumbents get their rectangle prepared, as an engine
         // would hold it: `zoc` a `Bbox`, the loop the corner codes.
@@ -246,11 +254,11 @@ fn bench(c: &mut Criterion) {
         let mut next = rng(0x2545_F491_4F6C_DD1D);
         let z_rand: Vec<_> = rects
             .iter()
-            .map(|&r| scattered::<Morton2<u64>>(r, 4096 / n, &mut next))
+            .map(|&r| scattered::<Morton2<u64>>(r, (4096 / n).max(1), &mut next))
             .collect();
         let h_rand: Vec<_> = rects
             .iter()
-            .map(|&r| scattered::<Hilbert2<u64>>(r, 4096 / n, &mut next))
+            .map(|&r| scattered::<Hilbert2<u64>>(r, (4096 / n).max(1), &mut next))
             .collect();
         check_zoc(&rects, &z_up, &z_down);
         check_zoc(&rects, &z_rand, &z_rand);

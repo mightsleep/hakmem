@@ -336,8 +336,8 @@ node on each axis) takes the first child that meets the rectangle, one
 load a level from a 1 024-entry table that a `const fn` builds from the
 encode's level map. `litmax` mirrors both. In a lazy scan on `u64` a
 call is 6.7 ns on Z-order, about 130 instructions at five a cycle, and
-16 to 18 ns on Hilbert, which makes about half the calls: Z-order is
-15 to 30 % cheaper per rectangle, Hilbert seeks half as often. Tropf
+17 to 23 ns on Hilbert, which makes about half the calls: Z-order is
+20 to 45 % cheaper per rectangle, Hilbert seeks half as often. Tropf
 and Herzog's loop takes 60 to 80 ns, a branch a level on the data.
 
 ## 5. How we check it

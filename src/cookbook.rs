@@ -717,9 +717,9 @@
 //! the coordinates through PEXT and PDEP, cost 180 instructions.
 //! Hilbert: the decode's two suffix XORs, the same first phase with
 //! selects, then at most one table load per level below the node,
-//! which in a lazy scan is a handful; 16 to 18 ns a call, 23 to 25
+//! which in a lazy scan is a handful; 17 to 23 ns a call, 23 to 25
 //! without BMI2. Hilbert makes about half the calls per rectangle, so
-//! a scan costs Z-order 15 to 30 % less, and Hilbert seeks half as
+//! a scan costs Z-order 20 to 45 % less, and Hilbert seeks half as
 //! often, which is what decides when a seek is a cache miss or a page.
 //! Tropf and Herzog's loop is a branch a level on the data, 60 to 80
 //! ns a call on the same scan (`benches/bigmin.rs`).
