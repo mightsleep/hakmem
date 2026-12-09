@@ -1792,7 +1792,7 @@ pub fn board8_slides_match_reference(pieces: u64, empty: u64, dir: Dir) -> bool 
 /// Every [`Lanes`] operation against its per-lane scalar definition.
 ///
 /// On `lhs` and `rhs` with shift `n` and lookup `table`; `rhs` doubles as
-/// the index vector of `shuffle` and the weights of `mul_add_pairs`, and
+/// the index vector of `permute` and `shuffle` and the weights of `mul_add_pairs`, and
 /// `concat_shift` is checked for every offset.
 #[must_use]
 pub fn lanes_match_reference<L: Lanes>(lhs: L, rhs: L, n: u32, table: [u8; 16]) -> bool {
@@ -1829,6 +1829,7 @@ pub fn lanes_match_reference<L: Lanes>(lhs: L, rhs: L, n: u32, table: [u8; 16]) 
             && lane_bit == (x & 0x80 != 0)
             && lhs.add_sat(rhs).lane(i) == x.saturating_add(y)
             && lhs.sub_sat(rhs).lane(i) == x.saturating_sub(y)
+            && lhs.permute(rhs).lane(i) == lhs.lane(usize::from(y) % lanes)
             && lhs.shuffle(rhs).lane(i)
                 == if y & 0x80 == 0 {
                     lhs.lane(usize::from(y) % lanes)
@@ -2090,8 +2091,8 @@ pub fn lane_maps_match_reference<L: Lanes>(lhs: L, rhs: L, n: u32, table: [u8; 1
 /// eight-lane SWAR words against whatever [`U8x16`] compiles to.
 ///
 /// `lhs` and `rhs` are `A::LANES` bytes each; `rhs` doubles as the index
-/// of `shuffle` and the weights of `mul_add_pairs`, and `concat_shift` is
-/// checked for every offset.
+/// of `permute` and `shuffle` and the weights of `mul_add_pairs`, and
+/// `concat_shift` is checked for every offset.
 ///
 /// # Panics
 ///
@@ -2138,6 +2139,7 @@ pub fn lanes_agree<A: Lanes, B: Lanes>(
         && same(xa.max(ya), xb.max(yb))
         && same(xa.lut16(table), xb.lut16(table))
         && same(xa.lut16_nibbles(table, hi), xb.lut16_nibbles(table, hi))
+        && same(xa.permute(ya), xb.permute(yb))
         && same(xa.shuffle(ya), xb.shuffle(yb))
         && (0..=2 * A::LANES + 1).all(|k| same(xa.concat_shift(ya, k), xb.concat_shift(yb, k)))
         && same(xa.add_sat(ya), xb.add_sat(yb))

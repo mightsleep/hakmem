@@ -90,6 +90,9 @@ pub(super) const fn x86v4_in_build() -> bool {
             target_feature = "avx512bw",
             target_feature = "avx512vl",
             target_feature = "avx512vbmi",
+            target_feature = "avx512vbmi2",
+            target_feature = "avx512bitalg",
+            target_feature = "avx512vpopcntdq",
             target_feature = "gfni"
         ))
 }
@@ -168,11 +171,11 @@ fn detect() -> u32 {
         out |= X86V3;
     }
     // x86-64-v4 on top: leaf 7 EBX AVX512F 16, DQ 17, CD 28, BW 30, VL 31;
-    // ECX VBMI 1, GFNI 8.
+    // ECX VBMI 1, VBMI2 6, GFNI 8, BITALG 12, VPOPCNTDQ 14.
     if out & X86V3 != 0
         && zmm
         && [16, 17, 28, 30, 31].iter().all(|&n| bit(leaf7.ebx, n))
-        && [1, 8].iter().all(|&n| bit(leaf7.ecx, n))
+        && [1, 6, 8, 12, 14].iter().all(|&n| bit(leaf7.ecx, n))
     {
         out |= X86V4;
     }

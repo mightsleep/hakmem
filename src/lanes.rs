@@ -78,13 +78,21 @@ const fn scratch<L: Lanes>() -> [u8; 64] {
     [0; 64]
 }
 
+mod sealed {
+    pub trait Sealed {}
+}
+
 /// `LANES` independent 8-bit lanes in one register.
 ///
 /// Required methods are the instructions a carrier has; the provided
 /// ones are compositions with the same laws everywhere. Compares yield
 /// masks, `0xFF` or `0x00` per lane, so they chain with `and` / `or` /
 /// `not` and fold into a [`Word`] with [`to_bitmask`](Self::to_bitmask).
-pub trait Lanes: Copy + Eq + core::fmt::Debug {
+///
+/// Sealed: a carrier is the registers of a level, and the levels are
+/// hakmem's ([`Isa`]). A [`Word`] has laws a foreign carrier can meet;
+/// lanes have instructions.
+pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// Number of lanes, at most 64: the provided methods work in a
     /// 64-byte scratch. AVX-512 fits, and so does a compile error.
     const LANES: usize;
@@ -221,6 +229,21 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug {
     }
 
     // --- the five lane-only primitives, portable definitions ----------
+
+    /// Byte permute by data, `self` as the table: lane `i` becomes
+    /// `self[idx_i mod LANES]`. Every index is a lane, so nothing is
+    /// tested and nothing is zeroed: on 64 lanes this is one VPERMB.
+    /// [`shuffle`](Self::shuffle) is the one that zeroes.
+    #[inline]
+    #[must_use]
+    #[doc(alias("vpermb", "swizzle"))]
+    fn permute(self, idx: Self) -> Self {
+        let mut out = scratch::<Self>();
+        for (i, o) in out.iter_mut().enumerate().take(Self::LANES) {
+            *o = self.lane(usize::from(idx.lane(i)) % Self::LANES);
+        }
+        Self::load(self.isa(), &out[..Self::LANES])
+    }
 
     /// Byte permute by data, PSHUFB's contract with `self` as the table:
     /// lane `i` becomes `self[idx_i mod LANES]`, or zero where `idx_i` has
@@ -512,6 +535,8 @@ impl U8x8 {
     }
 }
 
+impl sealed::Sealed for U8x8 {}
+
 impl Lanes for U8x8 {
     const LANES: usize = 8;
     type Bitmask = u8;
@@ -720,6 +745,8 @@ mod x86 {
         }
     }
 
+    impl<L: X86Level> crate::lanes::sealed::Sealed for X86x16<L> {}
+
     impl<L: X86Level> Lanes for X86x16<L> {
         const LANES: usize = 16;
         type Bitmask = u16;
@@ -840,6 +867,12 @@ mod x86 {
             // SAFETY: see above.
             let bits = unsafe { _mm_movemask_epi8(self.0) } as u16;
             bits
+        }
+
+        /// PSHUFB on the low four index bits, the top one cleared.
+        #[inline]
+        fn permute(self, idx: Self) -> Self {
+            self.shuffle(idx.and(Self::splat(self.isa(), 0x0F)))
         }
 
         #[inline]
@@ -1019,9 +1052,10 @@ mod x86 {
             _mm512_gf2p8affine_epi64_epi8, _mm512_inserti64x4, _mm512_loadu_si512,
             _mm512_maddubs_epi16, _mm512_maskz_permutex2var_epi8, _mm512_maskz_permutexvar_epi8,
             _mm512_max_epu8, _mm512_min_epu8, _mm512_movepi8_mask, _mm512_movm_epi8,
-            _mm512_or_si512, _mm512_permutex2var_epi8, _mm512_reduce_add_epi64, _mm512_sad_epu8,
-            _mm512_set1_epi8, _mm512_set1_epi64, _mm512_shuffle_epi8, _mm512_storeu_si512,
-            _mm512_sub_epi8, _mm512_subs_epu8, _mm512_xor_si512,
+            _mm512_or_si512, _mm512_permutex2var_epi8, _mm512_permutexvar_epi8,
+            _mm512_reduce_add_epi64, _mm512_sad_epu8, _mm512_set1_epi8, _mm512_set1_epi64,
+            _mm512_shuffle_epi8, _mm512_storeu_si512, _mm512_sub_epi8, _mm512_subs_epu8,
+            _mm512_xor_si512,
         };
         use core::marker::PhantomData;
 
@@ -1091,6 +1125,8 @@ mod x86 {
                 }
             }
         }
+
+        impl<L: X86Avx2> crate::lanes::sealed::Sealed for X86x32<L> {}
 
         impl<L: X86Avx2> Lanes for X86x32<L> {
             const LANES: usize = 32;
@@ -1221,6 +1257,23 @@ mod x86 {
             fn max(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_max_epu8(self.0, other.0) })
+            }
+
+            /// As [`shuffle`](Lanes::shuffle), with the top bit cleared
+            /// for VPSHUFB; the blend reads bit 4 of the index as given.
+            #[inline]
+            fn permute(self, idx: Self) -> Self {
+                let low4 = idx.and(Self::splat(self.isa(), 0x0F));
+                // SAFETY: see above.
+                Self::r(unsafe {
+                    let low = _mm256_permute2x128_si256::<0x00>(self.0, self.0);
+                    let high = _mm256_permute2x128_si256::<0x11>(self.0, self.0);
+                    _mm256_blendv_epi8(
+                        _mm256_shuffle_epi8(low, low4.0),
+                        _mm256_shuffle_epi8(high, low4.0),
+                        _mm256_slli_epi16::<3>(idx.0),
+                    )
+                })
             }
 
             /// VPSHUFB reads four index bits and stays in its half, so
@@ -1446,6 +1499,8 @@ mod x86 {
             }
         }
 
+        impl<L: X86Avx512> crate::lanes::sealed::Sealed for X86x64<L> {}
+
         impl<L: X86Avx512> Lanes for X86x64<L> {
             const LANES: usize = 64;
             type Bitmask = u64;
@@ -1570,6 +1625,14 @@ mod x86 {
             fn max(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_max_epu8(self.0, other.0) })
+            }
+
+            /// VPERMB reads six index bits, the whole register, and no
+            /// other: the instruction is the contract.
+            #[inline]
+            fn permute(self, idx: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe { _mm512_permutexvar_epi8(idx.0, self.0) })
             }
 
             /// VPERMB reads six index bits, the whole register; the top
@@ -1825,6 +1888,8 @@ mod neon {
         }
     }
 
+    impl crate::lanes::sealed::Sealed for Neon16 {}
+
     impl Lanes for Neon16 {
         const LANES: usize = 16;
         type Bitmask = u16;
@@ -1962,6 +2027,12 @@ mod neon {
             #[allow(clippy::cast_possible_truncation)]
             let bits = x as u16;
             bits
+        }
+
+        #[inline]
+        fn permute(self, idx: Self) -> Self {
+            // SAFETY: NEON is enabled by cfg.
+            Self(unsafe { vqtbl1q_u8(self.0, vandq_u8(idx.0, vdupq_n_u8(0x0F))) })
         }
 
         #[inline]
@@ -2163,6 +2234,8 @@ mod swar {
             Self::r([f(self.0[0]), f(self.0[1])])
         }
     }
+
+    impl<I: Isa + Default> crate::lanes::sealed::Sealed for Swar16<I> {}
 
     impl<I: Isa + Default> Lanes for Swar16<I> {
         const LANES: usize = 16;
@@ -2407,6 +2480,8 @@ mod pair {
         }
     }
 
+    impl<L: Lanes> crate::lanes::sealed::Sealed for Pair<L> {}
+
     impl<L: Lanes> Lanes for Pair<L>
     where
         L::Bitmask: Half,
@@ -2596,6 +2671,22 @@ mod pair {
         }
 
         // The three that cross lanes.
+
+        /// A half's permute reads its index modulo the half's lanes, so
+        /// each half of the table is permuted by the whole index and the
+        /// bit worth `L::LANES` picks between them.
+        #[inline]
+        fn permute(self, idx: Self) -> Self {
+            const { assert!(L::LANES.is_power_of_two() && L::LANES <= 64) };
+            // At most 64, so it fits.
+            #[allow(clippy::cast_possible_truncation)]
+            let half_bit = L::splat(self.isa(), L::LANES as u8);
+            let zero = L::zero(self.isa());
+            idx.each(|i| {
+                let low = i.and(half_bit).cmp_eq(zero);
+                self.0[1].permute(i).blend(self.0[0].permute(i), low)
+            })
+        }
 
         /// A half's shuffle reads its index modulo the half's lanes and
         /// zeroes on the top bit, so each half of the table is shuffled by

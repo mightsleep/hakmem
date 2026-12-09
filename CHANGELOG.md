@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.0, unreleased
+
+`Lanes` is sealed. A carrier is the registers of a level and the levels
+are hakmem's, as `Isa` has been from the start; a carrier written
+outside the crate could not reach a kernel written on a token. Sealed,
+the trait can grow. `Word` and `Bits` stay open: a word has laws, and
+`laws` is the acceptance test of a carrier written elsewhere. Breaking
+for an `impl Lanes` outside the crate; there is no replacement.
+
+`Lanes::permute`: lane `i` becomes `self[idx_i mod LANES]`. `shuffle`
+keeps PSHUFB's contract, a lane with its top bit set becomes zero, which
+on 64 lanes is a `vpmovb2m` and a masked `vpermb`; a caller whose
+indices are lanes pays for a test he does not need. `permute` is the
+plain `vpermb` there, and one AND before PSHUFB on 16 and 32 lanes.
+Three lookups a word of a grapheme classifier written on `U8x64` ran
+10 to 15 % slower with `shuffle` than on the intrinsics.
+
+`X86V4` now also asks for AVX-512 VBMI2, BITALG and VPOPCNTDQ, so a
+kernel under the token may use `vpcompressb`, `vpshufbitqmb` and the
+vector popcounts. No CPU loses the level: the ones with AVX-512 and
+without these (Skylake-X, Cascade Lake) have no VBMI, and Cannon Lake
+has no GFNI. `X86V4::FEATURES` is longer, and a build proves the level
+(`Native` in place of `X86V4` from `detect()`) only with the three new
+features enabled as well.
+
 ## 0.3.0, 2026-12-08: A Fugue in Sixty-Four Lanes
 
 `Hilbert2::from_morton_in_place` with AVX-512 VBMI, and `encode_columns`

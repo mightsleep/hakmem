@@ -116,6 +116,19 @@ hands its masks to its second. The carriers are `U8x8` (SWAR in a
 `u64`, used by the exhaustive tests) and sixteen lanes per instruction
 set (SSSE3, NEON, or two SWAR halves).
 
+`Lanes` is sealed, and `Word` is not, on purpose. A word has laws, and
+a carrier written elsewhere either meets them or does not: `laws` is
+its acceptance test. Lanes have instructions, and those belong to a
+level; the carrier is the level's associated type and `Isa` is sealed
+for the same reason. A foreign carrier could not reach a kernel written
+on a token anyway. Sealed, the trait can grow an operation without
+breaking anyone; opening it later breaks nothing.
+
+The lanes end in bits. A register can be loaded, computed on and folded
+into a `Word`; it cannot be stored. A kernel whose result is bytes (the
+Hilbert planes, a classifier that writes classes) is written on the
+intrinsics of its level, here and in the crates that use this one.
+
 Under the lanes sits `Affine8`: affine maps on the bits of a byte, 8×8
 matrices over GF(2) with a constant. Every byte shift, rotate, reversal
 and NOT is one, and composition is matrix multiplication, so a chain
@@ -197,7 +210,8 @@ Choices within this, and why:
 
 - **Levels, not features.** Tokens are the psABI levels plus the
   extensions the crate uses: `X86V2`, `X86V3` (with PCLMULQDQ), `X86V4`
-  (with VBMI and GFNI). Every separate feature doubles the combinations
+  (with VBMI, VBMI2, BITALG, VPOPCNTDQ and GFNI: what Ice Lake and Zen 4
+  both have). Every separate feature doubles the combinations
   a dispatch monomorphises; pulp, fearless_simd, multiversion and
   Highway settled on levels for the same reason. The cost is visible:
   a CPU with VBMI and no GFNI (Cannon Lake) gets the AVX2 kernels.
