@@ -90,6 +90,14 @@ kernel needed a dozen imports, and an umbrella trait cannot fix that,
 because a supertrait's methods are not in scope through the subtrait.
 The domain grouping survives as section headings inside `bits.rs`.
 
+A combinator over a stream of words takes `carry: &mut bool`: it reads
+what the word before left and leaves what the next one needs. One shape
+for all of them (`delay`, `add_carry`, `scan_thru`, `runs_from`,
+`prefix_xor_carry`, `find_escaped`), so a formula of ten streams is ten
+lines with a carry each. The first two of these returned a pair in 0.2
+and 0.3; a pair has to be taken apart and bound again on every line,
+and the third operation would have invented a third shape.
+
 Primitives keep the names `std` uses (`count_ones`, `trailing_zeros`),
 with the instruction names in the documentation, because a Rust
 programmer searches for the `std` name.
@@ -443,6 +451,7 @@ a type and a law, and tests it on every carrier.
 | `select` with PDEP | Pandey, Bender and Johnson, 2017 |
 | `select` without PDEP | Vigna, 2008 |
 | `prefix_xor` by carry-less multiply; `find_escaped` | Langdale and Lemire, simdjson, 2019 |
+| `scan_thru`, and addition as the scan of a stream | Cameron et al., Parabix: *Bitwise data parallelism in regular expression matching*, 2014 |
 | `fill_up`, `fill_down` | Kogge and Stone, 1973, as used for sliding attacks on bitboards |
 | `Dilated`, `Morton2` | Morton, 1966; Raman and Wise, 2008 |
 | `Hilbert2::to_morton` | Hacker's Delight 16-2, the parallel-prefix form of Lam and Shapiro's state machine (1994) |

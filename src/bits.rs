@@ -208,27 +208,30 @@ pub trait Bits: Word {
     }
 
     /// [`prefix_xor`](Bits::prefix_xor) over a stream of words: `carry`
-    /// is the parity of every word before, and comes back for the next.
-    /// The same shape as [`find_escaped`](Bits::find_escaped), so the
-    /// two chain block by block the same way; before this, the carry was
-    /// the top bit smeared by hand.
+    /// is the parity of every word before, and is left as the parity for
+    /// the next. The shape of every scan over a stream here
+    /// ([`find_escaped`](Bits::find_escaped), [`delay`](Bits::delay),
+    /// [`add_carry`](Bits::add_carry)), so they chain block by block the
+    /// same way.
     ///
     /// ```
     /// use hakmem::prelude::*;
     ///
     /// // A quote at bit 62 of one word and bit 1 of the next: the string
     /// // spans the boundary.
-    /// let (a, carry) = (1u64 << 62).prefix_xor_carry(false);
-    /// let (b, carry) = 0b10u64.prefix_xor_carry(carry);
+    /// let mut carry = false;
+    /// let a = (1u64 << 62).prefix_xor_carry(&mut carry);
+    /// let b = 0b10u64.prefix_xor_carry(&mut carry);
     /// assert_eq!((a, b, carry), (0b11 << 62, 0b01, false));
     /// ```
     #[inline]
     #[must_use]
-    fn prefix_xor_carry(self, carry: bool) -> (Self, bool) {
+    fn prefix_xor_carry(self, carry: &mut bool) -> Self {
         let x = self
             .prefix_xor()
-            .xor(if carry { Self::ONES } else { Self::ZERO });
-        (x, x.bit(Self::BITS - 1))
+            .xor(if *carry { Self::ONES } else { Self::ZERO });
+        *carry = x.bit(Self::BITS - 1);
+        x
     }
 
     /// Inverse of [`prefix_xor`](Bits::prefix_xor): `x ^ (x << 1)`,
@@ -281,10 +284,10 @@ pub trait Bits: Word {
     /// words. Backslashes inside a run are not reported (they pair up);
     /// only the character an odd run escapes.
     ///
-    /// `self` marks backslash positions. `prev_ends_odd` says whether
-    /// the previous word ended in an odd-length run, i.e. whether bit 0
-    /// of this word is escaped. Returns the escaped positions and the
-    /// carry for the next word. Pure carry-chain arithmetic: runs
+    /// `self` marks backslash positions. `carry` says whether the
+    /// previous word ended in an odd-length run, i.e. whether bit 0 of
+    /// this word is escaped, and is left saying it of this word for the
+    /// next. Returns the escaped positions. Pure carry-chain arithmetic: runs
     /// starting on even and on odd positions are added separately so
     /// each run's end parity falls out of the alternating-bit masks.
     ///
@@ -294,7 +297,8 @@ pub trait Bits: Word {
     /// // text:      a \ " \ \ " \ \ \ "
     /// // index:     0 1 2 3 4 5 6 7 8 9
     /// let backslashes: u16 = 0b01_1101_1010;
-    /// let (escaped, carry) = backslashes.find_escaped(false);
+    /// let mut carry = false;
+    /// let escaped = backslashes.find_escaped(&mut carry);
     /// // The quote at 2 is escaped (run of 1), the quote at 5 is not
     /// // (run of 2), the quote at 9 is escaped (run of 3).
     /// assert_eq!(escaped, 0b10_0000_0100);
@@ -302,11 +306,11 @@ pub trait Bits: Word {
     /// ```
     #[must_use]
     #[inline]
-    fn find_escaped(self, prev_ends_odd: bool) -> (Self, bool) {
+    fn find_escaped(self, carry: &mut bool) -> Self {
         let even = Self::splat_byte(0x55);
         let odd = even.not();
         // Only bit 0 can continue a run from the previous word.
-        let flip = if prev_ends_odd { Self::ONE } else { Self::ZERO };
+        let flip = if *carry { Self::ONE } else { Self::ZERO };
 
         let start_edges = self.and(self.shl(1).not());
         let even_start_mask = even.xor(flip);
@@ -322,13 +326,117 @@ pub trait Bits: Word {
         let overflow = self
             .and(odd_starts)
             .or(self.or(odd_starts).and(odd_carries.not()));
-        let carry = overflow.bit(Self::BITS - 1);
+        *carry = overflow.bit(Self::BITS - 1);
 
         let even_carry_ends = even_carries.and(self.not());
         let odd_carry_ends = odd_carries.and(self.not());
         let even_start_odd_end = even_carry_ends.and(odd);
         let odd_start_even_end = odd_carry_ends.and(even);
-        (even_start_odd_end.or(odd_start_even_end), carry)
+        even_start_odd_end.or(odd_start_even_end)
+    }
+
+    // ===================================================================
+    // Streams: a word as a piece of something longer
+    // ===================================================================
+    //
+    // Position 0 is the first of the stream. What leaves the top of one
+    // word enters the bottom of the next through `carry`, which every
+    // operation reads and leaves set for the word after.
+
+    /// The stream one position later: bit `i` of the result is bit
+    /// `i - 1` of `self`. `carry` is the last bit of the word before,
+    /// and is left as the last bit of this one.
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// let mut carry = false;
+    /// assert_eq!(0b1000_0001u8.delay(&mut carry), 0b0000_0010);
+    /// assert_eq!(0b0000_0000u8.delay(&mut carry), 0b0000_0001);
+    /// assert!(!carry);
+    /// ```
+    #[inline]
+    #[must_use]
+    fn delay(self, carry: &mut bool) -> Self {
+        let out = self.shl(1).or(if *carry { Self::ONE } else { Self::ZERO });
+        *carry = self.bit(Self::BITS - 1);
+        out
+    }
+
+    /// `self + other` with the stream as one long number, its least
+    /// significant bit first: the carry out of one word is the carry
+    /// into the next. The carry chain is the scan the two operations
+    /// below are written on, and this is the form of it that does not
+    /// stop at the top of a word.
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// // 0x01FF + 0x0001 = 0x0200, a byte at a time.
+    /// let mut carry = false;
+    /// assert_eq!(0xFFu8.add_carry(0x01, &mut carry), 0x00);
+    /// assert_eq!(0x01u8.add_carry(0x00, &mut carry), 0x02);
+    /// assert!(!carry);
+    /// ```
+    #[inline]
+    #[must_use]
+    #[doc(alias("adc", "carrying_add"))]
+    fn add_carry(self, other: Self, carry: &mut bool) -> Self {
+        let sum =
+            self.wrapping_add(other)
+                .wrapping_add(if *carry { Self::ONE } else { Self::ZERO });
+        // A carry leaves a position that generates one, or passes one on.
+        *carry = self
+            .and(other)
+            .or(self.or(other).and(sum.not()))
+            .bit(Self::BITS - 1);
+        sum
+    }
+
+    /// Every marker of `self` that is on a member of `class` moves to
+    /// the first position after the run of members it is in; the other
+    /// markers stay. Parabix's `ScanThru`, for markers that need not all
+    /// be on the class. One addition: a marker added to its run carries
+    /// out of the run's end.
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// // digits:   . 1 2 3 . . 4 5
+    /// // markers:  . ^ . . . ^ . .
+    /// let digits: u8 = 0b1100_1110;
+    /// let markers: u8 = 0b0010_0010;
+    /// // The one on a digit walks to the end of its number; the other
+    /// // is not on a digit and stays.
+    /// assert_eq!(markers.scan_thru(digits, &mut false), 0b0011_0000);
+    /// ```
+    #[inline]
+    #[must_use]
+    #[doc(alias("ScanThru"))]
+    fn scan_thru(self, class: Self, carry: &mut bool) -> Self {
+        let outside = class.not();
+        self.and(class)
+            .add_carry(class, carry)
+            .and(outside)
+            .or(self.and(outside))
+    }
+
+    /// The runs of `self` that begin at a position of `starts`, whole.
+    /// `starts` holds first positions of runs only. One addition where
+    /// [`fill_up`](Bits::fill_up) at stride 1 takes its rounds, and
+    /// across words.
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// // Three runs; keep the first and the third.
+    /// let runs: u8 = 0b1110_1101;
+    /// assert_eq!(runs.runs_from(0b0010_0001, &mut false), 0b1110_0001);
+    /// ```
+    #[inline]
+    #[must_use]
+    fn runs_from(self, starts: Self, carry: &mut bool) -> Self {
+        self.and(self.add_carry(starts, carry).not())
     }
     /// Cells reachable from the set bits of `self` by repeatedly
     /// stepping `stride` positions upward into cells where `propagate`

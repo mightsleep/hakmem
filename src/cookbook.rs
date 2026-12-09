@@ -58,7 +58,7 @@
 //! // index:   0 1 2 3 4 5 6 7
 //! let quotes: u8 = 0b0101_0010;
 //! let backslashes: u8 = 0b0000_1000;
-//! let (escaped, _carry) = backslashes.find_escaped(false);
+//! let escaped = backslashes.find_escaped(&mut false);
 //! let real = quotes & !escaped; // the quote at 4 is escaped
 //! let inside = real.prefix_xor();
 //! assert_eq!(inside, 0b0011_1110); // bytes 1..=5 are in the string

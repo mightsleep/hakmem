@@ -1543,7 +1543,7 @@ pub fn find_escaped_matches_reference<W: Word>(words: &[W], prev_ends_odd: bool)
     let mut carry = prev_ends_odd;
     let mut run_odd = prev_ends_odd;
     for &w in words {
-        let (escaped, next_carry) = w.find_escaped(carry);
+        let escaped = w.find_escaped(&mut carry);
         let mut want = W::ZERO;
         for i in 0..W::BITS {
             if run_odd && !w.bit(i) {
@@ -1551,10 +1551,9 @@ pub fn find_escaped_matches_reference<W: Word>(words: &[W], prev_ends_odd: bool)
             }
             run_odd = w.bit(i) && !run_odd;
         }
-        if escaped != want || next_carry != run_odd {
+        if escaped != want || carry != run_odd {
             return false;
         }
-        carry = next_carry;
     }
     true
 }
@@ -1565,17 +1564,135 @@ pub fn find_escaped_matches_reference<W: Word>(words: &[W], prev_ends_odd: bool)
 pub fn prefix_xor_carry_matches_reference<W: Word>(words: &[W], carry_in: bool) -> bool {
     let (mut carry, mut parity) = (carry_in, carry_in);
     for &w in words {
-        let (x, next) = w.prefix_xor_carry(carry);
+        let x = w.prefix_xor_carry(&mut carry);
         for i in 0..W::BITS {
             parity ^= w.bit(i);
             if x.bit(i) != parity {
                 return false;
             }
         }
-        if next != parity {
+        if carry != parity {
             return false;
         }
-        carry = next;
+    }
+    true
+}
+
+/// `delay` over a chain of words is the concatenation one position
+/// later: `carry_in` at the first position, the last bit left over.
+#[must_use]
+pub fn delay_matches_reference<W: Word>(words: &[W], carry_in: bool) -> bool {
+    let (mut carry, mut before) = (carry_in, carry_in);
+    for &w in words {
+        let x = w.delay(&mut carry);
+        for i in 0..W::BITS {
+            if x.bit(i) != before {
+                return false;
+            }
+            before = w.bit(i);
+        }
+        if carry != before {
+            return false;
+        }
+    }
+    true
+}
+
+/// `add_carry` over two chains of words is a ripple of full adders
+/// over the concatenations, the carry in and out included.
+///
+/// # Panics
+///
+/// If the chains differ in length.
+#[must_use]
+pub fn add_carry_matches_reference<W: Word>(lhs: &[W], rhs: &[W], carry_in: bool) -> bool {
+    assert!(lhs.len() == rhs.len(), "add_carry: chains of two lengths");
+    let (mut carry, mut ripple) = (carry_in, carry_in);
+    for (&a, &b) in lhs.iter().zip(rhs) {
+        let sum = a.add_carry(b, &mut carry);
+        for i in 0..W::BITS {
+            let (x, y) = (a.bit(i), b.bit(i));
+            if sum.bit(i) != (x ^ y ^ ripple) {
+                return false;
+            }
+            ripple = (x && y) || ((x || y) && ripple);
+        }
+        if carry != ripple {
+            return false;
+        }
+    }
+    true
+}
+
+/// `scan_thru` over chains of words against a walk.
+///
+/// A marker on a member of the class travels to the first position that
+/// is not one, any other marker stays where it is. `carry_in` is a
+/// marker already travelling when the chain begins.
+///
+/// # Panics
+///
+/// If the chains differ in length.
+#[must_use]
+pub fn scan_thru_matches_reference<W: Word>(markers: &[W], class: &[W], carry_in: bool) -> bool {
+    assert!(
+        markers.len() == class.len(),
+        "scan_thru: chains of two lengths"
+    );
+    let (mut carry, mut travelling) = (carry_in, carry_in);
+    for (&m, &c) in markers.iter().zip(class) {
+        let got = m.scan_thru(c, &mut carry);
+        for i in 0..W::BITS {
+            let want = if c.bit(i) {
+                travelling |= m.bit(i);
+                false
+            } else {
+                let lands = travelling || m.bit(i);
+                travelling = false;
+                lands
+            };
+            if got.bit(i) != want {
+                return false;
+            }
+        }
+        if carry != travelling {
+            return false;
+        }
+    }
+    true
+}
+
+/// `runs_from` over chains of words against a walk that decides at the
+/// first position of each run whether to keep it.
+///
+/// `starts` is cut down to first positions of runs, which is the
+/// contract; `carry_in` is a kept run reaching the chain from before.
+/// Inside one word and without a carry it is `fill_up` at stride 1.
+///
+/// # Panics
+///
+/// If the chains differ in length.
+#[must_use]
+pub fn runs_from_matches_reference<W: Word>(runs: &[W], starts: &[W], carry_in: bool) -> bool {
+    assert!(
+        runs.len() == starts.len(),
+        "runs_from: chains of two lengths"
+    );
+    let (mut carry, mut before, mut keep) = (carry_in, carry_in, carry_in);
+    for (&r, &s) in runs.iter().zip(starts) {
+        let first = r.and(r.delay(&mut before).not());
+        let s = s.and(first);
+        let single = r.runs_from(s, &mut false) == s.fill_up(r, 1);
+        let got = r.runs_from(s, &mut carry);
+        for i in 0..W::BITS {
+            keep = r.bit(i) && (keep || s.bit(i));
+            if got.bit(i) != keep {
+                return false;
+            }
+        }
+        if carry != keep || !single {
+            return false;
+        }
     }
     true
 }

@@ -183,6 +183,25 @@ macro_rules! laws_for {
                 fn prefix_xor_carry_matches_reference(words in prop::collection::vec($strategy, 1..=4), c in any::<bool>()) {
                     prop_assert!(laws::prefix_xor_carry_matches_reference(&words, c));
                 }
+                #[test]
+                fn delay_matches_reference(words in prop::collection::vec($strategy, 1..=4), c in any::<bool>()) {
+                    prop_assert!(laws::delay_matches_reference(&words, c));
+                }
+                #[test]
+                fn add_carry_matches_reference(pairs in prop::collection::vec(($strategy, $strategy), 1..=4), c in any::<bool>()) {
+                    let (a, b): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
+                    prop_assert!(laws::add_carry_matches_reference(&a, &b, c));
+                }
+                #[test]
+                fn scan_thru_matches_reference(pairs in prop::collection::vec(($strategy, $strategy), 1..=4), c in any::<bool>()) {
+                    let (a, b): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
+                    prop_assert!(laws::scan_thru_matches_reference(&a, &b, c));
+                }
+                #[test]
+                fn runs_from_matches_reference(pairs in prop::collection::vec(($strategy, $strategy), 1..=4), c in any::<bool>()) {
+                    let (a, b): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
+                    prop_assert!(laws::runs_from_matches_reference(&a, &b, c));
+                }
                 // algebra: composition / homomorphisms
                 #[test]
                 fn run_starts_composes(x in $strategy, a in 1..=BITS, b in 1..=BITS) {

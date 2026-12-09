@@ -25,6 +25,20 @@ has no GFNI. `X86V4::FEATURES` is longer, and a build proves the level
 (`Native` in place of `X86V4` from `detect()`) only with the three new
 features enabled as well.
 
+A word as a piece of a stream. `Bits::delay`, `add_carry`, `scan_thru`
+and `runs_from` take `carry: &mut bool`, read what the word before left
+there and leave what the next one needs: the stream one position later,
+the sum of two streams as long numbers, Parabix's ScanThru (a marker on
+a class walks to the end of its run), and the runs that begin at chosen
+starts. The last two are one addition each, where `fill_up` at stride 1
+takes six rounds and stops at the top of the word. They come from a
+grapheme segmenter, whose rules are twelve lines of these.
+
+`prefix_xor_carry` and `find_escaped` take the carry the same way:
+`x.find_escaped(&mut carry)` returns the word, where
+`x.find_escaped(carry)` returned a pair. Breaking. A formula of ten
+streams reads with one carry a line; with pairs it did not.
+
 ## 0.3.0, 2026-12-08: A Fugue in Sixty-Four Lanes
 
 `Hilbert2::from_morton_in_place` with AVX-512 VBMI, and `encode_columns`

@@ -368,6 +368,22 @@ fn u8_u16_catalogue_all_inputs() {
                     laws::find_escaped_matches_reference(&[x, y], c),
                     "x={x} y={y} c={c}"
                 );
+                assert!(
+                    laws::delay_matches_reference(&[x, y], c),
+                    "x={x} y={y} c={c}"
+                );
+                assert!(
+                    laws::add_carry_matches_reference(&[x], &[y], c),
+                    "x={x} y={y} c={c}"
+                );
+                assert!(
+                    laws::scan_thru_matches_reference(&[x], &[y], c),
+                    "x={x} y={y} c={c}"
+                );
+                assert!(
+                    laws::runs_from_matches_reference(&[x], &[y], c),
+                    "x={x} y={y} c={c}"
+                );
             }
         }
     }

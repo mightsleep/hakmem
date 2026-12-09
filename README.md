@@ -188,7 +188,7 @@ assert_eq!(0b0011u8.next_same_popcount(), Some(0b0101)); // Gosper's hack
 assert_eq!(0b0111_0110u32.longest_run(), 3);
 
 // simdjson's find_escaped: quotes preceded by an odd run of backslashes.
-let (escaped, _carry) = 0b01_1101_1010u16.find_escaped(false);
+let escaped = 0b01_1101_1010u16.find_escaped(&mut false);
 assert_eq!(escaped, 0b10_0000_0100);
 
 // Patterns wider than a register: `Wide<N>` is `[u64; N]` as one word,
