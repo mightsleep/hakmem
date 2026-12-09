@@ -202,6 +202,14 @@ macro_rules! laws_for {
                     let (a, b): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
                     prop_assert!(laws::runs_from_matches_reference(&a, &b, c));
                 }
+                #[test]
+                fn odd_in_runs_matches_reference(words in prop::collection::vec($strategy, 1..=4), c in any::<bool>()) {
+                    prop_assert!(laws::odd_in_runs_matches_reference(&words, c));
+                }
+                #[test]
+                fn slice_window_matches_reference(words in prop::collection::vec($strategy, 1..=4), i in 0usize..(5 * BITS as usize + 8)) {
+                    prop_assert!(laws::slice_window_matches_reference(&words, i));
+                }
                 // algebra: composition / homomorphisms
                 #[test]
                 fn run_starts_composes(x in $strategy, a in 1..=BITS, b in 1..=BITS) {

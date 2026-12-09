@@ -373,6 +373,10 @@ fn u8_u16_catalogue_all_inputs() {
                     "x={x} y={y} c={c}"
                 );
                 assert!(
+                    laws::odd_in_runs_matches_reference(&[x, y], c),
+                    "x={x} y={y} c={c}"
+                );
+                assert!(
                     laws::add_carry_matches_reference(&[x], &[y], c),
                     "x={x} y={y} c={c}"
                 );

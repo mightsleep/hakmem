@@ -44,9 +44,11 @@
 //! number of backslashes are escaped and do not count.
 //!
 //! **Decomposition.** Escaped positions are the ends of odd-length
-//! backslash runs: [`crate::Bits::find_escaped`], a carry-chain trick, runs
-//! starting on even and on odd positions are added separately, so each
-//! run's end parity falls out of an alternating mask. Real quotes are
+//! backslash runs: [`crate::Bits::find_escaped`]. A run is pairs, and the
+//! seconds of the pairs are [`crate::Bits::odd_in_runs`]: the runs that
+//! begin on an even position, found whole by one addition, have them on
+//! odd positions and the others on even ones. What is escaped follows a
+//! first that has no second. Real quotes are
 //! `quotes & !escaped`. Each real quote *toggles* the in-string state,
 //! and a toggle mask becomes a region mask by [`crate::Bits::prefix_xor`]
 //! (PCLMULQDQ by all-ones, or a smear).
@@ -71,7 +73,7 @@
 //! which is why two independent toggle masks can be combined first and
 //! scanned once.
 //!
-//! **Cost.** `find_escaped` is ~14 operations with two additions;
+//! **Cost.** `find_escaped` is about a dozen operations with one addition;
 //! `prefix_xor` is one instruction with PCLMULQDQ, six otherwise. Per
 //! 64 bytes of text.
 //!

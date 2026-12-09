@@ -39,6 +39,20 @@ grapheme segmenter, whose rules are twelve lines of these.
 `x.find_escaped(carry)` returned a pair. Breaking. A formula of ten
 streams reads with one carry a line; with pairs it did not.
 
+`Bits::odd_in_runs`: the second of every pair in a run, the odd places
+counted from zero, over a stream with one bit of carry (a run that
+comes in after a whole pair goes on as a new one would). It is GB12 and
+GB13 of the grapheme rules, where a run of regional indicators is flags,
+and it is what `find_escaped` always was: the character after a first
+backslash with no second. `find_escaped` is now written that way, with
+one addition where it had two, the same results and the same speed
+(1.45 ns a word either way; the chain through the carry is what it
+waits for).
+
+`Words::window(i)`: the `BITS` bits of a slice from bit `i` on, zeros
+past the end, no word read that is not there. What every reader of a bit
+stream writes first.
+
 ## 0.3.0, 2026-12-08: A Fugue in Sixty-Four Lanes
 
 `Hilbert2::from_morton_in_place` with AVX-512 VBMI, and `encode_columns`

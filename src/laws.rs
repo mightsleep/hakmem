@@ -1697,6 +1697,43 @@ pub fn runs_from_matches_reference<W: Word>(runs: &[W], starts: &[W], carry_in: 
     true
 }
 
+/// `odd_in_runs` over a chain of words against a walk that counts the
+/// places of each run.
+///
+/// `carry_in` is a run that reaches the chain after an odd number of
+/// places, so its next one is odd.
+#[must_use]
+pub fn odd_in_runs_matches_reference<W: Word>(words: &[W], carry_in: bool) -> bool {
+    let (mut carry, mut next_odd) = (carry_in, carry_in);
+    for &w in words {
+        let got = w.odd_in_runs(&mut carry);
+        for i in 0..W::BITS {
+            let odd = w.bit(i) && next_odd;
+            next_odd = w.bit(i) && !next_odd;
+            if got.bit(i) != odd {
+                return false;
+            }
+        }
+        if carry != next_odd {
+            return false;
+        }
+    }
+    true
+}
+
+/// `Words::window` is the bits of the concatenation from `i` on, and
+/// zeros past its end.
+// `j < BITS` fits a usize.
+#[must_use]
+pub fn slice_window_matches_reference<W: Word>(words: &[W], i: usize) -> bool {
+    let total = words.len() * W::BITS as usize;
+    let window = words.window(i);
+    (0..W::BITS).all(|j| {
+        let p = i + j as usize;
+        window.bit(j) == (p < total && words.bit(p))
+    })
+}
+
 // --- algebra: composition and homomorphism laws ------------------------------
 //
 // The first hand-collected "identity family" (doc 13 §9.2, layer 3):

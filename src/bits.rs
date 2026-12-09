@@ -287,9 +287,12 @@ pub trait Bits: Word {
     /// `self` marks backslash positions. `carry` says whether the
     /// previous word ended in an odd-length run, i.e. whether bit 0 of
     /// this word is escaped, and is left saying it of this word for the
-    /// next. Returns the escaped positions. Pure carry-chain arithmetic: runs
-    /// starting on even and on odd positions are added separately so
-    /// each run's end parity falls out of the alternating-bit masks.
+    /// next. Returns the escaped positions.
+    ///
+    /// A run of backslashes is pairs, and what is escaped is what follows
+    /// a first with no second: [`odd_in_runs`](Bits::odd_in_runs) finds
+    /// the seconds, the firsts are the rest, and the answer is those one
+    /// position later and off the run. One addition.
     ///
     /// ```
     /// use hakmem::prelude::*;
@@ -307,32 +310,11 @@ pub trait Bits: Word {
     #[must_use]
     #[inline]
     fn find_escaped(self, carry: &mut bool) -> Self {
-        let even = Self::splat_byte(0x55);
-        let odd = even.not();
-        // Only bit 0 can continue a run from the previous word.
-        let flip = if *carry { Self::ONE } else { Self::ZERO };
-
-        let start_edges = self.and(self.shl(1).not());
-        let even_start_mask = even.xor(flip);
-        let even_starts = start_edges.and(even_start_mask);
-        let odd_starts = start_edges.and(even_start_mask.not());
-
-        let even_carries = self.wrapping_add(even_starts);
-        // A run continuing from the previous word with odd parity ends
-        // here as well; feed the carry in at bit 0.
-        let odd_carries = self.wrapping_add(odd_starts).or(flip);
-        // Carry out of the odd-start addition = a run that reached the
-        // top with odd length.
-        let overflow = self
-            .and(odd_starts)
-            .or(self.or(odd_starts).and(odd_carries.not()));
-        *carry = overflow.bit(Self::BITS - 1);
-
-        let even_carry_ends = even_carries.and(self.not());
-        let odd_carry_ends = odd_carries.and(self.not());
-        let even_start_odd_end = even_carry_ends.and(odd);
-        let odd_start_even_end = odd_carry_ends.and(even);
-        even_start_odd_end.or(odd_start_even_end)
+        // The carry of the scan below is the carry here: the word before
+        // ended on the first of a pair.
+        let mut before = *carry;
+        let first = self.and(self.odd_in_runs(carry).not());
+        first.delay(&mut before).and(self.not())
     }
 
     // ===================================================================
@@ -437,6 +419,39 @@ pub trait Bits: Word {
     #[must_use]
     fn runs_from(self, starts: Self, carry: &mut bool) -> Self {
         self.and(self.add_carry(starts, carry).not())
+    }
+
+    /// The odd places of every run of `self`, its places counted from
+    /// zero: the second, the fourth, and so on. A run is pairs, and this
+    /// is the second of each.
+    ///
+    /// `carry` says that the word before ended on the first of a pair,
+    /// so a run going on at bit 0 has its second there, and is left
+    /// saying it of this word. One bit is the whole state: a run that
+    /// comes in after a whole pair goes on as a new run would. One
+    /// addition: the runs that begin on an even position, whole, have
+    /// their odd places on odd positions, and the others on even ones.
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// // Regional indicators pair up into flags; a run of five is two
+    /// // flags and a half.
+    /// let indicators: u8 = 0b0111_1101;
+    /// assert_eq!(indicators.odd_in_runs(&mut false), 0b0010_1000);
+    /// ```
+    #[inline]
+    #[must_use]
+    fn odd_in_runs(self, carry: &mut bool) -> Self {
+        let even = Self::splat_byte(0x55);
+        // A run that comes in on its second place began, as far as this
+        // word can tell, one position before it: an odd position.
+        let before = self.shl(1).or(if *carry { Self::ONE } else { Self::ZERO });
+        let starts = self.and(before.not());
+        let from_even = self.runs_from(starts.and(even), &mut false);
+        let odd = self.and(from_even.xor(even));
+        *carry = self.and(odd.not()).bit(Self::BITS - 1);
+        odd
     }
     /// Cells reachable from the set bits of `self` by repeatedly
     /// stepping `stride` positions upward into cells where `propagate`
