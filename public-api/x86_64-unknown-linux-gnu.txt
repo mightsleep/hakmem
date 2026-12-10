@@ -34,6 +34,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for hakmem::affine::Affine8
 impl core::panic::unwind_safe::UnwindSafe for hakmem::affine::Affine8
 pub mod hakmem::bits
 pub trait hakmem::bits::Bits: hakmem::word::Word
+pub fn hakmem::bits::Bits::add_carry(self, Self, &mut bool) -> Self
 pub fn hakmem::bits::Bits::below_lowest_set(self) -> Self
 pub fn hakmem::bits::Bits::blend(self, Self, Self) -> Self
 pub fn hakmem::bits::Bits::bytes_eq(self, u8) -> Self
@@ -42,12 +43,13 @@ pub fn hakmem::bits::Bits::bytes_lt(self, u8) -> Self
 pub fn hakmem::bits::Bits::clear_lowest_run(self) -> Self
 pub fn hakmem::bits::Bits::compact(self, Self) -> Self
 pub fn hakmem::bits::Bits::count_bytes_eq(self, u8) -> u32
+pub fn hakmem::bits::Bits::delay(self, &mut bool) -> Self
 pub fn hakmem::bits::Bits::delta_swap(self, Self, u32) -> Self
 pub fn hakmem::bits::Bits::delta_xor(self) -> Self
 pub fn hakmem::bits::Bits::expand(self, Self) -> Self
 pub fn hakmem::bits::Bits::fill_down(self, Self, u32) -> Self
 pub fn hakmem::bits::Bits::fill_up(self, Self, u32) -> Self
-pub fn hakmem::bits::Bits::find_escaped(self, bool) -> (Self, bool)
+pub fn hakmem::bits::Bits::find_escaped(self, &mut bool) -> Self
 pub fn hakmem::bits::Bits::first_set(self) -> core::option::Option<u32>
 pub fn hakmem::bits::Bits::first_zero_byte(self) -> core::option::Option<u32>
 pub fn hakmem::bits::Bits::gather(self, Self, Self, u32) -> Self
@@ -67,14 +69,17 @@ pub fn hakmem::bits::Bits::longest_run(self) -> u32
 pub fn hakmem::bits::Bits::lowest_set_mask(self) -> Self
 pub fn hakmem::bits::Bits::next_same_popcount(self) -> core::option::Option<Self>
 pub fn hakmem::bits::Bits::next_subset(self, Self) -> core::option::Option<Self>
+pub fn hakmem::bits::Bits::odd_in_runs(self, &mut bool) -> Self
 pub fn hakmem::bits::Bits::positions(self) -> hakmem::set::Positions<Self>
 pub fn hakmem::bits::Bits::prefix_or(self) -> Self
 pub fn hakmem::bits::Bits::prefix_xor(self) -> Self
-pub fn hakmem::bits::Bits::prefix_xor_carry(self, bool) -> (Self, bool)
+pub fn hakmem::bits::Bits::prefix_xor_carry(self, &mut bool) -> Self
 pub fn hakmem::bits::Bits::rank(self, u32) -> u32
 pub fn hakmem::bits::Bits::round_down_pow2(self) -> core::option::Option<Self>
 pub fn hakmem::bits::Bits::round_up_pow2(self) -> core::option::Option<Self>
 pub fn hakmem::bits::Bits::run_starts(self, u32) -> Self
+pub fn hakmem::bits::Bits::runs_from(self, Self, &mut bool) -> Self
+pub fn hakmem::bits::Bits::scan_thru(self, Self, &mut bool) -> Self
 pub fn hakmem::bits::Bits::select(self, u32) -> core::option::Option<u32>
 pub fn hakmem::bits::Bits::set_lowest_zero(self) -> Self
 pub fn hakmem::bits::Bits::signed_add_overflows(self, Self) -> bool
@@ -86,6 +91,7 @@ pub fn hakmem::bits::Bits::ternary(self, Self, Self, u8) -> Self
 pub fn hakmem::bits::Bits::up_to_lowest_set(self) -> Self
 pub fn hakmem::bits::Bits::zero_bytes(self) -> Self
 impl<W: hakmem::word::Word> hakmem::bits::Bits for W
+pub fn W::add_carry(self, Self, &mut bool) -> Self
 pub fn W::below_lowest_set(self) -> Self
 pub fn W::blend(self, Self, Self) -> Self
 pub fn W::bytes_eq(self, u8) -> Self
@@ -94,12 +100,13 @@ pub fn W::bytes_lt(self, u8) -> Self
 pub fn W::clear_lowest_run(self) -> Self
 pub fn W::compact(self, Self) -> Self
 pub fn W::count_bytes_eq(self, u8) -> u32
+pub fn W::delay(self, &mut bool) -> Self
 pub fn W::delta_swap(self, Self, u32) -> Self
 pub fn W::delta_xor(self) -> Self
 pub fn W::expand(self, Self) -> Self
 pub fn W::fill_down(self, Self, u32) -> Self
 pub fn W::fill_up(self, Self, u32) -> Self
-pub fn W::find_escaped(self, bool) -> (Self, bool)
+pub fn W::find_escaped(self, &mut bool) -> Self
 pub fn W::first_set(self) -> core::option::Option<u32>
 pub fn W::first_zero_byte(self) -> core::option::Option<u32>
 pub fn W::gather(self, Self, Self, u32) -> Self
@@ -119,14 +126,17 @@ pub fn W::longest_run(self) -> u32
 pub fn W::lowest_set_mask(self) -> Self
 pub fn W::next_same_popcount(self) -> core::option::Option<Self>
 pub fn W::next_subset(self, Self) -> core::option::Option<Self>
+pub fn W::odd_in_runs(self, &mut bool) -> Self
 pub fn W::positions(self) -> hakmem::set::Positions<Self>
 pub fn W::prefix_or(self) -> Self
 pub fn W::prefix_xor(self) -> Self
-pub fn W::prefix_xor_carry(self, bool) -> (Self, bool)
+pub fn W::prefix_xor_carry(self, &mut bool) -> Self
 pub fn W::rank(self, u32) -> u32
 pub fn W::round_down_pow2(self) -> core::option::Option<Self>
 pub fn W::round_up_pow2(self) -> core::option::Option<Self>
 pub fn W::run_starts(self, u32) -> Self
+pub fn W::runs_from(self, Self, &mut bool) -> Self
+pub fn W::scan_thru(self, Self, &mut bool) -> Self
 pub fn W::select(self, u32) -> core::option::Option<u32>
 pub fn W::set_lowest_zero(self) -> Self
 pub fn W::signed_add_overflows(self, Self) -> bool
@@ -725,6 +735,7 @@ pub fn hakmem::lanes::Pair<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::not(self) -> Self
 pub fn hakmem::lanes::Pair<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Pair<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Pair<L>::rotr(self, u32) -> Self
@@ -790,6 +801,7 @@ pub fn hakmem::lanes::Swar16<I>::min(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::not(self) -> Self
 pub fn hakmem::lanes::Swar16<I>::or(self, Self) -> Self
+pub fn hakmem::lanes::Swar16<I>::permute(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Swar16<I>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Swar16<I>::rotr(self, u32) -> Self
@@ -851,6 +863,7 @@ pub fn hakmem::lanes::U8x8::min(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::not(self) -> Self
 pub fn hakmem::lanes::U8x8::or(self, Self) -> Self
+pub fn hakmem::lanes::U8x8::permute(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::reverse_bits(self) -> Self
 pub fn hakmem::lanes::U8x8::rotl(self, u32) -> Self
 pub fn hakmem::lanes::U8x8::rotr(self, u32) -> Self
@@ -913,6 +926,7 @@ pub fn hakmem::lanes::X86x16<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x16<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x16<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x16<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x16<L>::rotr(self, u32) -> Self
@@ -979,6 +993,7 @@ pub fn hakmem::lanes::X86x32<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x32<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x32<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x32<L>::rotr(self, u32) -> Self
@@ -1045,6 +1060,7 @@ pub fn hakmem::lanes::X86x64<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x64<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x64<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x64<L>::rotr(self, u32) -> Self
@@ -1071,7 +1087,7 @@ impl<L> core::marker::Unpin for hakmem::lanes::X86x64<L> where L: core::marker::
 impl<L> core::marker::UnsafeUnpin for hakmem::lanes::X86x64<L> where core::marker::PhantomData<L>: core::marker::UnsafeUnpin
 impl<L> core::panic::unwind_safe::RefUnwindSafe for hakmem::lanes::X86x64<L> where L: core::panic::unwind_safe::RefUnwindSafe
 impl<L> core::panic::unwind_safe::UnwindSafe for hakmem::lanes::X86x64<L> where L: core::panic::unwind_safe::UnwindSafe
-pub trait hakmem::lanes::Lanes: core::marker::Copy + core::cmp::Eq + core::fmt::Debug
+pub trait hakmem::lanes::Lanes: core::marker::Copy + core::cmp::Eq + core::fmt::Debug + hakmem::lanes::sealed::Sealed
 pub type hakmem::lanes::Lanes::Bitmask: hakmem::word::Word
 pub type hakmem::lanes::Lanes::Isa: hakmem::isa::Isa
 pub const hakmem::lanes::Lanes::LANES: usize
@@ -1098,6 +1114,7 @@ pub fn hakmem::lanes::Lanes::min(self, Self) -> Self
 pub fn hakmem::lanes::Lanes::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Lanes::not(self) -> Self
 pub fn hakmem::lanes::Lanes::or(self, Self) -> Self
+pub fn hakmem::lanes::Lanes::permute(self, Self) -> Self
 pub fn hakmem::lanes::Lanes::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Lanes::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Lanes::rotr(self, u32) -> Self
@@ -1142,6 +1159,7 @@ pub fn hakmem::lanes::U8x8::min(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::not(self) -> Self
 pub fn hakmem::lanes::U8x8::or(self, Self) -> Self
+pub fn hakmem::lanes::U8x8::permute(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::reverse_bits(self) -> Self
 pub fn hakmem::lanes::U8x8::rotl(self, u32) -> Self
 pub fn hakmem::lanes::U8x8::rotr(self, u32) -> Self
@@ -1186,6 +1204,7 @@ pub fn hakmem::lanes::Swar16<I>::min(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::not(self) -> Self
 pub fn hakmem::lanes::Swar16<I>::or(self, Self) -> Self
+pub fn hakmem::lanes::Swar16<I>::permute(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Swar16<I>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Swar16<I>::rotr(self, u32) -> Self
@@ -1230,6 +1249,7 @@ pub fn hakmem::lanes::X86x32<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x32<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x32<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x32<L>::rotr(self, u32) -> Self
@@ -1274,6 +1294,7 @@ pub fn hakmem::lanes::X86x64<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x64<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x64<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x64<L>::rotr(self, u32) -> Self
@@ -1318,6 +1339,7 @@ pub fn hakmem::lanes::X86x16<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x16<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x16<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x16<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x16<L>::rotr(self, u32) -> Self
@@ -1362,6 +1384,7 @@ pub fn hakmem::lanes::Pair<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::not(self) -> Self
 pub fn hakmem::lanes::Pair<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Pair<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Pair<L>::rotr(self, u32) -> Self
@@ -1404,6 +1427,7 @@ pub fn hakmem::laws::reference::run_starts<W: hakmem::word::Word>(W, u32) -> W
 pub fn hakmem::laws::reference::select<W: hakmem::word::Word>(W, u32) -> core::option::Option<u32>
 pub fn hakmem::laws::reference::suffix_or<W: hakmem::word::Word>(W) -> W
 pub fn hakmem::laws::reference::ternary<W: hakmem::word::Word>(W, W, W, u8) -> W
+pub fn hakmem::laws::add_carry_matches_reference<W: hakmem::word::Word>(&[W], &[W], bool) -> bool
 pub fn hakmem::laws::affine_composes(hakmem::affine::Affine8, hakmem::affine::Affine8, u8) -> bool
 pub fn hakmem::laws::affine_matches_reference(hakmem::affine::Affine8, u64) -> bool
 pub fn hakmem::laws::affine_named_maps_match_ops(u8, u32) -> bool
@@ -1415,6 +1439,7 @@ pub fn hakmem::laws::compact_composes<W: hakmem::word::Word>(W, W, W) -> bool
 pub fn hakmem::laws::compact_expand_roundtrip<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::compact_matches_reference<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::compact_preserves_popcount<W: hakmem::word::Word>(W, W) -> bool
+pub fn hakmem::laws::delay_matches_reference<W: hakmem::word::Word>(&[W], bool) -> bool
 pub fn hakmem::laws::delta_after_prefix_xor_is_identity<W: hakmem::word::Word>(W) -> bool
 pub fn hakmem::laws::delta_swap_is_involution<W: hakmem::word::Word>(W, W, u32) -> bool
 pub fn hakmem::laws::delta_swaps_merge<W: hakmem::word::Word>(W, W, W, u32) -> bool
@@ -1482,6 +1507,7 @@ pub fn hakmem::laws::morton_roundtrip<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::morton_steps_are_unit_moves<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::next_same_popcount_matches_reference<W: hakmem::word::Word>(W) -> bool
 pub fn hakmem::laws::next_subset_is_increment_in_mask<W: hakmem::word::Word>(W, W) -> bool
+pub fn hakmem::laws::odd_in_runs_matches_reference<W: hakmem::word::Word>(&[W], bool) -> bool
 pub fn hakmem::laws::order_is_unsigned<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::positions_enumerate_set_bits<W: hakmem::word::Word>(W) -> bool
 pub fn hakmem::laws::pow2_helpers_match_reference<W: hakmem::word::Word>(W) -> bool
@@ -1499,6 +1525,8 @@ pub fn hakmem::laws::run_starts_matches_reference<W: hakmem::word::Word>(W, u32)
 pub fn hakmem::laws::run_starts_one_is_identity<W: hakmem::word::Word>(W) -> bool
 pub fn hakmem::laws::run_starts_preserves_and<W: hakmem::word::Word>(W, W, u32) -> bool
 pub fn hakmem::laws::run_starts_shrinks<W: hakmem::word::Word>(W, u32) -> bool
+pub fn hakmem::laws::runs_from_matches_reference<W: hakmem::word::Word>(&[W], &[W], bool) -> bool
+pub fn hakmem::laws::scan_thru_matches_reference<W: hakmem::word::Word>(&[W], &[W], bool) -> bool
 pub fn hakmem::laws::select_inverts_rank_on_set_bits<W: hakmem::word::Word>(W, u32) -> bool
 pub fn hakmem::laws::select_is_rank_inverse<W: hakmem::word::Word>(W, u32) -> bool
 pub fn hakmem::laws::select_lowest_is_total<W: hakmem::word::Word>(W, u32) -> bool
@@ -1506,6 +1534,7 @@ pub fn hakmem::laws::select_matches_reference<W: hakmem::word::Word>(W, u32) -> 
 pub fn hakmem::laws::signed_overflow_matches_sign_test<W: hakmem::word::Word>(W, W) -> bool
 pub fn hakmem::laws::slice_bit_writes_touch_one_bit<W: hakmem::word::Word>(&[W], &mut [W], usize) -> bool
 pub fn hakmem::laws::slice_ops_match_reference<W: hakmem::word::Word>(&[W], usize, u32) -> bool
+pub fn hakmem::laws::slice_window_matches_reference<W: hakmem::word::Word>(&[W], usize) -> bool
 pub fn hakmem::laws::small_reduces_match_reference<W: hakmem::word::Word>(W) -> bool
 pub fn hakmem::laws::strided_gather_is_exact<W: hakmem::word::Word>(W, u32, u32, u32, u32) -> bool
 pub fn hakmem::laws::subsets_enumerate_each_once<W: hakmem::word::Word>(W) -> bool
@@ -1877,12 +1906,29 @@ impl<const N: usize> core::fmt::LowerHex for hakmem::wide::Wide<N>
 pub fn hakmem::wide::Wide<N>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl<const N: usize> core::fmt::UpperHex for hakmem::wide::Wide<N>
 pub fn hakmem::wide::Wide<N>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<const N: usize> core::ops::bit::BitAnd for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitand(self, Self) -> Self
+impl<const N: usize> core::ops::bit::BitOr for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitor(self, Self) -> Self
+impl<const N: usize> core::ops::bit::BitXor for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitxor(self, Self) -> Self
+impl<const N: usize> core::ops::bit::Not for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::not(self) -> Self
+impl<const N: usize> core::ops::bit::Shl<u32> for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
+impl<const N: usize> core::ops::bit::Shr<u32> for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 impl<const N: usize> hakmem::word::Word for hakmem::wide::Wide<N>
 pub const hakmem::wide::Wide<N>::BITS: u32
 pub const hakmem::wide::Wide<N>::ONE: Self
 pub const hakmem::wide::Wide<N>::ONES: Self
 pub const hakmem::wide::Wide<N>::ZERO: Self
-pub fn hakmem::wide::Wide<N>::and(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::bit(self, u32) -> bool
 pub fn hakmem::wide::Wide<N>::clear_lowest_set(self) -> Self
 pub fn hakmem::wide::Wide<N>::count_ones(self) -> u32
@@ -1891,8 +1937,6 @@ pub fn hakmem::wide::Wide<N>::leading_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::leading_zeros(self) -> u32
 pub fn hakmem::wide::Wide<N>::low_byte(self) -> u8
 pub fn hakmem::wide::Wide<N>::low_ones(u32) -> Self
-pub fn hakmem::wide::Wide<N>::not(self) -> Self
-pub fn hakmem::wide::Wide<N>::or(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::parity(self) -> bool
 pub fn hakmem::wide::Wide<N>::pdep(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -1900,8 +1944,6 @@ pub fn hakmem::wide::Wide<N>::pext(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::wide::Wide<N>::select_lowest(self, u32) -> u32
 pub fn hakmem::wide::Wide<N>::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
-pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 pub fn hakmem::wide::Wide<N>::splat_byte(u8) -> Self
 pub fn hakmem::wide::Wide<N>::trailing_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::trailing_zeros(self) -> u32
@@ -1910,7 +1952,6 @@ pub fn hakmem::wide::Wide<N>::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, S
 pub fn hakmem::wide::Wide<N>::wrapping_add(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_mul(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_sub(self, Self) -> Self
-pub fn hakmem::wide::Wide<N>::xor(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -1927,6 +1968,7 @@ impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N>
 impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N>
 impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N>
 pub trait hakmem::prelude::Bits: hakmem::word::Word
+pub fn hakmem::prelude::Bits::add_carry(self, Self, &mut bool) -> Self
 pub fn hakmem::prelude::Bits::below_lowest_set(self) -> Self
 pub fn hakmem::prelude::Bits::blend(self, Self, Self) -> Self
 pub fn hakmem::prelude::Bits::bytes_eq(self, u8) -> Self
@@ -1935,12 +1977,13 @@ pub fn hakmem::prelude::Bits::bytes_lt(self, u8) -> Self
 pub fn hakmem::prelude::Bits::clear_lowest_run(self) -> Self
 pub fn hakmem::prelude::Bits::compact(self, Self) -> Self
 pub fn hakmem::prelude::Bits::count_bytes_eq(self, u8) -> u32
+pub fn hakmem::prelude::Bits::delay(self, &mut bool) -> Self
 pub fn hakmem::prelude::Bits::delta_swap(self, Self, u32) -> Self
 pub fn hakmem::prelude::Bits::delta_xor(self) -> Self
 pub fn hakmem::prelude::Bits::expand(self, Self) -> Self
 pub fn hakmem::prelude::Bits::fill_down(self, Self, u32) -> Self
 pub fn hakmem::prelude::Bits::fill_up(self, Self, u32) -> Self
-pub fn hakmem::prelude::Bits::find_escaped(self, bool) -> (Self, bool)
+pub fn hakmem::prelude::Bits::find_escaped(self, &mut bool) -> Self
 pub fn hakmem::prelude::Bits::first_set(self) -> core::option::Option<u32>
 pub fn hakmem::prelude::Bits::first_zero_byte(self) -> core::option::Option<u32>
 pub fn hakmem::prelude::Bits::gather(self, Self, Self, u32) -> Self
@@ -1960,14 +2003,17 @@ pub fn hakmem::prelude::Bits::longest_run(self) -> u32
 pub fn hakmem::prelude::Bits::lowest_set_mask(self) -> Self
 pub fn hakmem::prelude::Bits::next_same_popcount(self) -> core::option::Option<Self>
 pub fn hakmem::prelude::Bits::next_subset(self, Self) -> core::option::Option<Self>
+pub fn hakmem::prelude::Bits::odd_in_runs(self, &mut bool) -> Self
 pub fn hakmem::prelude::Bits::positions(self) -> hakmem::set::Positions<Self>
 pub fn hakmem::prelude::Bits::prefix_or(self) -> Self
 pub fn hakmem::prelude::Bits::prefix_xor(self) -> Self
-pub fn hakmem::prelude::Bits::prefix_xor_carry(self, bool) -> (Self, bool)
+pub fn hakmem::prelude::Bits::prefix_xor_carry(self, &mut bool) -> Self
 pub fn hakmem::prelude::Bits::rank(self, u32) -> u32
 pub fn hakmem::prelude::Bits::round_down_pow2(self) -> core::option::Option<Self>
 pub fn hakmem::prelude::Bits::round_up_pow2(self) -> core::option::Option<Self>
 pub fn hakmem::prelude::Bits::run_starts(self, u32) -> Self
+pub fn hakmem::prelude::Bits::runs_from(self, Self, &mut bool) -> Self
+pub fn hakmem::prelude::Bits::scan_thru(self, Self, &mut bool) -> Self
 pub fn hakmem::prelude::Bits::select(self, u32) -> core::option::Option<u32>
 pub fn hakmem::prelude::Bits::set_lowest_zero(self) -> Self
 pub fn hakmem::prelude::Bits::signed_add_overflows(self, Self) -> bool
@@ -1979,6 +2025,7 @@ pub fn hakmem::prelude::Bits::ternary(self, Self, Self, u8) -> Self
 pub fn hakmem::prelude::Bits::up_to_lowest_set(self) -> Self
 pub fn hakmem::prelude::Bits::zero_bytes(self) -> Self
 impl<W: hakmem::word::Word> hakmem::bits::Bits for W
+pub fn W::add_carry(self, Self, &mut bool) -> Self
 pub fn W::below_lowest_set(self) -> Self
 pub fn W::blend(self, Self, Self) -> Self
 pub fn W::bytes_eq(self, u8) -> Self
@@ -1987,12 +2034,13 @@ pub fn W::bytes_lt(self, u8) -> Self
 pub fn W::clear_lowest_run(self) -> Self
 pub fn W::compact(self, Self) -> Self
 pub fn W::count_bytes_eq(self, u8) -> u32
+pub fn W::delay(self, &mut bool) -> Self
 pub fn W::delta_swap(self, Self, u32) -> Self
 pub fn W::delta_xor(self) -> Self
 pub fn W::expand(self, Self) -> Self
 pub fn W::fill_down(self, Self, u32) -> Self
 pub fn W::fill_up(self, Self, u32) -> Self
-pub fn W::find_escaped(self, bool) -> (Self, bool)
+pub fn W::find_escaped(self, &mut bool) -> Self
 pub fn W::first_set(self) -> core::option::Option<u32>
 pub fn W::first_zero_byte(self) -> core::option::Option<u32>
 pub fn W::gather(self, Self, Self, u32) -> Self
@@ -2012,14 +2060,17 @@ pub fn W::longest_run(self) -> u32
 pub fn W::lowest_set_mask(self) -> Self
 pub fn W::next_same_popcount(self) -> core::option::Option<Self>
 pub fn W::next_subset(self, Self) -> core::option::Option<Self>
+pub fn W::odd_in_runs(self, &mut bool) -> Self
 pub fn W::positions(self) -> hakmem::set::Positions<Self>
 pub fn W::prefix_or(self) -> Self
 pub fn W::prefix_xor(self) -> Self
-pub fn W::prefix_xor_carry(self, bool) -> (Self, bool)
+pub fn W::prefix_xor_carry(self, &mut bool) -> Self
 pub fn W::rank(self, u32) -> u32
 pub fn W::round_down_pow2(self) -> core::option::Option<Self>
 pub fn W::round_up_pow2(self) -> core::option::Option<Self>
 pub fn W::run_starts(self, u32) -> Self
+pub fn W::runs_from(self, Self, &mut bool) -> Self
+pub fn W::scan_thru(self, Self, &mut bool) -> Self
 pub fn W::select(self, u32) -> core::option::Option<u32>
 pub fn W::set_lowest_zero(self) -> Self
 pub fn W::signed_add_overflows(self, Self) -> bool
@@ -2090,7 +2141,7 @@ pub fn hakmem::hilbert3::Hilbert3<W>::decode(self) -> (W, W, W)
 pub fn hakmem::hilbert3::Hilbert3<W>::encode(W, W, W) -> Self
 pub fn hakmem::hilbert3::Hilbert3<W>::from_key(W) -> Self
 pub fn hakmem::hilbert3::Hilbert3<W>::key(self) -> W
-pub trait hakmem::prelude::Lanes: core::marker::Copy + core::cmp::Eq + core::fmt::Debug
+pub trait hakmem::prelude::Lanes: core::marker::Copy + core::cmp::Eq + core::fmt::Debug + hakmem::lanes::sealed::Sealed
 pub type hakmem::prelude::Lanes::Bitmask: hakmem::word::Word
 pub type hakmem::prelude::Lanes::Isa: hakmem::isa::Isa
 pub const hakmem::prelude::Lanes::LANES: usize
@@ -2117,6 +2168,7 @@ pub fn hakmem::prelude::Lanes::min(self, Self) -> Self
 pub fn hakmem::prelude::Lanes::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::prelude::Lanes::not(self) -> Self
 pub fn hakmem::prelude::Lanes::or(self, Self) -> Self
+pub fn hakmem::prelude::Lanes::permute(self, Self) -> Self
 pub fn hakmem::prelude::Lanes::reverse_bits(self) -> Self
 pub fn hakmem::prelude::Lanes::rotl(self, u32) -> Self
 pub fn hakmem::prelude::Lanes::rotr(self, u32) -> Self
@@ -2161,6 +2213,7 @@ pub fn hakmem::lanes::U8x8::min(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::not(self) -> Self
 pub fn hakmem::lanes::U8x8::or(self, Self) -> Self
+pub fn hakmem::lanes::U8x8::permute(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::reverse_bits(self) -> Self
 pub fn hakmem::lanes::U8x8::rotl(self, u32) -> Self
 pub fn hakmem::lanes::U8x8::rotr(self, u32) -> Self
@@ -2205,6 +2258,7 @@ pub fn hakmem::lanes::Swar16<I>::min(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::not(self) -> Self
 pub fn hakmem::lanes::Swar16<I>::or(self, Self) -> Self
+pub fn hakmem::lanes::Swar16<I>::permute(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Swar16<I>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Swar16<I>::rotr(self, u32) -> Self
@@ -2249,6 +2303,7 @@ pub fn hakmem::lanes::X86x32<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x32<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x32<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x32<L>::rotr(self, u32) -> Self
@@ -2293,6 +2348,7 @@ pub fn hakmem::lanes::X86x64<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x64<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x64<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x64<L>::rotr(self, u32) -> Self
@@ -2337,6 +2393,7 @@ pub fn hakmem::lanes::X86x16<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x16<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x16<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x16<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x16<L>::rotr(self, u32) -> Self
@@ -2381,6 +2438,7 @@ pub fn hakmem::lanes::Pair<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::not(self) -> Self
 pub fn hakmem::lanes::Pair<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Pair<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Pair<L>::rotr(self, u32) -> Self
@@ -2398,12 +2456,11 @@ pub fn hakmem::lanes::Pair<L>::unpack_hi(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::xor(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::zero(Self::Isa) -> Self
-pub trait hakmem::prelude::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static
+pub trait hakmem::prelude::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static + core::ops::bit::BitAnd<Output = Self> + core::ops::bit::BitOr<Output = Self> + core::ops::bit::BitXor<Output = Self> + core::ops::bit::Not<Output = Self> + core::ops::bit::Shl<u32, Output = Self> + core::ops::bit::Shr<u32, Output = Self>
 pub const hakmem::prelude::Word::BITS: u32
 pub const hakmem::prelude::Word::ONE: Self
 pub const hakmem::prelude::Word::ONES: Self
 pub const hakmem::prelude::Word::ZERO: Self
-pub fn hakmem::prelude::Word::and(self, Self) -> Self
 pub fn hakmem::prelude::Word::bit(self, u32) -> bool
 pub fn hakmem::prelude::Word::clear_lowest_set(self) -> Self
 pub fn hakmem::prelude::Word::count_ones(self) -> u32
@@ -2412,8 +2469,6 @@ pub fn hakmem::prelude::Word::leading_ones(self) -> u32
 pub fn hakmem::prelude::Word::leading_zeros(self) -> u32
 pub fn hakmem::prelude::Word::low_byte(self) -> u8
 pub fn hakmem::prelude::Word::low_ones(u32) -> Self
-pub fn hakmem::prelude::Word::not(self) -> Self
-pub fn hakmem::prelude::Word::or(self, Self) -> Self
 pub fn hakmem::prelude::Word::parity(self) -> bool
 pub fn hakmem::prelude::Word::pdep(self, Self) -> Self
 pub fn hakmem::prelude::Word::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2421,8 +2476,6 @@ pub fn hakmem::prelude::Word::pext(self, Self) -> Self
 pub fn hakmem::prelude::Word::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::prelude::Word::select_lowest(self, u32) -> u32
 pub fn hakmem::prelude::Word::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::prelude::Word::shl(self, u32) -> Self
-pub fn hakmem::prelude::Word::shr(self, u32) -> Self
 pub fn hakmem::prelude::Word::splat_byte(u8) -> Self
 pub fn hakmem::prelude::Word::trailing_ones(self) -> u32
 pub fn hakmem::prelude::Word::trailing_zeros(self) -> u32
@@ -2431,7 +2484,6 @@ pub fn hakmem::prelude::Word::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, S
 pub fn hakmem::prelude::Word::wrapping_add(self, Self) -> Self
 pub fn hakmem::prelude::Word::wrapping_mul(self, Self) -> Self
 pub fn hakmem::prelude::Word::wrapping_sub(self, Self) -> Self
-pub fn hakmem::prelude::Word::xor(self, Self) -> Self
 pub fn hakmem::prelude::Word::xor_scan(self) -> Self
 pub fn hakmem::prelude::Word::xor_scan_down(self) -> Self
 pub fn hakmem::prelude::Word::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2443,7 +2495,6 @@ pub const u128::BITS: u32
 pub const u128::ONE: Self
 pub const u128::ONES: Self
 pub const u128::ZERO: Self
-pub fn u128::and(self, Self) -> Self
 pub fn u128::bit(self, u32) -> bool
 pub fn u128::clear_lowest_set(self) -> Self
 pub fn u128::count_ones(self) -> u32
@@ -2452,8 +2503,6 @@ pub fn u128::leading_ones(self) -> u32
 pub fn u128::leading_zeros(self) -> u32
 pub fn u128::low_byte(self) -> u8
 pub fn u128::low_ones(u32) -> Self
-pub fn u128::not(self) -> Self
-pub fn u128::or(self, Self) -> Self
 pub fn u128::parity(self) -> bool
 pub fn u128::pdep(self, Self) -> Self
 pub fn u128::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2461,8 +2510,6 @@ pub fn u128::pext(self, Self) -> Self
 pub fn u128::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u128::select_lowest(self, u32) -> u32
 pub fn u128::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u128::shl(self, u32) -> Self
-pub fn u128::shr(self, u32) -> Self
 pub fn u128::splat_byte(u8) -> Self
 pub fn u128::trailing_ones(self) -> u32
 pub fn u128::trailing_zeros(self) -> u32
@@ -2471,7 +2518,6 @@ pub fn u128::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u128::wrapping_add(self, Self) -> Self
 pub fn u128::wrapping_mul(self, Self) -> Self
 pub fn u128::wrapping_sub(self, Self) -> Self
-pub fn u128::xor(self, Self) -> Self
 pub fn u128::xor_scan(self) -> Self
 pub fn u128::xor_scan_down(self) -> Self
 pub fn u128::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2483,7 +2529,6 @@ pub const u16::BITS: u32
 pub const u16::ONE: Self
 pub const u16::ONES: Self
 pub const u16::ZERO: Self
-pub fn u16::and(self, Self) -> Self
 pub fn u16::bit(self, u32) -> bool
 pub fn u16::clear_lowest_set(self) -> Self
 pub fn u16::count_ones(self) -> u32
@@ -2492,8 +2537,6 @@ pub fn u16::leading_ones(self) -> u32
 pub fn u16::leading_zeros(self) -> u32
 pub fn u16::low_byte(self) -> u8
 pub fn u16::low_ones(u32) -> Self
-pub fn u16::not(self) -> Self
-pub fn u16::or(self, Self) -> Self
 pub fn u16::parity(self) -> bool
 pub fn u16::pdep(self, Self) -> Self
 pub fn u16::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2501,8 +2544,6 @@ pub fn u16::pext(self, Self) -> Self
 pub fn u16::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u16::select_lowest(self, u32) -> u32
 pub fn u16::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u16::shl(self, u32) -> Self
-pub fn u16::shr(self, u32) -> Self
 pub fn u16::splat_byte(u8) -> Self
 pub fn u16::trailing_ones(self) -> u32
 pub fn u16::trailing_zeros(self) -> u32
@@ -2511,7 +2552,6 @@ pub fn u16::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u16::wrapping_add(self, Self) -> Self
 pub fn u16::wrapping_mul(self, Self) -> Self
 pub fn u16::wrapping_sub(self, Self) -> Self
-pub fn u16::xor(self, Self) -> Self
 pub fn u16::xor_scan(self) -> Self
 pub fn u16::xor_scan_down(self) -> Self
 pub fn u16::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2523,7 +2563,6 @@ pub const u32::BITS: u32
 pub const u32::ONE: Self
 pub const u32::ONES: Self
 pub const u32::ZERO: Self
-pub fn u32::and(self, Self) -> Self
 pub fn u32::bit(self, u32) -> bool
 pub fn u32::clear_lowest_set(self) -> Self
 pub fn u32::count_ones(self) -> u32
@@ -2532,8 +2571,6 @@ pub fn u32::leading_ones(self) -> u32
 pub fn u32::leading_zeros(self) -> u32
 pub fn u32::low_byte(self) -> u8
 pub fn u32::low_ones(u32) -> Self
-pub fn u32::not(self) -> Self
-pub fn u32::or(self, Self) -> Self
 pub fn u32::parity(self) -> bool
 pub fn u32::pdep(self, Self) -> Self
 pub fn u32::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2541,8 +2578,6 @@ pub fn u32::pext(self, Self) -> Self
 pub fn u32::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u32::select_lowest(self, u32) -> u32
 pub fn u32::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u32::shl(self, u32) -> Self
-pub fn u32::shr(self, u32) -> Self
 pub fn u32::splat_byte(u8) -> Self
 pub fn u32::trailing_ones(self) -> u32
 pub fn u32::trailing_zeros(self) -> u32
@@ -2551,7 +2586,6 @@ pub fn u32::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u32::wrapping_add(self, Self) -> Self
 pub fn u32::wrapping_mul(self, Self) -> Self
 pub fn u32::wrapping_sub(self, Self) -> Self
-pub fn u32::xor(self, Self) -> Self
 pub fn u32::xor_scan(self) -> Self
 pub fn u32::xor_scan_down(self) -> Self
 pub fn u32::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2563,7 +2597,6 @@ pub const u64::BITS: u32
 pub const u64::ONE: Self
 pub const u64::ONES: Self
 pub const u64::ZERO: Self
-pub fn u64::and(self, Self) -> Self
 pub fn u64::bit(self, u32) -> bool
 pub fn u64::clear_lowest_set(self) -> Self
 pub fn u64::count_ones(self) -> u32
@@ -2572,8 +2605,6 @@ pub fn u64::leading_ones(self) -> u32
 pub fn u64::leading_zeros(self) -> u32
 pub fn u64::low_byte(self) -> u8
 pub fn u64::low_ones(u32) -> Self
-pub fn u64::not(self) -> Self
-pub fn u64::or(self, Self) -> Self
 pub fn u64::parity(self) -> bool
 pub fn u64::pdep(self, Self) -> Self
 pub fn u64::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2581,8 +2612,6 @@ pub fn u64::pext(self, Self) -> Self
 pub fn u64::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u64::select_lowest(self, u32) -> u32
 pub fn u64::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u64::shl(self, u32) -> Self
-pub fn u64::shr(self, u32) -> Self
 pub fn u64::splat_byte(u8) -> Self
 pub fn u64::trailing_ones(self) -> u32
 pub fn u64::trailing_zeros(self) -> u32
@@ -2591,7 +2620,6 @@ pub fn u64::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u64::wrapping_add(self, Self) -> Self
 pub fn u64::wrapping_mul(self, Self) -> Self
 pub fn u64::wrapping_sub(self, Self) -> Self
-pub fn u64::xor(self, Self) -> Self
 pub fn u64::xor_scan(self) -> Self
 pub fn u64::xor_scan_down(self) -> Self
 pub fn u64::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2603,7 +2631,6 @@ pub const u8::BITS: u32
 pub const u8::ONE: Self
 pub const u8::ONES: Self
 pub const u8::ZERO: Self
-pub fn u8::and(self, Self) -> Self
 pub fn u8::bit(self, u32) -> bool
 pub fn u8::clear_lowest_set(self) -> Self
 pub fn u8::count_ones(self) -> u32
@@ -2612,8 +2639,6 @@ pub fn u8::leading_ones(self) -> u32
 pub fn u8::leading_zeros(self) -> u32
 pub fn u8::low_byte(self) -> u8
 pub fn u8::low_ones(u32) -> Self
-pub fn u8::not(self) -> Self
-pub fn u8::or(self, Self) -> Self
 pub fn u8::parity(self) -> bool
 pub fn u8::pdep(self, Self) -> Self
 pub fn u8::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2621,8 +2646,6 @@ pub fn u8::pext(self, Self) -> Self
 pub fn u8::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u8::select_lowest(self, u32) -> u32
 pub fn u8::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u8::shl(self, u32) -> Self
-pub fn u8::shr(self, u32) -> Self
 pub fn u8::splat_byte(u8) -> Self
 pub fn u8::trailing_ones(self) -> u32
 pub fn u8::trailing_zeros(self) -> u32
@@ -2631,7 +2654,6 @@ pub fn u8::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u8::wrapping_add(self, Self) -> Self
 pub fn u8::wrapping_mul(self, Self) -> Self
 pub fn u8::wrapping_sub(self, Self) -> Self
-pub fn u8::xor(self, Self) -> Self
 pub fn u8::xor_scan(self) -> Self
 pub fn u8::xor_scan_down(self) -> Self
 pub fn u8::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2643,7 +2665,6 @@ pub const hakmem::wide::Wide<N>::BITS: u32
 pub const hakmem::wide::Wide<N>::ONE: Self
 pub const hakmem::wide::Wide<N>::ONES: Self
 pub const hakmem::wide::Wide<N>::ZERO: Self
-pub fn hakmem::wide::Wide<N>::and(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::bit(self, u32) -> bool
 pub fn hakmem::wide::Wide<N>::clear_lowest_set(self) -> Self
 pub fn hakmem::wide::Wide<N>::count_ones(self) -> u32
@@ -2652,8 +2673,6 @@ pub fn hakmem::wide::Wide<N>::leading_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::leading_zeros(self) -> u32
 pub fn hakmem::wide::Wide<N>::low_byte(self) -> u8
 pub fn hakmem::wide::Wide<N>::low_ones(u32) -> Self
-pub fn hakmem::wide::Wide<N>::not(self) -> Self
-pub fn hakmem::wide::Wide<N>::or(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::parity(self) -> bool
 pub fn hakmem::wide::Wide<N>::pdep(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2661,8 +2680,6 @@ pub fn hakmem::wide::Wide<N>::pext(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::wide::Wide<N>::select_lowest(self, u32) -> u32
 pub fn hakmem::wide::Wide<N>::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
-pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 pub fn hakmem::wide::Wide<N>::splat_byte(u8) -> Self
 pub fn hakmem::wide::Wide<N>::trailing_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::trailing_zeros(self) -> u32
@@ -2671,7 +2688,6 @@ pub fn hakmem::wide::Wide<N>::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, S
 pub fn hakmem::wide::Wide<N>::wrapping_add(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_mul(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_sub(self, Self) -> Self
-pub fn hakmem::wide::Wide<N>::xor(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2694,6 +2710,7 @@ pub fn hakmem::prelude::Words::rank_in<I: hakmem::isa::Isa>(&self, usize, I) -> 
 pub fn hakmem::prelude::Words::select(&self, usize) -> core::option::Option<usize>
 pub fn hakmem::prelude::Words::select_in<I: hakmem::isa::Isa>(&self, usize, I) -> core::option::Option<usize>
 pub fn hakmem::prelude::Words::set_bit(&mut self, usize)
+pub fn hakmem::prelude::Words::window(&self, usize) -> Self::Word
 impl<W: hakmem::word::Word> hakmem::slice::Words for [W]
 pub type [W]::Word = W
 pub fn [W]::bit(&self, usize) -> bool
@@ -2710,6 +2727,7 @@ pub fn [W]::rank_in<I: hakmem::isa::Isa>(&self, usize, I) -> usize
 pub fn [W]::select(&self, usize) -> core::option::Option<usize>
 pub fn [W]::select_in<I: hakmem::isa::Isa>(&self, usize, I) -> core::option::Option<usize>
 pub fn [W]::set_bit(&mut self, usize)
+pub fn [W]::window(&self, usize) -> W
 pub mod hakmem::rank9
 pub struct hakmem::rank9::Rank9<'a>
 impl<'a> hakmem::rank9::Rank9<'a>
@@ -2805,6 +2823,7 @@ pub fn hakmem::slice::Words::rank_in<I: hakmem::isa::Isa>(&self, usize, I) -> us
 pub fn hakmem::slice::Words::select(&self, usize) -> core::option::Option<usize>
 pub fn hakmem::slice::Words::select_in<I: hakmem::isa::Isa>(&self, usize, I) -> core::option::Option<usize>
 pub fn hakmem::slice::Words::set_bit(&mut self, usize)
+pub fn hakmem::slice::Words::window(&self, usize) -> Self::Word
 impl<W: hakmem::word::Word> hakmem::slice::Words for [W]
 pub type [W]::Word = W
 pub fn [W]::bit(&self, usize) -> bool
@@ -2821,6 +2840,7 @@ pub fn [W]::rank_in<I: hakmem::isa::Isa>(&self, usize, I) -> usize
 pub fn [W]::select(&self, usize) -> core::option::Option<usize>
 pub fn [W]::select_in<I: hakmem::isa::Isa>(&self, usize, I) -> core::option::Option<usize>
 pub fn [W]::set_bit(&mut self, usize)
+pub fn [W]::window(&self, usize) -> W
 pub mod hakmem::wide
 pub struct hakmem::wide::Wide<const N: usize>(_)
 impl<const N: usize> hakmem::wide::Wide<N>
@@ -2842,12 +2862,29 @@ impl<const N: usize> core::fmt::LowerHex for hakmem::wide::Wide<N>
 pub fn hakmem::wide::Wide<N>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl<const N: usize> core::fmt::UpperHex for hakmem::wide::Wide<N>
 pub fn hakmem::wide::Wide<N>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<const N: usize> core::ops::bit::BitAnd for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitand(self, Self) -> Self
+impl<const N: usize> core::ops::bit::BitOr for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitor(self, Self) -> Self
+impl<const N: usize> core::ops::bit::BitXor for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitxor(self, Self) -> Self
+impl<const N: usize> core::ops::bit::Not for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::not(self) -> Self
+impl<const N: usize> core::ops::bit::Shl<u32> for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
+impl<const N: usize> core::ops::bit::Shr<u32> for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 impl<const N: usize> hakmem::word::Word for hakmem::wide::Wide<N>
 pub const hakmem::wide::Wide<N>::BITS: u32
 pub const hakmem::wide::Wide<N>::ONE: Self
 pub const hakmem::wide::Wide<N>::ONES: Self
 pub const hakmem::wide::Wide<N>::ZERO: Self
-pub fn hakmem::wide::Wide<N>::and(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::bit(self, u32) -> bool
 pub fn hakmem::wide::Wide<N>::clear_lowest_set(self) -> Self
 pub fn hakmem::wide::Wide<N>::count_ones(self) -> u32
@@ -2856,8 +2893,6 @@ pub fn hakmem::wide::Wide<N>::leading_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::leading_zeros(self) -> u32
 pub fn hakmem::wide::Wide<N>::low_byte(self) -> u8
 pub fn hakmem::wide::Wide<N>::low_ones(u32) -> Self
-pub fn hakmem::wide::Wide<N>::not(self) -> Self
-pub fn hakmem::wide::Wide<N>::or(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::parity(self) -> bool
 pub fn hakmem::wide::Wide<N>::pdep(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2865,8 +2900,6 @@ pub fn hakmem::wide::Wide<N>::pext(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::wide::Wide<N>::select_lowest(self, u32) -> u32
 pub fn hakmem::wide::Wide<N>::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
-pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 pub fn hakmem::wide::Wide<N>::splat_byte(u8) -> Self
 pub fn hakmem::wide::Wide<N>::trailing_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::trailing_zeros(self) -> u32
@@ -2875,7 +2908,6 @@ pub fn hakmem::wide::Wide<N>::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, S
 pub fn hakmem::wide::Wide<N>::wrapping_add(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_mul(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_sub(self, Self) -> Self
-pub fn hakmem::wide::Wide<N>::xor(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2892,12 +2924,11 @@ impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N>
 impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N>
 impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N>
 pub mod hakmem::word
-pub trait hakmem::word::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static
+pub trait hakmem::word::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static + core::ops::bit::BitAnd<Output = Self> + core::ops::bit::BitOr<Output = Self> + core::ops::bit::BitXor<Output = Self> + core::ops::bit::Not<Output = Self> + core::ops::bit::Shl<u32, Output = Self> + core::ops::bit::Shr<u32, Output = Self>
 pub const hakmem::word::Word::BITS: u32
 pub const hakmem::word::Word::ONE: Self
 pub const hakmem::word::Word::ONES: Self
 pub const hakmem::word::Word::ZERO: Self
-pub fn hakmem::word::Word::and(self, Self) -> Self
 pub fn hakmem::word::Word::bit(self, u32) -> bool
 pub fn hakmem::word::Word::clear_lowest_set(self) -> Self
 pub fn hakmem::word::Word::count_ones(self) -> u32
@@ -2906,8 +2937,6 @@ pub fn hakmem::word::Word::leading_ones(self) -> u32
 pub fn hakmem::word::Word::leading_zeros(self) -> u32
 pub fn hakmem::word::Word::low_byte(self) -> u8
 pub fn hakmem::word::Word::low_ones(u32) -> Self
-pub fn hakmem::word::Word::not(self) -> Self
-pub fn hakmem::word::Word::or(self, Self) -> Self
 pub fn hakmem::word::Word::parity(self) -> bool
 pub fn hakmem::word::Word::pdep(self, Self) -> Self
 pub fn hakmem::word::Word::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2915,8 +2944,6 @@ pub fn hakmem::word::Word::pext(self, Self) -> Self
 pub fn hakmem::word::Word::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::word::Word::select_lowest(self, u32) -> u32
 pub fn hakmem::word::Word::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::word::Word::shl(self, u32) -> Self
-pub fn hakmem::word::Word::shr(self, u32) -> Self
 pub fn hakmem::word::Word::splat_byte(u8) -> Self
 pub fn hakmem::word::Word::trailing_ones(self) -> u32
 pub fn hakmem::word::Word::trailing_zeros(self) -> u32
@@ -2925,7 +2952,6 @@ pub fn hakmem::word::Word::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self
 pub fn hakmem::word::Word::wrapping_add(self, Self) -> Self
 pub fn hakmem::word::Word::wrapping_mul(self, Self) -> Self
 pub fn hakmem::word::Word::wrapping_sub(self, Self) -> Self
-pub fn hakmem::word::Word::xor(self, Self) -> Self
 pub fn hakmem::word::Word::xor_scan(self) -> Self
 pub fn hakmem::word::Word::xor_scan_down(self) -> Self
 pub fn hakmem::word::Word::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2937,7 +2963,6 @@ pub const u128::BITS: u32
 pub const u128::ONE: Self
 pub const u128::ONES: Self
 pub const u128::ZERO: Self
-pub fn u128::and(self, Self) -> Self
 pub fn u128::bit(self, u32) -> bool
 pub fn u128::clear_lowest_set(self) -> Self
 pub fn u128::count_ones(self) -> u32
@@ -2946,8 +2971,6 @@ pub fn u128::leading_ones(self) -> u32
 pub fn u128::leading_zeros(self) -> u32
 pub fn u128::low_byte(self) -> u8
 pub fn u128::low_ones(u32) -> Self
-pub fn u128::not(self) -> Self
-pub fn u128::or(self, Self) -> Self
 pub fn u128::parity(self) -> bool
 pub fn u128::pdep(self, Self) -> Self
 pub fn u128::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2955,8 +2978,6 @@ pub fn u128::pext(self, Self) -> Self
 pub fn u128::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u128::select_lowest(self, u32) -> u32
 pub fn u128::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u128::shl(self, u32) -> Self
-pub fn u128::shr(self, u32) -> Self
 pub fn u128::splat_byte(u8) -> Self
 pub fn u128::trailing_ones(self) -> u32
 pub fn u128::trailing_zeros(self) -> u32
@@ -2965,7 +2986,6 @@ pub fn u128::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u128::wrapping_add(self, Self) -> Self
 pub fn u128::wrapping_mul(self, Self) -> Self
 pub fn u128::wrapping_sub(self, Self) -> Self
-pub fn u128::xor(self, Self) -> Self
 pub fn u128::xor_scan(self) -> Self
 pub fn u128::xor_scan_down(self) -> Self
 pub fn u128::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -2977,7 +2997,6 @@ pub const u16::BITS: u32
 pub const u16::ONE: Self
 pub const u16::ONES: Self
 pub const u16::ZERO: Self
-pub fn u16::and(self, Self) -> Self
 pub fn u16::bit(self, u32) -> bool
 pub fn u16::clear_lowest_set(self) -> Self
 pub fn u16::count_ones(self) -> u32
@@ -2986,8 +3005,6 @@ pub fn u16::leading_ones(self) -> u32
 pub fn u16::leading_zeros(self) -> u32
 pub fn u16::low_byte(self) -> u8
 pub fn u16::low_ones(u32) -> Self
-pub fn u16::not(self) -> Self
-pub fn u16::or(self, Self) -> Self
 pub fn u16::parity(self) -> bool
 pub fn u16::pdep(self, Self) -> Self
 pub fn u16::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -2995,8 +3012,6 @@ pub fn u16::pext(self, Self) -> Self
 pub fn u16::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u16::select_lowest(self, u32) -> u32
 pub fn u16::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u16::shl(self, u32) -> Self
-pub fn u16::shr(self, u32) -> Self
 pub fn u16::splat_byte(u8) -> Self
 pub fn u16::trailing_ones(self) -> u32
 pub fn u16::trailing_zeros(self) -> u32
@@ -3005,7 +3020,6 @@ pub fn u16::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u16::wrapping_add(self, Self) -> Self
 pub fn u16::wrapping_mul(self, Self) -> Self
 pub fn u16::wrapping_sub(self, Self) -> Self
-pub fn u16::xor(self, Self) -> Self
 pub fn u16::xor_scan(self) -> Self
 pub fn u16::xor_scan_down(self) -> Self
 pub fn u16::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -3017,7 +3031,6 @@ pub const u32::BITS: u32
 pub const u32::ONE: Self
 pub const u32::ONES: Self
 pub const u32::ZERO: Self
-pub fn u32::and(self, Self) -> Self
 pub fn u32::bit(self, u32) -> bool
 pub fn u32::clear_lowest_set(self) -> Self
 pub fn u32::count_ones(self) -> u32
@@ -3026,8 +3039,6 @@ pub fn u32::leading_ones(self) -> u32
 pub fn u32::leading_zeros(self) -> u32
 pub fn u32::low_byte(self) -> u8
 pub fn u32::low_ones(u32) -> Self
-pub fn u32::not(self) -> Self
-pub fn u32::or(self, Self) -> Self
 pub fn u32::parity(self) -> bool
 pub fn u32::pdep(self, Self) -> Self
 pub fn u32::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -3035,8 +3046,6 @@ pub fn u32::pext(self, Self) -> Self
 pub fn u32::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u32::select_lowest(self, u32) -> u32
 pub fn u32::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u32::shl(self, u32) -> Self
-pub fn u32::shr(self, u32) -> Self
 pub fn u32::splat_byte(u8) -> Self
 pub fn u32::trailing_ones(self) -> u32
 pub fn u32::trailing_zeros(self) -> u32
@@ -3045,7 +3054,6 @@ pub fn u32::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u32::wrapping_add(self, Self) -> Self
 pub fn u32::wrapping_mul(self, Self) -> Self
 pub fn u32::wrapping_sub(self, Self) -> Self
-pub fn u32::xor(self, Self) -> Self
 pub fn u32::xor_scan(self) -> Self
 pub fn u32::xor_scan_down(self) -> Self
 pub fn u32::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -3057,7 +3065,6 @@ pub const u64::BITS: u32
 pub const u64::ONE: Self
 pub const u64::ONES: Self
 pub const u64::ZERO: Self
-pub fn u64::and(self, Self) -> Self
 pub fn u64::bit(self, u32) -> bool
 pub fn u64::clear_lowest_set(self) -> Self
 pub fn u64::count_ones(self) -> u32
@@ -3066,8 +3073,6 @@ pub fn u64::leading_ones(self) -> u32
 pub fn u64::leading_zeros(self) -> u32
 pub fn u64::low_byte(self) -> u8
 pub fn u64::low_ones(u32) -> Self
-pub fn u64::not(self) -> Self
-pub fn u64::or(self, Self) -> Self
 pub fn u64::parity(self) -> bool
 pub fn u64::pdep(self, Self) -> Self
 pub fn u64::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -3075,8 +3080,6 @@ pub fn u64::pext(self, Self) -> Self
 pub fn u64::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u64::select_lowest(self, u32) -> u32
 pub fn u64::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u64::shl(self, u32) -> Self
-pub fn u64::shr(self, u32) -> Self
 pub fn u64::splat_byte(u8) -> Self
 pub fn u64::trailing_ones(self) -> u32
 pub fn u64::trailing_zeros(self) -> u32
@@ -3085,7 +3088,6 @@ pub fn u64::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u64::wrapping_add(self, Self) -> Self
 pub fn u64::wrapping_mul(self, Self) -> Self
 pub fn u64::wrapping_sub(self, Self) -> Self
-pub fn u64::xor(self, Self) -> Self
 pub fn u64::xor_scan(self) -> Self
 pub fn u64::xor_scan_down(self) -> Self
 pub fn u64::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -3097,7 +3099,6 @@ pub const u8::BITS: u32
 pub const u8::ONE: Self
 pub const u8::ONES: Self
 pub const u8::ZERO: Self
-pub fn u8::and(self, Self) -> Self
 pub fn u8::bit(self, u32) -> bool
 pub fn u8::clear_lowest_set(self) -> Self
 pub fn u8::count_ones(self) -> u32
@@ -3106,8 +3107,6 @@ pub fn u8::leading_ones(self) -> u32
 pub fn u8::leading_zeros(self) -> u32
 pub fn u8::low_byte(self) -> u8
 pub fn u8::low_ones(u32) -> Self
-pub fn u8::not(self) -> Self
-pub fn u8::or(self, Self) -> Self
 pub fn u8::parity(self) -> bool
 pub fn u8::pdep(self, Self) -> Self
 pub fn u8::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -3115,8 +3114,6 @@ pub fn u8::pext(self, Self) -> Self
 pub fn u8::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u8::select_lowest(self, u32) -> u32
 pub fn u8::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u8::shl(self, u32) -> Self
-pub fn u8::shr(self, u32) -> Self
 pub fn u8::splat_byte(u8) -> Self
 pub fn u8::trailing_ones(self) -> u32
 pub fn u8::trailing_zeros(self) -> u32
@@ -3125,7 +3122,6 @@ pub fn u8::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u8::wrapping_add(self, Self) -> Self
 pub fn u8::wrapping_mul(self, Self) -> Self
 pub fn u8::wrapping_sub(self, Self) -> Self
-pub fn u8::xor(self, Self) -> Self
 pub fn u8::xor_scan(self) -> Self
 pub fn u8::xor_scan_down(self) -> Self
 pub fn u8::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -3137,7 +3133,6 @@ pub const hakmem::wide::Wide<N>::BITS: u32
 pub const hakmem::wide::Wide<N>::ONE: Self
 pub const hakmem::wide::Wide<N>::ONES: Self
 pub const hakmem::wide::Wide<N>::ZERO: Self
-pub fn hakmem::wide::Wide<N>::and(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::bit(self, u32) -> bool
 pub fn hakmem::wide::Wide<N>::clear_lowest_set(self) -> Self
 pub fn hakmem::wide::Wide<N>::count_ones(self) -> u32
@@ -3146,8 +3141,6 @@ pub fn hakmem::wide::Wide<N>::leading_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::leading_zeros(self) -> u32
 pub fn hakmem::wide::Wide<N>::low_byte(self) -> u8
 pub fn hakmem::wide::Wide<N>::low_ones(u32) -> Self
-pub fn hakmem::wide::Wide<N>::not(self) -> Self
-pub fn hakmem::wide::Wide<N>::or(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::parity(self) -> bool
 pub fn hakmem::wide::Wide<N>::pdep(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -3155,8 +3148,6 @@ pub fn hakmem::wide::Wide<N>::pext(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::wide::Wide<N>::select_lowest(self, u32) -> u32
 pub fn hakmem::wide::Wide<N>::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
-pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 pub fn hakmem::wide::Wide<N>::splat_byte(u8) -> Self
 pub fn hakmem::wide::Wide<N>::trailing_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::trailing_zeros(self) -> u32
@@ -3165,7 +3156,6 @@ pub fn hakmem::wide::Wide<N>::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, S
 pub fn hakmem::wide::Wide<N>::wrapping_add(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_mul(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_sub(self, Self) -> Self
-pub fn hakmem::wide::Wide<N>::xor(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -3459,12 +3449,29 @@ impl<const N: usize> core::fmt::LowerHex for hakmem::wide::Wide<N>
 pub fn hakmem::wide::Wide<N>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl<const N: usize> core::fmt::UpperHex for hakmem::wide::Wide<N>
 pub fn hakmem::wide::Wide<N>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<const N: usize> core::ops::bit::BitAnd for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitand(self, Self) -> Self
+impl<const N: usize> core::ops::bit::BitOr for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitor(self, Self) -> Self
+impl<const N: usize> core::ops::bit::BitXor for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::bitxor(self, Self) -> Self
+impl<const N: usize> core::ops::bit::Not for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::not(self) -> Self
+impl<const N: usize> core::ops::bit::Shl<u32> for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
+impl<const N: usize> core::ops::bit::Shr<u32> for hakmem::wide::Wide<N>
+pub type hakmem::wide::Wide<N>::Output = hakmem::wide::Wide<N>
+pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 impl<const N: usize> hakmem::word::Word for hakmem::wide::Wide<N>
 pub const hakmem::wide::Wide<N>::BITS: u32
 pub const hakmem::wide::Wide<N>::ONE: Self
 pub const hakmem::wide::Wide<N>::ONES: Self
 pub const hakmem::wide::Wide<N>::ZERO: Self
-pub fn hakmem::wide::Wide<N>::and(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::bit(self, u32) -> bool
 pub fn hakmem::wide::Wide<N>::clear_lowest_set(self) -> Self
 pub fn hakmem::wide::Wide<N>::count_ones(self) -> u32
@@ -3473,8 +3480,6 @@ pub fn hakmem::wide::Wide<N>::leading_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::leading_zeros(self) -> u32
 pub fn hakmem::wide::Wide<N>::low_byte(self) -> u8
 pub fn hakmem::wide::Wide<N>::low_ones(u32) -> Self
-pub fn hakmem::wide::Wide<N>::not(self) -> Self
-pub fn hakmem::wide::Wide<N>::or(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::parity(self) -> bool
 pub fn hakmem::wide::Wide<N>::pdep(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -3482,8 +3487,6 @@ pub fn hakmem::wide::Wide<N>::pext(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::wide::Wide<N>::select_lowest(self, u32) -> u32
 pub fn hakmem::wide::Wide<N>::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
-pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 pub fn hakmem::wide::Wide<N>::splat_byte(u8) -> Self
 pub fn hakmem::wide::Wide<N>::trailing_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::trailing_zeros(self) -> u32
@@ -3492,7 +3495,6 @@ pub fn hakmem::wide::Wide<N>::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, S
 pub fn hakmem::wide::Wide<N>::wrapping_add(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_mul(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_sub(self, Self) -> Self
-pub fn hakmem::wide::Wide<N>::xor(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -3509,6 +3511,7 @@ impl<const N: usize> core::marker::UnsafeUnpin for hakmem::wide::Wide<N>
 impl<const N: usize> core::panic::unwind_safe::RefUnwindSafe for hakmem::wide::Wide<N>
 impl<const N: usize> core::panic::unwind_safe::UnwindSafe for hakmem::wide::Wide<N>
 pub trait hakmem::Bits: hakmem::word::Word
+pub fn hakmem::Bits::add_carry(self, Self, &mut bool) -> Self
 pub fn hakmem::Bits::below_lowest_set(self) -> Self
 pub fn hakmem::Bits::blend(self, Self, Self) -> Self
 pub fn hakmem::Bits::bytes_eq(self, u8) -> Self
@@ -3517,12 +3520,13 @@ pub fn hakmem::Bits::bytes_lt(self, u8) -> Self
 pub fn hakmem::Bits::clear_lowest_run(self) -> Self
 pub fn hakmem::Bits::compact(self, Self) -> Self
 pub fn hakmem::Bits::count_bytes_eq(self, u8) -> u32
+pub fn hakmem::Bits::delay(self, &mut bool) -> Self
 pub fn hakmem::Bits::delta_swap(self, Self, u32) -> Self
 pub fn hakmem::Bits::delta_xor(self) -> Self
 pub fn hakmem::Bits::expand(self, Self) -> Self
 pub fn hakmem::Bits::fill_down(self, Self, u32) -> Self
 pub fn hakmem::Bits::fill_up(self, Self, u32) -> Self
-pub fn hakmem::Bits::find_escaped(self, bool) -> (Self, bool)
+pub fn hakmem::Bits::find_escaped(self, &mut bool) -> Self
 pub fn hakmem::Bits::first_set(self) -> core::option::Option<u32>
 pub fn hakmem::Bits::first_zero_byte(self) -> core::option::Option<u32>
 pub fn hakmem::Bits::gather(self, Self, Self, u32) -> Self
@@ -3542,14 +3546,17 @@ pub fn hakmem::Bits::longest_run(self) -> u32
 pub fn hakmem::Bits::lowest_set_mask(self) -> Self
 pub fn hakmem::Bits::next_same_popcount(self) -> core::option::Option<Self>
 pub fn hakmem::Bits::next_subset(self, Self) -> core::option::Option<Self>
+pub fn hakmem::Bits::odd_in_runs(self, &mut bool) -> Self
 pub fn hakmem::Bits::positions(self) -> hakmem::set::Positions<Self>
 pub fn hakmem::Bits::prefix_or(self) -> Self
 pub fn hakmem::Bits::prefix_xor(self) -> Self
-pub fn hakmem::Bits::prefix_xor_carry(self, bool) -> (Self, bool)
+pub fn hakmem::Bits::prefix_xor_carry(self, &mut bool) -> Self
 pub fn hakmem::Bits::rank(self, u32) -> u32
 pub fn hakmem::Bits::round_down_pow2(self) -> core::option::Option<Self>
 pub fn hakmem::Bits::round_up_pow2(self) -> core::option::Option<Self>
 pub fn hakmem::Bits::run_starts(self, u32) -> Self
+pub fn hakmem::Bits::runs_from(self, Self, &mut bool) -> Self
+pub fn hakmem::Bits::scan_thru(self, Self, &mut bool) -> Self
 pub fn hakmem::Bits::select(self, u32) -> core::option::Option<u32>
 pub fn hakmem::Bits::set_lowest_zero(self) -> Self
 pub fn hakmem::Bits::signed_add_overflows(self, Self) -> bool
@@ -3561,6 +3568,7 @@ pub fn hakmem::Bits::ternary(self, Self, Self, u8) -> Self
 pub fn hakmem::Bits::up_to_lowest_set(self) -> Self
 pub fn hakmem::Bits::zero_bytes(self) -> Self
 impl<W: hakmem::word::Word> hakmem::bits::Bits for W
+pub fn W::add_carry(self, Self, &mut bool) -> Self
 pub fn W::below_lowest_set(self) -> Self
 pub fn W::blend(self, Self, Self) -> Self
 pub fn W::bytes_eq(self, u8) -> Self
@@ -3569,12 +3577,13 @@ pub fn W::bytes_lt(self, u8) -> Self
 pub fn W::clear_lowest_run(self) -> Self
 pub fn W::compact(self, Self) -> Self
 pub fn W::count_bytes_eq(self, u8) -> u32
+pub fn W::delay(self, &mut bool) -> Self
 pub fn W::delta_swap(self, Self, u32) -> Self
 pub fn W::delta_xor(self) -> Self
 pub fn W::expand(self, Self) -> Self
 pub fn W::fill_down(self, Self, u32) -> Self
 pub fn W::fill_up(self, Self, u32) -> Self
-pub fn W::find_escaped(self, bool) -> (Self, bool)
+pub fn W::find_escaped(self, &mut bool) -> Self
 pub fn W::first_set(self) -> core::option::Option<u32>
 pub fn W::first_zero_byte(self) -> core::option::Option<u32>
 pub fn W::gather(self, Self, Self, u32) -> Self
@@ -3594,14 +3603,17 @@ pub fn W::longest_run(self) -> u32
 pub fn W::lowest_set_mask(self) -> Self
 pub fn W::next_same_popcount(self) -> core::option::Option<Self>
 pub fn W::next_subset(self, Self) -> core::option::Option<Self>
+pub fn W::odd_in_runs(self, &mut bool) -> Self
 pub fn W::positions(self) -> hakmem::set::Positions<Self>
 pub fn W::prefix_or(self) -> Self
 pub fn W::prefix_xor(self) -> Self
-pub fn W::prefix_xor_carry(self, bool) -> (Self, bool)
+pub fn W::prefix_xor_carry(self, &mut bool) -> Self
 pub fn W::rank(self, u32) -> u32
 pub fn W::round_down_pow2(self) -> core::option::Option<Self>
 pub fn W::round_up_pow2(self) -> core::option::Option<Self>
 pub fn W::run_starts(self, u32) -> Self
+pub fn W::runs_from(self, Self, &mut bool) -> Self
+pub fn W::scan_thru(self, Self, &mut bool) -> Self
 pub fn W::select(self, u32) -> core::option::Option<u32>
 pub fn W::set_lowest_zero(self) -> Self
 pub fn W::signed_add_overflows(self, Self) -> bool
@@ -3672,7 +3684,7 @@ pub fn hakmem::hilbert3::Hilbert3<W>::decode(self) -> (W, W, W)
 pub fn hakmem::hilbert3::Hilbert3<W>::encode(W, W, W) -> Self
 pub fn hakmem::hilbert3::Hilbert3<W>::from_key(W) -> Self
 pub fn hakmem::hilbert3::Hilbert3<W>::key(self) -> W
-pub trait hakmem::Lanes: core::marker::Copy + core::cmp::Eq + core::fmt::Debug
+pub trait hakmem::Lanes: core::marker::Copy + core::cmp::Eq + core::fmt::Debug + hakmem::lanes::sealed::Sealed
 pub type hakmem::Lanes::Bitmask: hakmem::word::Word
 pub type hakmem::Lanes::Isa: hakmem::isa::Isa
 pub const hakmem::Lanes::LANES: usize
@@ -3699,6 +3711,7 @@ pub fn hakmem::Lanes::min(self, Self) -> Self
 pub fn hakmem::Lanes::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::Lanes::not(self) -> Self
 pub fn hakmem::Lanes::or(self, Self) -> Self
+pub fn hakmem::Lanes::permute(self, Self) -> Self
 pub fn hakmem::Lanes::reverse_bits(self) -> Self
 pub fn hakmem::Lanes::rotl(self, u32) -> Self
 pub fn hakmem::Lanes::rotr(self, u32) -> Self
@@ -3743,6 +3756,7 @@ pub fn hakmem::lanes::U8x8::min(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::not(self) -> Self
 pub fn hakmem::lanes::U8x8::or(self, Self) -> Self
+pub fn hakmem::lanes::U8x8::permute(self, Self) -> Self
 pub fn hakmem::lanes::U8x8::reverse_bits(self) -> Self
 pub fn hakmem::lanes::U8x8::rotl(self, u32) -> Self
 pub fn hakmem::lanes::U8x8::rotr(self, u32) -> Self
@@ -3787,6 +3801,7 @@ pub fn hakmem::lanes::Swar16<I>::min(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::not(self) -> Self
 pub fn hakmem::lanes::Swar16<I>::or(self, Self) -> Self
+pub fn hakmem::lanes::Swar16<I>::permute(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Swar16<I>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Swar16<I>::rotr(self, u32) -> Self
@@ -3831,6 +3846,7 @@ pub fn hakmem::lanes::X86x32<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x32<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x32<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x32<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x32<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x32<L>::rotr(self, u32) -> Self
@@ -3875,6 +3891,7 @@ pub fn hakmem::lanes::X86x64<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x64<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x64<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x64<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x64<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x64<L>::rotr(self, u32) -> Self
@@ -3919,6 +3936,7 @@ pub fn hakmem::lanes::X86x16<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::not(self) -> Self
 pub fn hakmem::lanes::X86x16<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::X86x16<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::X86x16<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::X86x16<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::X86x16<L>::rotr(self, u32) -> Self
@@ -3963,6 +3981,7 @@ pub fn hakmem::lanes::Pair<L>::min(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::mul_add_pairs(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::not(self) -> Self
 pub fn hakmem::lanes::Pair<L>::or(self, Self) -> Self
+pub fn hakmem::lanes::Pair<L>::permute(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::reverse_bits(self) -> Self
 pub fn hakmem::lanes::Pair<L>::rotl(self, u32) -> Self
 pub fn hakmem::lanes::Pair<L>::rotr(self, u32) -> Self
@@ -3980,12 +3999,11 @@ pub fn hakmem::lanes::Pair<L>::unpack_hi(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::xor(self, Self) -> Self
 pub fn hakmem::lanes::Pair<L>::zero(Self::Isa) -> Self
-pub trait hakmem::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static
+pub trait hakmem::Word: core::marker::Copy + core::cmp::Ord + core::hash::Hash + core::fmt::Debug + core::fmt::Binary + core::fmt::LowerHex + core::fmt::UpperHex + core::marker::Send + core::marker::Sync + 'static + core::ops::bit::BitAnd<Output = Self> + core::ops::bit::BitOr<Output = Self> + core::ops::bit::BitXor<Output = Self> + core::ops::bit::Not<Output = Self> + core::ops::bit::Shl<u32, Output = Self> + core::ops::bit::Shr<u32, Output = Self>
 pub const hakmem::Word::BITS: u32
 pub const hakmem::Word::ONE: Self
 pub const hakmem::Word::ONES: Self
 pub const hakmem::Word::ZERO: Self
-pub fn hakmem::Word::and(self, Self) -> Self
 pub fn hakmem::Word::bit(self, u32) -> bool
 pub fn hakmem::Word::clear_lowest_set(self) -> Self
 pub fn hakmem::Word::count_ones(self) -> u32
@@ -3994,8 +4012,6 @@ pub fn hakmem::Word::leading_ones(self) -> u32
 pub fn hakmem::Word::leading_zeros(self) -> u32
 pub fn hakmem::Word::low_byte(self) -> u8
 pub fn hakmem::Word::low_ones(u32) -> Self
-pub fn hakmem::Word::not(self) -> Self
-pub fn hakmem::Word::or(self, Self) -> Self
 pub fn hakmem::Word::parity(self) -> bool
 pub fn hakmem::Word::pdep(self, Self) -> Self
 pub fn hakmem::Word::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -4003,8 +4019,6 @@ pub fn hakmem::Word::pext(self, Self) -> Self
 pub fn hakmem::Word::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::Word::select_lowest(self, u32) -> u32
 pub fn hakmem::Word::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::Word::shl(self, u32) -> Self
-pub fn hakmem::Word::shr(self, u32) -> Self
 pub fn hakmem::Word::splat_byte(u8) -> Self
 pub fn hakmem::Word::trailing_ones(self) -> u32
 pub fn hakmem::Word::trailing_zeros(self) -> u32
@@ -4013,7 +4027,6 @@ pub fn hakmem::Word::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn hakmem::Word::wrapping_add(self, Self) -> Self
 pub fn hakmem::Word::wrapping_mul(self, Self) -> Self
 pub fn hakmem::Word::wrapping_sub(self, Self) -> Self
-pub fn hakmem::Word::xor(self, Self) -> Self
 pub fn hakmem::Word::xor_scan(self) -> Self
 pub fn hakmem::Word::xor_scan_down(self) -> Self
 pub fn hakmem::Word::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -4025,7 +4038,6 @@ pub const u128::BITS: u32
 pub const u128::ONE: Self
 pub const u128::ONES: Self
 pub const u128::ZERO: Self
-pub fn u128::and(self, Self) -> Self
 pub fn u128::bit(self, u32) -> bool
 pub fn u128::clear_lowest_set(self) -> Self
 pub fn u128::count_ones(self) -> u32
@@ -4034,8 +4046,6 @@ pub fn u128::leading_ones(self) -> u32
 pub fn u128::leading_zeros(self) -> u32
 pub fn u128::low_byte(self) -> u8
 pub fn u128::low_ones(u32) -> Self
-pub fn u128::not(self) -> Self
-pub fn u128::or(self, Self) -> Self
 pub fn u128::parity(self) -> bool
 pub fn u128::pdep(self, Self) -> Self
 pub fn u128::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -4043,8 +4053,6 @@ pub fn u128::pext(self, Self) -> Self
 pub fn u128::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u128::select_lowest(self, u32) -> u32
 pub fn u128::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u128::shl(self, u32) -> Self
-pub fn u128::shr(self, u32) -> Self
 pub fn u128::splat_byte(u8) -> Self
 pub fn u128::trailing_ones(self) -> u32
 pub fn u128::trailing_zeros(self) -> u32
@@ -4053,7 +4061,6 @@ pub fn u128::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u128::wrapping_add(self, Self) -> Self
 pub fn u128::wrapping_mul(self, Self) -> Self
 pub fn u128::wrapping_sub(self, Self) -> Self
-pub fn u128::xor(self, Self) -> Self
 pub fn u128::xor_scan(self) -> Self
 pub fn u128::xor_scan_down(self) -> Self
 pub fn u128::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -4065,7 +4072,6 @@ pub const u16::BITS: u32
 pub const u16::ONE: Self
 pub const u16::ONES: Self
 pub const u16::ZERO: Self
-pub fn u16::and(self, Self) -> Self
 pub fn u16::bit(self, u32) -> bool
 pub fn u16::clear_lowest_set(self) -> Self
 pub fn u16::count_ones(self) -> u32
@@ -4074,8 +4080,6 @@ pub fn u16::leading_ones(self) -> u32
 pub fn u16::leading_zeros(self) -> u32
 pub fn u16::low_byte(self) -> u8
 pub fn u16::low_ones(u32) -> Self
-pub fn u16::not(self) -> Self
-pub fn u16::or(self, Self) -> Self
 pub fn u16::parity(self) -> bool
 pub fn u16::pdep(self, Self) -> Self
 pub fn u16::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -4083,8 +4087,6 @@ pub fn u16::pext(self, Self) -> Self
 pub fn u16::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u16::select_lowest(self, u32) -> u32
 pub fn u16::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u16::shl(self, u32) -> Self
-pub fn u16::shr(self, u32) -> Self
 pub fn u16::splat_byte(u8) -> Self
 pub fn u16::trailing_ones(self) -> u32
 pub fn u16::trailing_zeros(self) -> u32
@@ -4093,7 +4095,6 @@ pub fn u16::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u16::wrapping_add(self, Self) -> Self
 pub fn u16::wrapping_mul(self, Self) -> Self
 pub fn u16::wrapping_sub(self, Self) -> Self
-pub fn u16::xor(self, Self) -> Self
 pub fn u16::xor_scan(self) -> Self
 pub fn u16::xor_scan_down(self) -> Self
 pub fn u16::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -4105,7 +4106,6 @@ pub const u32::BITS: u32
 pub const u32::ONE: Self
 pub const u32::ONES: Self
 pub const u32::ZERO: Self
-pub fn u32::and(self, Self) -> Self
 pub fn u32::bit(self, u32) -> bool
 pub fn u32::clear_lowest_set(self) -> Self
 pub fn u32::count_ones(self) -> u32
@@ -4114,8 +4114,6 @@ pub fn u32::leading_ones(self) -> u32
 pub fn u32::leading_zeros(self) -> u32
 pub fn u32::low_byte(self) -> u8
 pub fn u32::low_ones(u32) -> Self
-pub fn u32::not(self) -> Self
-pub fn u32::or(self, Self) -> Self
 pub fn u32::parity(self) -> bool
 pub fn u32::pdep(self, Self) -> Self
 pub fn u32::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -4123,8 +4121,6 @@ pub fn u32::pext(self, Self) -> Self
 pub fn u32::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u32::select_lowest(self, u32) -> u32
 pub fn u32::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u32::shl(self, u32) -> Self
-pub fn u32::shr(self, u32) -> Self
 pub fn u32::splat_byte(u8) -> Self
 pub fn u32::trailing_ones(self) -> u32
 pub fn u32::trailing_zeros(self) -> u32
@@ -4133,7 +4129,6 @@ pub fn u32::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u32::wrapping_add(self, Self) -> Self
 pub fn u32::wrapping_mul(self, Self) -> Self
 pub fn u32::wrapping_sub(self, Self) -> Self
-pub fn u32::xor(self, Self) -> Self
 pub fn u32::xor_scan(self) -> Self
 pub fn u32::xor_scan_down(self) -> Self
 pub fn u32::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -4145,7 +4140,6 @@ pub const u64::BITS: u32
 pub const u64::ONE: Self
 pub const u64::ONES: Self
 pub const u64::ZERO: Self
-pub fn u64::and(self, Self) -> Self
 pub fn u64::bit(self, u32) -> bool
 pub fn u64::clear_lowest_set(self) -> Self
 pub fn u64::count_ones(self) -> u32
@@ -4154,8 +4148,6 @@ pub fn u64::leading_ones(self) -> u32
 pub fn u64::leading_zeros(self) -> u32
 pub fn u64::low_byte(self) -> u8
 pub fn u64::low_ones(u32) -> Self
-pub fn u64::not(self) -> Self
-pub fn u64::or(self, Self) -> Self
 pub fn u64::parity(self) -> bool
 pub fn u64::pdep(self, Self) -> Self
 pub fn u64::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -4163,8 +4155,6 @@ pub fn u64::pext(self, Self) -> Self
 pub fn u64::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u64::select_lowest(self, u32) -> u32
 pub fn u64::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u64::shl(self, u32) -> Self
-pub fn u64::shr(self, u32) -> Self
 pub fn u64::splat_byte(u8) -> Self
 pub fn u64::trailing_ones(self) -> u32
 pub fn u64::trailing_zeros(self) -> u32
@@ -4173,7 +4163,6 @@ pub fn u64::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u64::wrapping_add(self, Self) -> Self
 pub fn u64::wrapping_mul(self, Self) -> Self
 pub fn u64::wrapping_sub(self, Self) -> Self
-pub fn u64::xor(self, Self) -> Self
 pub fn u64::xor_scan(self) -> Self
 pub fn u64::xor_scan_down(self) -> Self
 pub fn u64::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -4185,7 +4174,6 @@ pub const u8::BITS: u32
 pub const u8::ONE: Self
 pub const u8::ONES: Self
 pub const u8::ZERO: Self
-pub fn u8::and(self, Self) -> Self
 pub fn u8::bit(self, u32) -> bool
 pub fn u8::clear_lowest_set(self) -> Self
 pub fn u8::count_ones(self) -> u32
@@ -4194,8 +4182,6 @@ pub fn u8::leading_ones(self) -> u32
 pub fn u8::leading_zeros(self) -> u32
 pub fn u8::low_byte(self) -> u8
 pub fn u8::low_ones(u32) -> Self
-pub fn u8::not(self) -> Self
-pub fn u8::or(self, Self) -> Self
 pub fn u8::parity(self) -> bool
 pub fn u8::pdep(self, Self) -> Self
 pub fn u8::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -4203,8 +4189,6 @@ pub fn u8::pext(self, Self) -> Self
 pub fn u8::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn u8::select_lowest(self, u32) -> u32
 pub fn u8::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn u8::shl(self, u32) -> Self
-pub fn u8::shr(self, u32) -> Self
 pub fn u8::splat_byte(u8) -> Self
 pub fn u8::trailing_ones(self) -> u32
 pub fn u8::trailing_zeros(self) -> u32
@@ -4213,7 +4197,6 @@ pub fn u8::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, Self)
 pub fn u8::wrapping_add(self, Self) -> Self
 pub fn u8::wrapping_mul(self, Self) -> Self
 pub fn u8::wrapping_sub(self, Self) -> Self
-pub fn u8::xor(self, Self) -> Self
 pub fn u8::xor_scan(self) -> Self
 pub fn u8::xor_scan_down(self) -> Self
 pub fn u8::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -4225,7 +4208,6 @@ pub const hakmem::wide::Wide<N>::BITS: u32
 pub const hakmem::wide::Wide<N>::ONE: Self
 pub const hakmem::wide::Wide<N>::ONES: Self
 pub const hakmem::wide::Wide<N>::ZERO: Self
-pub fn hakmem::wide::Wide<N>::and(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::bit(self, u32) -> bool
 pub fn hakmem::wide::Wide<N>::clear_lowest_set(self) -> Self
 pub fn hakmem::wide::Wide<N>::count_ones(self) -> u32
@@ -4234,8 +4216,6 @@ pub fn hakmem::wide::Wide<N>::leading_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::leading_zeros(self) -> u32
 pub fn hakmem::wide::Wide<N>::low_byte(self) -> u8
 pub fn hakmem::wide::Wide<N>::low_ones(u32) -> Self
-pub fn hakmem::wide::Wide<N>::not(self) -> Self
-pub fn hakmem::wide::Wide<N>::or(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::parity(self) -> bool
 pub fn hakmem::wide::Wide<N>::pdep(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pdep_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
@@ -4243,8 +4223,6 @@ pub fn hakmem::wide::Wide<N>::pext(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::pext_in<I: hakmem::isa::Isa>(self, Self, I) -> Self
 pub fn hakmem::wide::Wide<N>::select_lowest(self, u32) -> u32
 pub fn hakmem::wide::Wide<N>::select_lowest_in<I: hakmem::isa::Isa>(self, u32, I) -> u32
-pub fn hakmem::wide::Wide<N>::shl(self, u32) -> Self
-pub fn hakmem::wide::Wide<N>::shr(self, u32) -> Self
 pub fn hakmem::wide::Wide<N>::splat_byte(u8) -> Self
 pub fn hakmem::wide::Wide<N>::trailing_ones(self) -> u32
 pub fn hakmem::wide::Wide<N>::trailing_zeros(self) -> u32
@@ -4253,7 +4231,6 @@ pub fn hakmem::wide::Wide<N>::unzip_in<I: hakmem::isa::Isa>(self, I) -> (Self, S
 pub fn hakmem::wide::Wide<N>::wrapping_add(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_mul(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::wrapping_sub(self, Self) -> Self
-pub fn hakmem::wide::Wide<N>::xor(self, Self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down(self) -> Self
 pub fn hakmem::wide::Wide<N>::xor_scan_down_in<I: hakmem::isa::Isa>(self, I) -> Self
@@ -4276,6 +4253,7 @@ pub fn hakmem::Words::rank_in<I: hakmem::isa::Isa>(&self, usize, I) -> usize
 pub fn hakmem::Words::select(&self, usize) -> core::option::Option<usize>
 pub fn hakmem::Words::select_in<I: hakmem::isa::Isa>(&self, usize, I) -> core::option::Option<usize>
 pub fn hakmem::Words::set_bit(&mut self, usize)
+pub fn hakmem::Words::window(&self, usize) -> Self::Word
 impl<W: hakmem::word::Word> hakmem::slice::Words for [W]
 pub type [W]::Word = W
 pub fn [W]::bit(&self, usize) -> bool
@@ -4292,3 +4270,4 @@ pub fn [W]::rank_in<I: hakmem::isa::Isa>(&self, usize, I) -> usize
 pub fn [W]::select(&self, usize) -> core::option::Option<usize>
 pub fn [W]::select_in<I: hakmem::isa::Isa>(&self, usize, I) -> core::option::Option<usize>
 pub fn [W]::set_bit(&mut self, usize)
+pub fn [W]::window(&self, usize) -> W

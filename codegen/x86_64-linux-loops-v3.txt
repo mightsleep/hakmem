@@ -1,4 +1,4 @@
-bigmin bigmin.rs:197  173 insns  znver5 31.9  x86-64-v3 45.2
+bigmin bigmin.rs:201  173 insns  znver5 31.9  x86-64-v3 45.2
   153  dilated::bigmin
   131    dilated::bigmin_in<u64>
   124      bigmin::morton_bigmin<u64>
@@ -6,30 +6,26 @@ bigmin bigmin.rs:197  173 insns  znver5 31.9  x86-64-v3 45.2
    16      bigmin::clip
     4      word::zip<u64> ×2 → word::zip_in<u64, isa::Native> → word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → x86::pdep_u64
    20  (not hakmem)
-bigmin bigmin.rs:279  51 insns  znver5 8.0  x86-64-v3 13.2
+bigmin bigmin.rs:287  51 insns  znver5 8.0  x86-64-v3 13.2
        calls bigmin::hilbert_bigmin::<u64>
    31  hilbert::bigmin
    17    bigmin::clip
    13      cover::inclusive
    20  (not hakmem)
-bigmin bigmin.rs:286  148 insns  znver5 28.7  x86-64-v3 41.2
+bigmin bigmin.rs:294  148 insns  znver5 28.7  x86-64-v3 41.2
   132  dilated::bigmin_in<u64>
   126    bigmin::morton_bigmin<u64>
    65      bigmin::halves<u64> ×2
-   17      word::and
     7      bigmin::lanes<u64>
-    7      word::or
-    3      word::not
     2      word::is_zero<u64>
     2      word::wrapping_sub
-    1      word::shl
    16  (not hakmem)
-bigmin bigmin.rs:196  22 insns  znver5 4.3  x86-64-v3 6.2
+bigmin bigmin.rs:200  22 insns  znver5 4.3  x86-64-v3 6.2
        calls bigmin::hilbert_bigmin::<u64>
     8  hilbert::bigmin_in<u64>
     2    bigmin::bounds<u64>
    14  (not hakmem)
-bigmin bigmin.rs:197  161 insns  znver5 31.9  x86-64-v3 42.2
+bigmin bigmin.rs:201  161 insns  znver5 31.9  x86-64-v3 42.2
   141  dilated::litmax
   118    dilated::litmax_in<u64>
   112      bigmin::morton_litmax<u64>
@@ -37,71 +33,49 @@ bigmin bigmin.rs:197  161 insns  znver5 31.9  x86-64-v3 42.2
    16      bigmin::clip
     6      word::zip<u64> ×2 → word::zip_in<u64, isa::Native> → word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → x86::pdep_u64
    20  (not hakmem)
-bigmin bigmin.rs:329  51 insns  znver5 8.0  x86-64-v3 13.2
+bigmin bigmin.rs:337  51 insns  znver5 8.0  x86-64-v3 13.2
        calls bigmin::hilbert_litmax::<u64>
    31  hilbert::litmax
    17    bigmin::clip
    13      cover::inclusive
    20  (not hakmem)
-bigmin bigmin.rs:332  142 insns  znver5 27.2  x86-64-v3 39.2
+bigmin bigmin.rs:340  142 insns  znver5 27.2  x86-64-v3 39.2
   126  dilated::litmax_in<u64>
   122    bigmin::morton_litmax<u64>
    61      bigmin::halves<u64> ×2
-   14      word::and
-    9      word::or
     7      bigmin::lanes<u64>
     3      word::wrapping_sub
     2      word::is_zero<u64>
-    1      word::shl
    16  (not hakmem)
-bigmin bigmin.rs:196  22 insns  znver5 4.3  x86-64-v3 6.2
+bigmin bigmin.rs:200  22 insns  znver5 4.3  x86-64-v3 6.2
        calls bigmin::hilbert_litmax::<u64>
     8  hilbert::litmax_in<u64>
     2    bigmin::bounds<u64>
    14  (not hakmem)
-bigmin bigmin.rs:220  128 insns  znver5 39.1  x86-64-v3 46.6
+bigmin bigmin.rs:224  128 insns  znver5 39.1  x86-64-v3 46.6
   123  dilated::bigmin_in<u64> → bigmin::morton_bigmin<u64>
    67    bigmin::halves<u64> ×2
    16      bigmin::below_top<u64> ×2
-   15      word::and
-   12      word::or
-   11      word::xor
-    6      word::not
     3      bigmin::ones_if<u64>
-   18    word::and
-    9    word::or
     8    bigmin::lanes<u64>
-    6      word::and
-    2      word::shr
-    3    word::not
     2    word::is_zero<u64>
     2    word::wrapping_sub
-    1    word::shl
     5  (not hakmem)
-bigmin bigmin.rs:221  14 insns  znver5 6.0  x86-64-v3 8.0
+bigmin bigmin.rs:225  14 insns  znver5 6.0  x86-64-v3 8.0
        calls bigmin::hilbert_bigmin::<u64>
     8  hilbert::bigmin_in<u64>
     1    bigmin::bounds<u64>
     6  (not hakmem)
-bigmin bigmin.rs:220  124 insns  znver5 33.0  x86-64-v3 44.1
+bigmin bigmin.rs:224  124 insns  znver5 33.0  x86-64-v3 44.1
   119  dilated::litmax_in<u64> → bigmin::morton_litmax<u64>
    65    bigmin::halves<u64> ×2
    17      bigmin::below_top<u64> ×2
-   13      word::or
-   12      word::xor
-    9      word::and
-    5      word::not
     3      bigmin::ones_if<u64>
-   16    word::and
-   12    word::or
     7    bigmin::lanes<u64>
-    5      word::and
-    2      word::shr
     3    word::wrapping_sub
     2    word::is_zero<u64>
-    1    word::shl
     5  (not hakmem)
-bigmin bigmin.rs:221  20 insns  znver5 6.1  x86-64-v3 7.2
+bigmin bigmin.rs:225  20 insns  znver5 6.1  x86-64-v3 7.2
        calls bigmin::hilbert_litmax::<u64>
     9  hilbert::litmax_in<u64>
     2    bigmin::bounds<u64>
@@ -110,27 +84,16 @@ hilbert hilbert.rs:199  14 insns  znver5 3.4  x86-64-v3 3.4
     5  dilated::encode<u64> → word::zip<u64>
     3    word::zip_in<u64, isa::Native>
     2      word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → x86::pdep_u64
-    1      word::or
     9  (not hakmem)
 hilbert hilbert.rs:215  146 insns  znver5 29.1  x86-64-v3 36.4
   137  hilbert::encode<u64>
   133    hilbert::from_morton<u64>
-   48      word::xor
-   38      word::and
-   38      word::shr
-    8      word::or
-    1      word::shl
     4    dilated::encode<u64> → word::zip<u64>
     2      word::zip_in<u64, isa::Native> → word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → x86::pdep_u64
     9  (not hakmem)
 hilbert hilbert.rs:262  117 insns  znver5 22.9  x86-64-v3 29.2
   106  hilbert::encode<u32>
   104    hilbert::from_morton<u32>
-   37      word::xor
-   30      word::shr
-   29      word::and
-    7      word::or
-    1      word::shl
     2    dilated::encode<u32> → word::zip<u32> → word::zip_in<u32, isa::Native> → word::pdep_in<isa::Native> ×2 → isa::pdep_u32 → x86::pdep_u32
    11  (not hakmem)
 hilbert hilbert.rs:907  16 insns  znver5 4.1  x86-64-v3 5.1
@@ -144,23 +107,15 @@ hilbert hilbert.rs:916  16 insns  znver5 4.1  x86-64-v3 5.1
 hilbert hilbert.rs:366  32 insns  znver5 6.1  x86-64-v3 7.9
    20  dilated::decode<u64>
    14    dilated::{closure#0}<u64> ×3
-    8      word::and
     6      dilated::to_int<u64, 3> → word::pext<u64> → word::pext_in<isa::Native> → isa::pext_u64 → x86::pext_u64
-    6    word::shr
    12  (not hakmem)
 hilbert hilbert.rs:374  226 insns  znver5 45.2  x86-64-v3 56.4
   213  hilbert3::decode<u64>
   202    hilbert3::to_morton<u64>
-   80      word::xor
-   56      hilbert3::gf4_mul<u64> ×3
-   39      word::shr
+   56      hilbert3::gf4_mul<u64>
    17      hilbert3::level_maps<u64>
-    5      word::and
-    3      word::or
-    2      word::shl
    11    dilated::decode<u64>
     8      dilated::{closure#0}<u64> ×3
-    3      word::shr
     1  hilbert3::from_index<u64>
    12  (not hakmem)
 hilbert hilbert.rs:391  16 insns  znver5 13.5  x86-64-v3 12.5
@@ -170,15 +125,12 @@ hilbert hilbert.rs:402  20 insns  znver5 4.8  x86-64-v3 4.9
     6  dilated::encode<u64>
     4    dilated::{closure#0}<u64> ×3
     3      dilated::from_int<u64, 3> → word::pdep<u64> → word::pdep_in<isa::Native> → isa::pdep_u64 → x86::pdep_u64
-    1      word::and
-    2    word::or
    14  (not hakmem)
 hilbert hilbert.rs:411  29 insns  znver5 6.6  x86-64-v3 6.8
        calls <hilbert3::Hilbert3<u64>>::from_morton
    15  hilbert3::encode<u64>
     7    dilated::encode<u64>
     5      dilated::{closure#0}<u64> ×3
-    2      word::or
    14  (not hakmem)
 hilbert hilbert.rs:430  14 insns  znver5 13.3  x86-64-v3 10.8
        calls <hilbert3::Hilbert3<u64>>::encode_columns
@@ -191,10 +143,6 @@ hilbert hilbert.rs:164  62 insns  znver5 11.3  x86-64-v3 15.7
    54  hilbert::decode<u64>
    52    hilbert::to_morton<u64>
    30      bits::suffix_xor<u64> ×2 → word::xor_scan_down<u64> → word::xor_scan_down_in<isa::Native> → isa::xor_scan_down_u64 → word::xor_smear_down<u64>
-   10      word::shr
-    7      word::xor
-    4      word::and
-    1      word::or
     2    dilated::decode<u64> → word::unzip<u64> → word::unzip_in<isa::Native> → isa::unzip_u64 → x86::pext_u64
     1  hilbert::from_index<u64>
     7  (not hakmem)
@@ -202,7 +150,6 @@ hilbert hilbert.rs:496  13 insns  znver5 3.4  x86-64-v3 3.1
     5  dilated::encode<u64> → word::zip<u64>
     3    word::zip_in<u64, isa::Native>
     2      word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → x86::pdep_u64
-    1      word::or
     8  (not hakmem)
 hilbert hilbert.rs:515  10 insns  znver5 3.1  x86-64-v3 3.1
     3  dilated::decode<u64> → word::unzip<u64> → word::unzip_in<isa::Native> → isa::unzip_u64
@@ -216,10 +163,6 @@ hilbert hilbert.rs:58  63 insns  znver5 11.7  x86-64-v3 16.1
    55  hilbert::decode<u64>
    53    hilbert::to_morton<u64>
    30      bits::suffix_xor<u64> ×2 → word::xor_scan_down<u64> → word::xor_scan_down_in<isa::Native> → isa::xor_scan_down_u64 → word::xor_smear_down<u64>
-   10      word::shr
-    7      word::xor
-    4      word::and
-    2      word::or
     2    dilated::decode<u64> → word::unzip<u64> → word::unzip_in<isa::Native> → isa::unzip_u64 → x86::pext_u64
     1  hilbert::from_index<u64>
     7  (not hakmem)
@@ -230,11 +173,6 @@ hilbert hilbert.rs:86  10 insns  znver5 3.1  x86-64-v3 3.1
 hilbert hilbert.rs:98  144 insns  znver5 27.5  x86-64-v3 36.2
   136  hilbert::encode<u64>
   132    hilbert::from_morton<u64>
-   48      word::xor
-   38      word::and
-   38      word::shr
-    7      word::or
-    1      word::shl
     4    dilated::encode<u64> → word::zip<u64>
     2      word::zip_in<u64, isa::Native> → word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → x86::pdep_u64
     8  (not hakmem)
@@ -242,29 +180,20 @@ hilbert hilbert.rs:133  13 insns  znver5 3.4  x86-64-v3 3.1
     5  dilated::encode<u64> → word::zip<u64>
     3    word::zip_in<u64, isa::Native>
     2      word::pdep_in<isa::Native> ×2 → isa::pdep_u64 → x86::pdep_u64
-    1      word::or
     8  (not hakmem)
 hilbert hilbert.rs:295  221 insns  znver5 45.1  x86-64-v3 55.9
   212  hilbert3::decode<u64>
   201    hilbert3::to_morton<u64>
-   79      word::xor
-   55      hilbert3::gf4_mul<u64> ×3
-   39      word::shr
+   55      hilbert3::gf4_mul<u64>
    18      hilbert3::level_maps<u64>
-    5      word::and
-    3      word::or
-    2      word::shl
    11    dilated::decode<u64>
     8      dilated::{closure#0}<u64> ×3
-    3      word::shr
     1  hilbert3::from_index<u64>
     8  (not hakmem)
 hilbert hilbert.rs:309  19 insns  znver5 4.1  x86-64-v3 4.6
    10  dilated::decode<u64>
     7    dilated::{closure#0}<u64> ×3
-    4      word::and
     3      dilated::to_int<u64, 3> → word::pext<u64> → word::pext_in<isa::Native> → isa::pext_u64 → x86::pext_u64
-    3    word::shr
     1  dilated::from_code<u64>
     8  (not hakmem)
 hilbert hilbert.rs:320  21 insns  znver5 4.8  x86-64-v3 4.9
@@ -272,31 +201,21 @@ hilbert hilbert.rs:320  21 insns  znver5 4.8  x86-64-v3 4.9
    11  hilbert3::encode<u64>
     6    dilated::encode<u64>
     4      dilated::{closure#0}<u64> ×3
-    2      word::or
    10  (not hakmem)
 hilbert hilbert.rs:338  20 insns  znver5 4.8  x86-64-v3 4.9
     7  dilated::encode<u64>
     4    dilated::{closure#0}<u64> ×3
     3      dilated::from_int<u64, 3> → word::pdep<u64> → word::pdep_in<isa::Native> → isa::pdep_u64 → x86::pdep_u64
-    1      word::and
-    3    word::or
    13  (not hakmem)
 incumbents incumbents.rs:90  16 insns  znver5 4.2  x86-64-v3 7.1
    16  myers::distance_in<u64> → myers::new<u64> → myers::fill
-    5    word::shl
 incumbents incumbents.rs:90  7 insns  znver5 1.5  x86-64-v3 2.1
     7  myers::distance_in<u64> → myers::new<u64> → myers::fill
-    1    word::shl
 incumbents incumbents.rs:90  32 insns  znver5 12.1  x86-64-v3 13.1
    32  myers::distance_in<u64>
    22    myers::step<u64>
-    9      word::or
-    4      word::and
-    2      word::not
     1      word::is_zero<u64>
-    1      word::shl
     1      word::wrapping_add
-    1      word::xor
 incumbents incumbents.rs:108  14 insns  znver5 6.1  x86-64-v3 6.0
        calls myers::distance_in::<wide::Wide<4>>
    14  (not hakmem)
@@ -305,19 +224,12 @@ incumbents incumbents.rs:116  14 insns  znver5 6.1  x86-64-v3 6.0
    14  (not hakmem)
 incumbents incumbents.rs:99  47 insns  znver5 12.1  x86-64-v3 24.1
    47  myers::distance_in<u128> → myers::new<u128> → myers::fill
-   28    word::shl
 incumbents incumbents.rs:99  15 insns  znver5 3.6  x86-64-v3 6.1
    15  myers::distance_in<u128> → myers::new<u128> → myers::fill
-    7    word::shl
 incumbents incumbents.rs:99  64 insns  znver5 14.3  x86-64-v3 19.7
    63  myers::distance_in<u128>
    52    myers::step<u128>
-   20      word::or
-   12      word::and
-    4      word::not
-    3      word::shl
     2      word::wrapping_add
-    2      word::xor
     1      word::is_zero<u128>
     1  (not hakmem)
 incumbents incumbents.rs:41  44 insns  znver5 8.2  x86-64-v3 12.2
