@@ -41,8 +41,8 @@
 <a href=#41 id=41 data-nosnippet>41</a>        <span class="kw">for </span>(i, c) <span class="kw">in </span>pattern.enumerate() {
 <a href=#42 id=42 data-nosnippet>42</a>            <span class="comment">// `i &lt; m &lt;= BITS`.
 <a href=#43 id=43 data-nosnippet>43</a>            </span><span class="attr">#[allow(clippy::cast_possible_truncation)]
-<a href=#44 id=44 data-nosnippet>44</a>            </span><span class="kw">let </span>bit = W::ONE.shl(i <span class="kw">as </span>u32);
-<a href=#45 id=45 data-nosnippet>45</a>            table[usize::from(c)] = table[usize::from(c)].or(bit);
+<a href=#44 id=44 data-nosnippet>44</a>            </span><span class="kw">let </span>bit = W::ONE &lt;&lt; i <span class="kw">as </span>u32;
+<a href=#45 id=45 data-nosnippet>45</a>            table[usize::from(c)] = table[usize::from(c)] | bit;
 <a href=#46 id=46 data-nosnippet>46</a>        }
 <a href=#47 id=47 data-nosnippet>47</a>        <span class="self">Self </span>{ table, m }
 <a href=#48 id=48 data-nosnippet>48</a>    }
@@ -61,7 +61,7 @@
 <a href=#61 id=61 data-nosnippet>61</a>        <span class="self">Self </span>{
 <a href=#62 id=62 data-nosnippet>62</a>            pv: W::ONES,
 <a href=#63 id=63 data-nosnippet>63</a>            mv: W::ZERO,
-<a href=#64 id=64 data-nosnippet>64</a>            top: W::ONE.shl(m - <span class="number">1</span>),
+<a href=#64 id=64 data-nosnippet>64</a>            top: (W::ONE &lt;&lt; (m - <span class="number">1</span>)),
 <a href=#65 id=65 data-nosnippet>65</a>        }
 <a href=#66 id=66 data-nosnippet>66</a>    }
 <a href=#67 id=67 data-nosnippet>67</a>
@@ -70,27 +70,27 @@
 <a href=#70 id=70 data-nosnippet>70</a>    /// `D[0][j] = j` (global) versus `0` (semi-global).
 <a href=#71 id=71 data-nosnippet>71</a>    </span><span class="attr">#[inline]
 <a href=#72 id=72 data-nosnippet>72</a>    </span><span class="kw">fn </span>step(<span class="kw-2">&amp;mut </span><span class="self">self</span>, eq: W, charge_start: bool) -&gt; i32 {
-<a href=#73 id=73 data-nosnippet>73</a>        <span class="kw">let </span>xv = eq.or(<span class="self">self</span>.mv);
-<a href=#74 id=74 data-nosnippet>74</a>        <span class="kw">let </span>xh = eq.and(<span class="self">self</span>.pv).wrapping_add(<span class="self">self</span>.pv).xor(<span class="self">self</span>.pv).or(eq);
-<a href=#75 id=75 data-nosnippet>75</a>        <span class="kw">let </span>ph = <span class="self">self</span>.mv.or(xh.or(<span class="self">self</span>.pv).not());
-<a href=#76 id=76 data-nosnippet>76</a>        <span class="kw">let </span>mh = <span class="self">self</span>.pv.and(xh);
+<a href=#73 id=73 data-nosnippet>73</a>        <span class="kw">let </span>xv = eq | <span class="self">self</span>.mv;
+<a href=#74 id=74 data-nosnippet>74</a>        <span class="kw">let </span>xh = ((eq &amp; <span class="self">self</span>.pv).wrapping_add(<span class="self">self</span>.pv) ^ <span class="self">self</span>.pv) | eq;
+<a href=#75 id=75 data-nosnippet>75</a>        <span class="kw">let </span>ph = <span class="self">self</span>.mv | !(xh | <span class="self">self</span>.pv);
+<a href=#76 id=76 data-nosnippet>76</a>        <span class="kw">let </span>mh = <span class="self">self</span>.pv &amp; xh;
 <a href=#77 id=77 data-nosnippet>77</a>
-<a href=#78 id=78 data-nosnippet>78</a>        <span class="kw">let </span>delta = <span class="kw">if </span>!ph.and(<span class="self">self</span>.top).is_zero() {
+<a href=#78 id=78 data-nosnippet>78</a>        <span class="kw">let </span>delta = <span class="kw">if </span>!(ph &amp; <span class="self">self</span>.top).is_zero() {
 <a href=#79 id=79 data-nosnippet>79</a>            <span class="number">1
-<a href=#80 id=80 data-nosnippet>80</a>        </span>} <span class="kw">else if </span>!mh.and(<span class="self">self</span>.top).is_zero() {
+<a href=#80 id=80 data-nosnippet>80</a>        </span>} <span class="kw">else if </span>!(mh &amp; <span class="self">self</span>.top).is_zero() {
 <a href=#81 id=81 data-nosnippet>81</a>            -<span class="number">1
 <a href=#82 id=82 data-nosnippet>82</a>        </span>} <span class="kw">else </span>{
 <a href=#83 id=83 data-nosnippet>83</a>            <span class="number">0
 <a href=#84 id=84 data-nosnippet>84</a>        </span>};
 <a href=#85 id=85 data-nosnippet>85</a>
 <a href=#86 id=86 data-nosnippet>86</a>        <span class="kw">let </span>ph = <span class="kw">if </span>charge_start {
-<a href=#87 id=87 data-nosnippet>87</a>            ph.shl(<span class="number">1</span>).or(W::ONE)
+<a href=#87 id=87 data-nosnippet>87</a>            (ph &lt;&lt; <span class="number">1</span>) | W::ONE
 <a href=#88 id=88 data-nosnippet>88</a>        } <span class="kw">else </span>{
-<a href=#89 id=89 data-nosnippet>89</a>            ph.shl(<span class="number">1</span>)
-<a href=#90 id=90 data-nosnippet>90</a>        };
-<a href=#91 id=91 data-nosnippet>91</a>        <span class="kw">let </span>mh = mh.shl(<span class="number">1</span>);
-<a href=#92 id=92 data-nosnippet>92</a>        <span class="self">self</span>.pv = mh.or(xv.or(ph).not());
-<a href=#93 id=93 data-nosnippet>93</a>        <span class="self">self</span>.mv = ph.and(xv);
+<a href=#89 id=89 data-nosnippet>89</a>            ph &lt;&lt; <span class="number">1
+<a href=#90 id=90 data-nosnippet>90</a>        </span>};
+<a href=#91 id=91 data-nosnippet>91</a>        <span class="kw">let </span>mh = mh &lt;&lt; <span class="number">1</span>;
+<a href=#92 id=92 data-nosnippet>92</a>        <span class="self">self</span>.pv = mh | !(xv | ph);
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="self">self</span>.mv = ph &amp; xv;
 <a href=#94 id=94 data-nosnippet>94</a>        delta
 <a href=#95 id=95 data-nosnippet>95</a>    }
 <a href=#96 id=96 data-nosnippet>96</a>}
