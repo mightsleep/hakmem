@@ -35,12 +35,12 @@ fn primitives<I: Isa, W: Word>(cpu: I, x: W, m: W) {
     let even = W::splat_byte(0x55);
     assert_eq!(
         cpu.unzip(x),
-        (reference::pext(x, even), reference::pext(x, even.shl(1))),
+        (reference::pext(x, even), reference::pext(x, even << 1)),
         "{cpu:?} unzip {x:x}"
     );
     assert_eq!(
         cpu.zip(x, m),
-        reference::pdep(x, even).or(reference::pdep(m, even).shl(1)),
+        (reference::pdep(x, even) | (reference::pdep(m, even) << 1)),
         "{cpu:?} zip {x:x} {m:x}"
     );
     assert_eq!(

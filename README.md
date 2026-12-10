@@ -26,7 +26,7 @@ bit tricks they are made of. `no_std`, no dependencies, stable Rust, no
 | 2D Morton keys from coordinates, 1024 points | **0.17 µs** | `zorder` 1.9 µs, 0.89 with its BMI2 path |
 | a rectangle as 16 sorted ranges of keys | 0.3 µs Morton, 1.1 µs Hilbert | |
 | can a block of keys hold a point of the rectangle | 10 to 100 ns | |
-| the next key of the rectangle, for a scan that met one outside it | **6.7 ns** Morton, 18 ns Hilbert | `zoc` 82 ns |
+| the next key of the rectangle, for a scan that met one outside it | **6.8 ns** Morton, 17 to 23 ns Hilbert | `zoc` 73 to 80 ns |
 | rank over 2^20 bits, 1024 queries | **1.3 µs** | `sux` 2.0 µs |
 | Levenshtein, 64-byte pattern over 1 KiB of text | **2.4 µs** | `strsim` 44 µs |
 
@@ -188,7 +188,7 @@ assert_eq!(0b0011u8.next_same_popcount(), Some(0b0101)); // Gosper's hack
 assert_eq!(0b0111_0110u32.longest_run(), 3);
 
 // simdjson's find_escaped: quotes preceded by an odd run of backslashes.
-let (escaped, _carry) = 0b01_1101_1010u16.find_escaped(false);
+let escaped = 0b01_1101_1010u16.find_escaped(&mut false);
 assert_eq!(escaped, 0b10_0000_0100);
 
 // Patterns wider than a register: `Wide<N>` is `[u64; N]` as one word,
@@ -457,18 +457,23 @@ and Hilbert has half as many runs:
 
 | Lazy scan, `u64` keys, `target-cpu=native` on Zen 5 | calls | per call | per rectangle |
 |---|---|---|---|
-| `Morton2::bigmin`, sides up to 64 | 64 | **6.7 ns** | **0.42 µs** |
-| `Morton2::bigmin_in` on a prepared `Rect2`, sides up to 64 | 64 | **6.3 ns** | **0.40 µs** |
-| `Hilbert2::bigmin`, sides up to 64 | 33 | 18 ns | 0.62 µs |
-| `zoc` 0.6 (Tropf and Herzog's loop), sides up to 64 | 64 | 82 ns | 5.2 µs |
-| `Morton2::bigmin`, sides up to 1024 | 1051 | **6.7 ns** | **7.1 µs** |
-| `Hilbert2::bigmin`, sides up to 1024 | 502 | 17 ns | 8.4 µs |
-| `zoc` 0.6, sides up to 1024 | 1051 | 77 ns | 81 µs |
+| `Morton2::bigmin`, sides up to 64 | 62 | **6.8 ns** | **0.42 µs** |
+| `Morton2::bigmin_in` on a prepared `Rect2`, sides up to 64 | 62 | **6.0 ns** | **0.37 µs** |
+| `Hilbert2::bigmin`, sides up to 64 | 33 | 23 ns | 0.74 µs |
+| `zoc` 0.6 (Tropf and Herzog's loop), sides up to 64 | 62 | 80 ns | 5.0 µs |
+| `Morton2::bigmin`, sides up to 1024 | 986 | **6.4 ns** | **6.3 µs** |
+| `Hilbert2::bigmin`, sides up to 1024 | 485 | 17 ns | 8.1 µs |
+| `zoc` 0.6, sides up to 1024 | 986 | 73 ns | 72 µs |
+
+The rows run 2048 and 128 rectangles. On a few hundred a branch
+predictor learns the sequence of calls, and the Hilbert kernel, which
+walks a data-dependent number of levels, reads a quarter faster than
+it is on bounds the core has not seen.
 
 Those calls do not wait for each other, and a core overlaps them. A
 scan cannot: it seeks to the answer and reads the next key before it
 asks again. With each call made to wait for the one before, Z-order
-takes 6.7 ns, Hilbert 19 to 21 and Tropf and Herzog's loop 62 to 99.
+takes 6.4 to 6.8 ns, Hilbert 18 to 24 and Tropf and Herzog's loop 60 to 111.
 
 ## Cookbook
 

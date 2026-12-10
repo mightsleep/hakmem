@@ -63,6 +63,21 @@ pub trait Words {
     /// If `i` is past the last word.
     fn clear_bit(&mut self, i: usize);
 
+    /// The `BITS` bits from position `i` on, the bit at `i` first: a
+    /// word of the stream wherever it starts. Positions past the last
+    /// word read as zero, and no word is read that is not there.
+    ///
+    /// ```
+    /// use hakmem::prelude::*;
+    ///
+    /// let words = [0xF0u8, 0x0F];
+    /// assert_eq!(words.window(0), 0xF0);
+    /// assert_eq!(words.window(4), 0xFF);
+    /// assert_eq!(words.window(12), 0x00);
+    /// ```
+    #[must_use]
+    fn window(&self, i: usize) -> Self::Word;
+
     /// Number of set bits in the whole slice.
     #[must_use]
     #[doc(alias("popcount"))]
@@ -159,7 +174,7 @@ impl<W: Word> Words for [W] {
     fn set_bit(&mut self, i: usize) {
         let bits = W::BITS as usize;
         let w = &mut self[i / bits];
-        *w = w.or(W::ONE.shl((i % bits) as u32));
+        *w = *w | (W::ONE << (i % bits) as u32);
     }
 
     #[allow(clippy::cast_possible_truncation)]
@@ -167,7 +182,20 @@ impl<W: Word> Words for [W] {
     fn clear_bit(&mut self, i: usize) {
         let bits = W::BITS as usize;
         let w = &mut self[i / bits];
-        *w = w.and(W::ONE.shl((i % bits) as u32).not());
+        *w = *w & !(W::ONE << (i % bits) as u32);
+    }
+
+    #[allow(clippy::cast_possible_truncation)]
+    #[inline]
+    fn window(&self, i: usize) -> W {
+        let bits = W::BITS as usize;
+        let (q, r) = (i / bits, (i % bits) as u32);
+        let word = |j: usize| self.get(j).copied().unwrap_or(W::ZERO);
+        if r == 0 {
+            word(q)
+        } else {
+            (word(q) >> r) | (word(q + 1) << (W::BITS - r))
+        }
     }
 
     #[inline]
@@ -250,7 +278,7 @@ impl<W: Word> Words for [W] {
         let first = self.get(wi)?;
         // `bit < BITS` fits a u32.
         #[allow(clippy::cast_possible_truncation)]
-        let masked = first.and(W::low_ones(bit as u32).not());
+        let masked = *first & !W::low_ones(bit as u32);
         if let Some(p) = masked.first_set() {
             return Some(wi * bits + p as usize);
         }

@@ -1,5 +1,69 @@
 # Changelog
 
+## 0.4.0, unreleased
+
+`Lanes` is sealed. A carrier is the registers of a level and the levels
+are hakmem's, as `Isa` has been from the start; a carrier written
+outside the crate could not reach a kernel written on a token. Sealed,
+the trait can grow. `Word` and `Bits` stay open: a word has laws, and
+`laws` is the acceptance test of a carrier written elsewhere. Breaking
+for an `impl Lanes` outside the crate; there is no replacement.
+
+`Lanes::permute`: lane `i` becomes `self[idx_i mod LANES]`. `shuffle`
+keeps PSHUFB's contract, a lane with its top bit set becomes zero, which
+on 64 lanes is a `vpmovb2m` and a masked `vpermb`; a caller whose
+indices are lanes pays for a test he does not need. `permute` is the
+plain `vpermb` there, and one AND before PSHUFB on 16 and 32 lanes.
+Three lookups a word of a grapheme classifier written on `U8x64` ran
+10 to 15 % slower with `shuffle` than on the intrinsics.
+
+`X86V4` now also asks for AVX-512 VBMI2, BITALG and VPOPCNTDQ, so a
+kernel under the token may use `vpcompressb`, `vpshufbitqmb` and the
+vector popcounts. No CPU loses the level: the ones with AVX-512 and
+without these (Skylake-X, Cascade Lake) have no VBMI, and Cannon Lake
+has no GFNI. `X86V4::FEATURES` is longer, and a build proves the level
+(`Native` in place of `X86V4` from `detect()`) only with the three new
+features enabled as well.
+
+A word as a piece of a stream. `Bits::delay`, `add_carry`, `scan_thru`
+and `runs_from` take `carry: &mut bool`, read what the word before left
+there and leave what the next one needs: the stream one position later,
+the sum of two streams as long numbers, Parabix's ScanThru (a marker on
+a class walks to the end of its run), and the runs that begin at chosen
+starts. The last two are one addition each, where `fill_up` at stride 1
+takes six rounds and stops at the top of the word. They come from a
+grapheme segmenter, whose rules are twelve lines of these.
+
+`prefix_xor_carry` and `find_escaped` take the carry the same way:
+`x.find_escaped(&mut carry)` returns the word, where
+`x.find_escaped(carry)` returned a pair. Breaking. A formula of ten
+streams reads with one carry a line; with pairs it did not.
+
+`Bits::odd_in_runs`: the second of every pair in a run, the odd places
+counted from zero, over a stream with one bit of carry (a run that
+comes in after a whole pair goes on as a new one would). It is GB12 and
+GB13 of the grapheme rules, where a run of regional indicators is flags,
+and it is what `find_escaped` always was: the character after a first
+backslash with no second. `find_escaped` is now written that way, with
+one addition where it had two, the same results and the same speed
+(1.45 ns a word either way; the chain through the carry is what it
+waits for).
+
+`Words::window(i)`: the `BITS` bits of a slice from bit `i` on, zeros
+past the end, no word read that is not there. What every reader of a bit
+stream writes first.
+
+`Word` has operators. `&`, `|`, `^`, `!`, and `<<` and `>>` by a `u32`
+are supertraits of `Word`, and the methods `and`, `or`, `xor`, `not`,
+`shl` and `shr` are gone: `(a & !b) | c` where it was
+`a.and(b.not()).or(c)`, for a type parameter as for a `u64`. Breaking
+twice. Code generic over `W: Word` changes its spelling, one call at a
+time and with nothing else to decide. A carrier written outside the
+crate writes the same six operations as six `impl` blocks from
+`core::ops` in place of six methods; the contract is the one the
+methods had, a shift amount below `BITS` included. `Lanes` keeps its
+methods.
+
 ## 0.3.0, 2026-12-08: A Fugue in Sixty-Four Lanes
 
 `Hilbert2::from_morton_in_place` with AVX-512 VBMI, and `encode_columns`

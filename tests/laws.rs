@@ -160,7 +160,7 @@ macro_rules! laws_for {
                 #[test]
                 fn next_same_popcount_matches_reference(x in $strategy) {
                     // The reference is a linear search; keep it near the answer.
-                    let x = hakmem::Word::or(x, hakmem::Word::shl($max, (BITS - 4).min(BITS - 1)));
+                    let x = x | ($max << (BITS - 4).min(BITS - 1));
                     prop_assert!(laws::next_same_popcount_matches_reference(x));
                 }
                 #[test]
@@ -182,6 +182,33 @@ macro_rules! laws_for {
                 #[test]
                 fn prefix_xor_carry_matches_reference(words in prop::collection::vec($strategy, 1..=4), c in any::<bool>()) {
                     prop_assert!(laws::prefix_xor_carry_matches_reference(&words, c));
+                }
+                #[test]
+                fn delay_matches_reference(words in prop::collection::vec($strategy, 1..=4), c in any::<bool>()) {
+                    prop_assert!(laws::delay_matches_reference(&words, c));
+                }
+                #[test]
+                fn add_carry_matches_reference(pairs in prop::collection::vec(($strategy, $strategy), 1..=4), c in any::<bool>()) {
+                    let (a, b): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
+                    prop_assert!(laws::add_carry_matches_reference(&a, &b, c));
+                }
+                #[test]
+                fn scan_thru_matches_reference(pairs in prop::collection::vec(($strategy, $strategy), 1..=4), c in any::<bool>()) {
+                    let (a, b): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
+                    prop_assert!(laws::scan_thru_matches_reference(&a, &b, c));
+                }
+                #[test]
+                fn runs_from_matches_reference(pairs in prop::collection::vec(($strategy, $strategy), 1..=4), c in any::<bool>()) {
+                    let (a, b): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
+                    prop_assert!(laws::runs_from_matches_reference(&a, &b, c));
+                }
+                #[test]
+                fn odd_in_runs_matches_reference(words in prop::collection::vec($strategy, 1..=4), c in any::<bool>()) {
+                    prop_assert!(laws::odd_in_runs_matches_reference(&words, c));
+                }
+                #[test]
+                fn slice_window_matches_reference(words in prop::collection::vec($strategy, 1..=4), i in 0usize..(5 * BITS as usize + 8)) {
+                    prop_assert!(laws::slice_window_matches_reference(&words, i));
                 }
                 // algebra: composition / homomorphisms
                 #[test]
@@ -315,7 +342,7 @@ macro_rules! laws_for {
                 #[test]
                 fn subsets_enumerate_each_once(m in $strategy) {
                     let small = <$t as hakmem::Word>::low_ones(12.min(BITS));
-                    prop_assert!(laws::subsets_enumerate_each_once(hakmem::Word::and(m, small)));
+                    prop_assert!(laws::subsets_enumerate_each_once(m & small));
                 }
                 #[test]
                 fn strided_gather_is_exact(x in $strategy, start in 0..BITS, stride in 1..BITS, k in 1u32..=8, target in 0..BITS) {
@@ -366,7 +393,7 @@ mod broadword_compress {
         let mut k = 0;
         while !mask.is_zero() {
             if x.bit(mask.trailing_zeros()) {
-                out = out.or(W::ONE.shl(k));
+                out = out | (W::ONE << k);
             }
             k += 1;
             mask = mask.clear_lowest_set();
@@ -379,7 +406,7 @@ mod broadword_compress {
         let mut k = 0;
         while !mask.is_zero() {
             if x.bit(k) {
-                out = out.or(W::ONE.shl(mask.trailing_zeros()));
+                out = out | (W::ONE << mask.trailing_zeros());
             }
             k += 1;
             mask = mask.clear_lowest_set();

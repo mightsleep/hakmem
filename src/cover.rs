@@ -158,11 +158,9 @@ trait Sink<W: Word> {
         while m != 0 {
             let p = m.trailing_zeros();
             let len = (m >> p).trailing_ones();
-            let first = key.or(small::<W>(p).shl(span));
+            let first = key | (small::<W>(p) << span);
             // `(p + len) << span` is one past the node at the top.
-            let last = key
-                .or(small::<W>(p + len - 1).shl(span))
-                .or(W::low_ones(span));
+            let last = key | (small::<W>(p + len - 1) << span) | W::low_ones(span);
             self.emit(first, last);
             m &= !(u64::MAX >> (64 - len) << p);
         }
@@ -284,7 +282,7 @@ fn threshold<W: Word>(
     let mut need = close - below;
     let bits = b as u32;
     // Below 16 the value is its own class.
-    let class = |g: W| usize::from(if bits > 4 { g.shr(bits - 4) } else { g }.low_byte() & 7);
+    let class = |g: W| usize::from(if bits > 4 { g >> (bits - 4) } else { g }.low_byte() & 7);
     let (mut count, mut lo, mut hi) = ([0usize; 8], [W::ONES; 8], [W::ZERO; 8]);
     for i in 0..gaps {
         let g = get(v, i);
@@ -353,7 +351,7 @@ impl<W: Word> Sink<W> for Merge<'_, W> {
 #[inline]
 pub(crate) fn small<W: Word>(v: u32) -> W {
     debug_assert!(v < 256);
-    W::splat_byte(v as u8).and(W::low_ones(8))
+    W::splat_byte(v as u8) & W::low_ones(8)
 }
 
 /// Bits up to the highest set one; 0 for 0.
@@ -371,7 +369,7 @@ fn from_usize<W: Word>(v: usize) -> W {
     let mut w = W::ZERO;
     let mut i = 0;
     while i < usize::BITS && i < W::BITS {
-        w = w.or(small::<W>(((v >> i) & 0xFF) as u32).shl(i));
+        w = w | (small::<W>(((v >> i) & 0xFF) as u32) << i);
         i += 8;
     }
     w
@@ -412,13 +410,13 @@ fn axis<W: Word>(o: W, (a, b): (W, W), below: u32, k: u32) -> (usize, usize) {
     let d = b.wrapping_sub(o);
     // The last column met and one past the last one inside, which ends
     // where `b + 1` starts.
-    let met = clamp(d.shr(below)).min(n - 1);
-    let past = clamp(d.wrapping_add(W::ONE).shr(below)).min(n);
+    let met = clamp(d >> below).min(n - 1);
+    let past = clamp(d.wrapping_add(W::ONE) >> below).min(n);
     let (first_met, first_in) = if a > o {
         let d = a.wrapping_sub(o);
         (
-            clamp(d.shr(below)),
-            clamp(d.wrapping_sub(W::ONE).shr(below)) + 1,
+            clamp(d >> below),
+            clamp(d.wrapping_sub(W::ONE) >> below) + 1,
         )
     } else {
         (0, 0)
@@ -463,18 +461,16 @@ fn walk<W: Word, C: Quadrants, S: Sink<W>>(
         let p = rest.trailing_zeros();
         if inside >> p & 1 == 1 {
             let run = (inside >> p).trailing_ones();
-            let first = key.or(small::<W>(p).shl(span));
-            let last = key
-                .or(small::<W>(p + run - 1).shl(span))
-                .or(W::low_ones(span));
+            let first = key | (small::<W>(p) << span);
+            let last = key | (small::<W>(p + run - 1) << span) | W::low_ones(span);
             sink.emit(first, last);
             rest &= !(u64::MAX >> (64 - run) << p);
         } else {
             let (cx, cy, next) = C::child(k, frame, p);
-            let child_key = key.or(small::<W>(p).shl(span));
+            let child_key = key | (small::<W>(p) << span);
             let child = (
-                ox.or(small::<W>(cx.into()).shl(below)),
-                oy.or(small::<W>(cy.into()).shl(below)),
+                ox | (small::<W>(cx.into()) << below),
+                oy | (small::<W>(cy.into()) << below),
             );
             walk::<W, C, S>(r, below, stop, child_key, child, next, sink);
             rest &= rest - 1;
@@ -535,24 +531,24 @@ pub(crate) fn cover<W: Word, C: Quadrants>(
     // The least aligned node holding the rectangle: above it every cover
     // is that one node, so the walks start there, found by one descent
     // along the path of a corner.
-    let top_level = bitlen(x0.xor(x1).or(y0.xor(y1)));
+    let top_level = bitlen((x0 ^ x1) | (y0 ^ y1));
     let (mut key, mut frame) = (W::ZERO, 0);
     let mut level = levels;
     while level > top_level {
         level -= 1;
         let bit = |v: W| u8::from(v.bit(level));
         let (digit, below) = C::digit(frame, bit(x0), bit(y0));
-        key = key.or(small::<W>(digit.into()).shl(2 * level));
+        key = key | (small::<W>(digit.into()) << (2 * level));
         frame = below;
     }
     let context = C::context(&r);
     let stop = depth::<W, C>(levels, &r, top_level, out.len().saturating_mul(2), &context);
     if stop == top_level {
-        out[0] = (key, key.or(W::low_ones(2 * top_level)));
+        out[0] = (key, key | W::low_ones(2 * top_level));
         return 1;
     }
-    let above = W::low_ones(top_level).not();
-    let origin = (x0.and(above), y0.and(above));
+    let above = !W::low_ones(top_level);
+    let origin = (x0 & above, y0 & above);
     // The gaps of that cover, and the threshold that leaves `budget`
     // runs: the largest `budget - 1` gaps stay open.
     let mut gaps = Gaps {
@@ -622,22 +618,19 @@ fn meets<W: Word, C: Quadrants>(
     };
     let (first_met, first_in) = if a > key {
         let d = a.wrapping_sub(key);
-        (
-            clamp(d.shr(span)),
-            clamp(d.wrapping_sub(W::ONE).shr(span)) + 1,
-        )
+        (clamp(d >> span), clamp(d.wrapping_sub(W::ONE) >> span) + 1)
     } else {
         (0, 0)
     };
     // The node meets `a..=b`, so `b` is at or past its first key.
     let d = b.wrapping_sub(key);
-    let last_met = clamp(d.shr(span)).min(n - 1);
+    let last_met = clamp(d >> span).min(n - 1);
     // One past the last descendant inside: where `b + 1` starts, or all
     // of them when `b` is at or past the node's end.
     let past = if d >= W::low_ones(2 * level) {
         n
     } else {
-        clamp(d.wrapping_add(W::ONE).shr(span)).min(n)
+        clamp(d.wrapping_add(W::ONE) >> span).min(n)
     };
     let keys_met = bits(first_met, last_met);
     let keys_in = if past == 0 {
@@ -657,10 +650,10 @@ fn meets<W: Word, C: Quadrants>(
     while rest != 0 {
         let p = rest.trailing_zeros();
         let (cx, cy, next) = C::child(k, frame, p);
-        let child_key = key.or(small::<W>(p).shl(span));
+        let child_key = key | (small::<W>(p) << span);
         let child = (
-            ox.or(small::<W>(cx.into()).shl(below)),
-            oy.or(small::<W>(cy.into()).shl(below)),
+            ox | (small::<W>(cx.into()) << below),
+            oy | (small::<W>(cy.into()) << below),
         );
         if meets::<W, C>(r, (a, b), below, child_key, child, next) {
             return true;
@@ -758,7 +751,7 @@ mod tests {
     /// The closed form against the walk, at every depth below the top.
     fn agree<W: Word, C: Quadrants>(r: &Rect<W>) -> bool {
         let levels = W::BITS / 2;
-        let top = super::bitlen(r.x0.xor(r.x1).or(r.y0.xor(r.y1)));
+        let top = super::bitlen((r.x0 ^ r.x1) | (r.y0 ^ r.y1));
         let context = C::context(r);
         (0..top).all(|s| {
             // The walk starts at the root here; the digits above the

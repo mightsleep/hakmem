@@ -464,13 +464,16 @@ x86_level! {
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 x86_level! {
-    /// x86-64-v4, VBMI and GFNI: Ice Lake, Zen 4 and later.
+    /// x86-64-v4 with VBMI, VBMI2, BITALG, VPOPCNTDQ and GFNI: Ice Lake,
+    /// Zen 4 and later.
     ///
     /// Everything [`X86V3`](super::X86V3) has, the AVX-512 VBMI batch kernels, and
     /// byte maps in one `gf2p8affineqb` (shifts, rotates and bit reversal
-    /// of the lanes included).
+    /// of the lanes included). VBMI2, BITALG and VPOPCNTDQ are here for
+    /// the caller's kernels under the token (`vpcompressb`,
+    /// `vpshufbitqmb`, `vpopcnt`): every CPU with VBMI and GFNI has them.
     x86v4, X86V4,
-    "sse3,ssse3,sse4.1,sse4.2,popcnt,cmpxchg16b,avx,avx2,bmi1,bmi2,fma,lzcnt,movbe,f16c,xsave,pclmulqdq,avx512f,avx512dq,avx512cd,avx512bw,avx512vl,avx512vbmi,gfni",
+    "sse3,ssse3,sse4.1,sse4.2,popcnt,cmpxchg16b,avx,avx2,bmi1,bmi2,fma,lzcnt,movbe,f16c,xsave,pclmulqdq,avx512f,avx512dq,avx512cd,avx512bw,avx512vl,avx512vbmi,avx512vbmi2,avx512bitalg,avx512vpopcntdq,gfni",
     crate::cpu::x86v4, gfni = true, bmi2 = true, clmul = true,
     u8x32 = crate::lanes::X86x32<Self>, u8x64 = crate::lanes::X86x64<Self>
 }

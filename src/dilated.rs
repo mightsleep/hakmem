@@ -63,7 +63,7 @@ impl<W: Word, const D: u32> Dilated<W, D> {
         let mut m = W::ZERO;
         let mut i = 0;
         while i < W::BITS {
-            m = m.or(W::ONE.shl(i));
+            m = m | (W::ONE << i);
             i += D;
         }
         m
@@ -97,7 +97,7 @@ impl<W: Word, const D: u32> Dilated<W, D> {
     #[must_use]
     pub fn from_bits(bits: W) -> Self {
         debug_assert!(
-            bits.and(Self::mask().not()).is_zero(),
+            (bits & !Self::mask()).is_zero(),
             "bits outside dilation mask"
         );
         Self(bits)
@@ -116,7 +116,7 @@ impl<W: Word, const D: u32> Dilated<W, D> {
     #[must_use]
     pub fn incr(self) -> Self {
         let m = Self::mask();
-        Self(self.0.or(m.not()).wrapping_add(W::ONE).and(m))
+        Self((self.0 | !m).wrapping_add(W::ONE) & m)
     }
 
     /// `self - 1` in dilated space, wrapping: the borrow tunnels through
@@ -124,7 +124,7 @@ impl<W: Word, const D: u32> Dilated<W, D> {
     #[inline]
     #[must_use]
     pub fn decr(self) -> Self {
-        Self(self.0.wrapping_sub(W::ONE).and(Self::mask()))
+        Self(self.0.wrapping_sub(W::ONE) & Self::mask())
     }
 
     /// `self + other` in dilated space, wrapping.
@@ -132,7 +132,7 @@ impl<W: Word, const D: u32> Dilated<W, D> {
     #[must_use]
     pub fn wrapping_add(self, other: Self) -> Self {
         let m = Self::mask();
-        Self(self.0.or(m.not()).wrapping_add(other.0).and(m))
+        Self((self.0 | !m).wrapping_add(other.0) & m)
     }
 }
 
@@ -189,28 +189,28 @@ impl<W: Word> Morton2<W> {
     #[inline]
     #[must_use]
     pub fn x(self) -> Dilated<W, 2> {
-        Dilated::from_bits(self.0.and(Dilated::<W, 2>::mask()))
+        Dilated::from_bits(self.0 & Dilated::<W, 2>::mask())
     }
 
     /// The `y` coordinate, still dilated.
     #[inline]
     #[must_use]
     pub fn y(self) -> Dilated<W, 2> {
-        Dilated::from_bits(self.0.shr(1).and(Dilated::<W, 2>::mask()))
+        Dilated::from_bits((self.0 >> 1) & Dilated::<W, 2>::mask())
     }
 
     /// Replaces the `x` coordinate.
     #[inline]
     #[must_use]
     pub fn with_x(self, x: Dilated<W, 2>) -> Self {
-        Self(self.0.and(Dilated::<W, 2>::mask().not()).or(x.bits()))
+        Self((self.0 & !Dilated::<W, 2>::mask()) | x.bits())
     }
 
     /// Replaces the `y` coordinate.
     #[inline]
     #[must_use]
     pub fn with_y(self, y: Dilated<W, 2>) -> Self {
-        Self(self.0.and(Dilated::<W, 2>::mask()).or(y.bits().shl(1)))
+        Self((self.0 & Dilated::<W, 2>::mask()) | (y.bits() << 1))
     }
 
     /// The code of `(x + 1, y)`, wrapping.
@@ -253,8 +253,8 @@ impl<W: Word> Morton3<W> {
     #[must_use]
     pub fn encode(x: W, y: W, z: W) -> Self {
         let side = W::low_ones(Self::LEVELS);
-        let d = |v: W| Dilated::<W, 3>::from_int(v.and(side)).bits();
-        Self(d(x).or(d(y).shl(1)).or(d(z).shl(2)))
+        let d = |v: W| Dilated::<W, 3>::from_int(v & side).bits();
+        Self(d(x) | (d(y) << 1) | (d(z) << 2))
     }
 
     /// Splits the code back into `(x, y, z)`.
@@ -262,8 +262,8 @@ impl<W: Word> Morton3<W> {
     #[must_use]
     pub fn decode(self) -> (W, W, W) {
         let lane = Dilated::<W, 3>::mask();
-        let u = |v: W| Dilated::<W, 3>::from_bits(v.and(lane)).to_int();
-        (u(self.0), u(self.0.shr(1)), u(self.0.shr(2)))
+        let u = |v: W| Dilated::<W, 3>::from_bits(v & lane).to_int();
+        (u(self.0), u(self.0 >> 1), u(self.0 >> 2))
     }
 
     /// Wraps an existing code.
@@ -370,11 +370,7 @@ impl Quadrants for ZQuadrants {
     fn context<W: Word>(_: &Rect<W>) {}
 
     fn runs<W: Word>(levels: u32, r: &Rect<W>, s: u32, (): &()) -> W {
-        z_runs(
-            (r.x0.shr(s), r.x1.shr(s)),
-            (r.y0.shr(s), r.y1.shr(s)),
-            levels - s,
-        )
+        z_runs((r.x0 >> s, r.x1 >> s), (r.y0 >> s, r.y1 >> s), levels - s)
     }
 }
 
@@ -394,7 +390,7 @@ fn z_runs<W: Word>((x0, x1): (W, W), (y0, y1): (W, W), levels: u32) -> W {
             if v < r {
                 W::ZERO
             } else {
-                v.wrapping_sub(r).shr(m).wrapping_add(W::ONE)
+                (v.wrapping_sub(r) >> m).wrapping_add(W::ONE)
             }
         };
         let before = if a.is_zero() {
@@ -408,12 +404,12 @@ fn z_runs<W: Word>((x0, x1): (W, W), (y0, y1): (W, W), levels: u32) -> W {
     // once its low `m` bits are filled.
     let spills = |(a, b): (W, W), m: u32| {
         let low = W::low_ones(m);
-        b.and(low.not()) >= a && b.and(low) != low
+        (b & !low) >= a && (b & low) != low
     };
     let one = |c: bool| if c { W::ONE } else { W::ZERO };
     let mut n = one(x0.is_zero() && y0.is_zero());
     for t in 0..levels {
-        let half = W::ONE.shl(t);
+        let half = W::ONE << t;
         // Lowest set bit in x, at t: the columns with that bit, times
         // the rows with none below it.
         let near = x0.trailing_zeros() == t;

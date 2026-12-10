@@ -90,16 +90,29 @@ kernel needed a dozen imports, and an umbrella trait cannot fix that,
 because a supertrait's methods are not in scope through the subtrait.
 The domain grouping survives as section headings inside `bits.rs`.
 
+A combinator over a stream of words takes `carry: &mut bool`: it reads
+what the word before left and leaves what the next one needs. One shape
+for all of them (`delay`, `add_carry`, `scan_thru`, `runs_from`,
+`prefix_xor_carry`, `find_escaped`), so a formula of ten streams is ten
+lines with a carry each. The first two of these returned a pair in 0.2
+and 0.3; a pair has to be taken apart and bound again on every line,
+and the third operation would have invented a third shape.
+
 Primitives keep the names `std` uses (`count_ones`, `trailing_zeros`),
 with the instruction names in the documentation, because a Rust
 programmer searches for the `std` name.
 
 ### 2.4 Carriers: words, lanes and byte maps
 
-`Word` is open: a carrier is one `impl` block, with portable defaults
-for everything that can be derived (the bitwise operations, shifts,
-wrapping arithmetic, counts, `pext`, `pdep`, `select_lowest`, the XOR
-scans, `zip`, `unzip`). It is implemented for `u8` through `u128` and
+`Word` is open: a carrier is one `impl` block and the six bitwise
+operators (`&`, `|`, `^`, `!`, `<<` and `>>` by a `u32`), with portable
+defaults for everything that can be derived (counts, `pext`, `pdep`,
+`select_lowest`, the XOR scans, `zip`, `unzip`). The operators are
+supertraits and not methods: a formula over `W: Word` reads as the same
+formula over `u64` does, and `Word` asks for them as it asks for `Ord`
+and `Binary`, at the start, because asking later would break every
+carrier written meanwhile. Until 0.4 they were methods (`a.and(b)`),
+and twelve rules in a row did not read. It is implemented for `u8` through `u128` and
 for `Wide<N>`, which is `[u64; N]` treated as one word: carries
 propagate across limbs and shifts cross limb boundaries, at `N` limb
 operations per operation. `Wide<N>` is the test that a word need not be
@@ -115,6 +128,19 @@ lane mask into a `Word`. That bridge is where simdjson's first stage
 hands its masks to its second. The carriers are `U8x8` (SWAR in a
 `u64`, used by the exhaustive tests) and sixteen lanes per instruction
 set (SSSE3, NEON, or two SWAR halves).
+
+`Lanes` is sealed, and `Word` is not, on purpose. A word has laws, and
+a carrier written elsewhere either meets them or does not: `laws` is
+its acceptance test. Lanes have instructions, and those belong to a
+level; the carrier is the level's associated type and `Isa` is sealed
+for the same reason. A foreign carrier could not reach a kernel written
+on a token anyway. Sealed, the trait can grow an operation without
+breaking anyone; opening it later breaks nothing.
+
+The lanes end in bits. A register can be loaded, computed on and folded
+into a `Word`; it cannot be stored. A kernel whose result is bytes (the
+Hilbert planes, a classifier that writes classes) is written on the
+intrinsics of its level, here and in the crates that use this one.
 
 Under the lanes sits `Affine8`: affine maps on the bits of a byte, 8×8
 matrices over GF(2) with a constant. Every byte shift, rotate, reversal
@@ -197,7 +223,8 @@ Choices within this, and why:
 
 - **Levels, not features.** Tokens are the psABI levels plus the
   extensions the crate uses: `X86V2`, `X86V3` (with PCLMULQDQ), `X86V4`
-  (with VBMI and GFNI). Every separate feature doubles the combinations
+  (with VBMI, VBMI2, BITALG, VPOPCNTDQ and GFNI: what Ice Lake and Zen 4
+  both have). Every separate feature doubles the combinations
   a dispatch monomorphises; pulp, fearless_simd, multiversion and
   Highway settled on levels for the same reason. The cost is visible:
   a CPU with VBMI and no GFNI (Cannon Lake) gets the AVX2 kernels.
@@ -336,8 +363,8 @@ node on each axis) takes the first child that meets the rectangle, one
 load a level from a 1 024-entry table that a `const fn` builds from the
 encode's level map. `litmax` mirrors both. In a lazy scan on `u64` a
 call is 6.7 ns on Z-order, about 130 instructions at five a cycle, and
-16 to 18 ns on Hilbert, which makes about half the calls: Z-order is
-15 to 30 % cheaper per rectangle, Hilbert seeks half as often. Tropf
+17 to 23 ns on Hilbert, which makes about half the calls: Z-order is
+20 to 45 % cheaper per rectangle, Hilbert seeks half as often. Tropf
 and Herzog's loop takes 60 to 80 ns, a branch a level on the data.
 
 ## 5. How we check it
@@ -429,6 +456,7 @@ a type and a law, and tests it on every carrier.
 | `select` with PDEP | Pandey, Bender and Johnson, 2017 |
 | `select` without PDEP | Vigna, 2008 |
 | `prefix_xor` by carry-less multiply; `find_escaped` | Langdale and Lemire, simdjson, 2019 |
+| `scan_thru`, and addition as the scan of a stream | Cameron et al., Parabix: *Bitwise data parallelism in regular expression matching*, 2014 |
 | `fill_up`, `fill_down` | Kogge and Stone, 1973, as used for sliding attacks on bitboards |
 | `Dilated`, `Morton2` | Morton, 1966; Raman and Wise, 2008 |
 | `Hilbert2::to_morton` | Hacker's Delight 16-2, the parallel-prefix form of Lam and Shapiro's state machine (1994) |

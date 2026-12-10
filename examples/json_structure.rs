@@ -43,12 +43,10 @@ fn structure(json: &[u8]) -> Vec<usize> {
         block[..chunk.len()].copy_from_slice(chunk);
         let (structural, quotes, backslashes) = masks(&block);
         // Both scans carry into the next block the same way.
-        let escaped;
-        (escaped, escape_carry) = backslashes.find_escaped(escape_carry);
+        let escaped = backslashes.find_escaped(&mut escape_carry);
         // Inside a string: an odd number of unescaped quotes at or
         // before the byte, this block and every one before.
-        let strings;
-        (strings, in_string) = (quotes & !escaped).prefix_xor_carry(in_string);
+        let strings = (quotes & !escaped).prefix_xor_carry(&mut in_string);
         out.extend(
             (structural & !strings)
                 .positions()

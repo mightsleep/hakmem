@@ -28,9 +28,10 @@ use crate::isa::{Isa, Native};
 /// carrier as its acceptance test, the way `tests/laws.rs` does for
 /// [`Wide<N>`](crate::Wide).
 ///
-/// Shift amounts passed to [`shl`](Word::shl) / [`shr`](Word::shr)
-/// must be `< BITS`; combinators in this crate uphold that by
-/// construction and debug-assert it, and a carrier may assume it.
+/// The bitwise operations are the operators: `&`, `|`, `^`, `!`, and
+/// `<<` and `>>` by a `u32`, logical. A shift amount must be `< BITS`;
+/// combinators in this crate uphold that by construction, and a
+/// carrier may assume it.
 ///
 /// `BITS` is a multiple of 8 and at most `2^16`: the byte combinators
 /// read bytes, and [`expand_broadword`] keeps one mask per halving
@@ -59,6 +60,12 @@ pub trait Word:
     + Send
     + Sync
     + 'static
+    + core::ops::BitAnd<Output = Self>
+    + core::ops::BitOr<Output = Self>
+    + core::ops::BitXor<Output = Self>
+    + core::ops::Not<Output = Self>
+    + core::ops::Shl<u32, Output = Self>
+    + core::ops::Shr<u32, Output = Self>
 {
     /// Width in bits.
     const BITS: u32;
@@ -68,25 +75,6 @@ pub trait Word:
     const ONE: Self;
     /// All bits set.
     const ONES: Self;
-
-    /// Bitwise AND.
-    #[must_use]
-    fn and(self, other: Self) -> Self;
-    /// Bitwise OR.
-    #[must_use]
-    fn or(self, other: Self) -> Self;
-    /// Bitwise XOR.
-    #[must_use]
-    fn xor(self, other: Self) -> Self;
-    /// Bitwise NOT.
-    #[must_use]
-    fn not(self) -> Self;
-    /// Logical shift left by `n < BITS`.
-    #[must_use]
-    fn shl(self, n: u32) -> Self;
-    /// Logical shift right by `n < BITS`.
-    #[must_use]
-    fn shr(self, n: u32) -> Self;
 
     /// The carry chain: wrapping addition.
     #[must_use]
@@ -122,7 +110,7 @@ pub trait Word:
     #[doc(alias("blsr"))]
     #[inline]
     fn clear_lowest_set(self) -> Self {
-        self.and(self.wrapping_sub(Self::ONE))
+        self & self.wrapping_sub(Self::ONE)
     }
 
     /// Parallel bit extract (PEXT): gathers the bits of `self` at the
@@ -218,14 +206,14 @@ pub trait Word:
         // The odd bits shifted down and compacted under the even mask:
         // a compress under the odd mask itself takes a round more.
         let even = Self::splat_byte(0x55);
-        (self.pext_in(even, isa), self.shr(1).pext_in(even, isa))
+        (self.pext_in(even, isa), (self >> 1).pext_in(even, isa))
     }
     /// [`zip`](Word::zip) with the instructions of `isa`.
     #[must_use]
     #[inline]
     fn zip_in<I: Isa>(self, other: Self, isa: I) -> Self {
         let even = Self::splat_byte(0x55);
-        self.pdep_in(even, isa).or(other.pdep_in(even, isa).shl(1))
+        self.pdep_in(even, isa) | (other.pdep_in(even, isa) << 1)
     }
     /// [`select_lowest`](Word::select_lowest) with the instructions of
     /// `isa`. The provided loop takes `k` steps, so a carrier overrides it.
@@ -262,7 +250,7 @@ pub trait Word:
         if n >= Self::BITS {
             Self::ONES
         } else {
-            Self::ONE.shl(n).wrapping_sub(Self::ONE)
+            (Self::ONE << n).wrapping_sub(Self::ONE)
         }
     }
 
@@ -277,7 +265,7 @@ pub trait Word:
     #[inline]
     #[must_use]
     fn bit(self, i: u32) -> bool {
-        !self.shr(i).and(Self::ONE).is_zero()
+        !((self >> i) & Self::ONE).is_zero()
     }
 
     /// `true` when an odd number of bits is set.
@@ -291,14 +279,14 @@ pub trait Word:
     #[inline]
     #[must_use]
     fn trailing_ones(self) -> u32 {
-        self.not().trailing_zeros()
+        (!self).trailing_zeros()
     }
 
     /// Number of consecutive set bits from the top downward.
     #[inline]
     #[must_use]
     fn leading_ones(self) -> u32 {
-        self.not().leading_zeros()
+        (!self).leading_zeros()
     }
 }
 
@@ -358,16 +346,16 @@ pub(crate) const fn gather_even_u64(x: u64) -> u64 {
 #[inline]
 #[must_use]
 pub fn compress_broadword<W: Word>(x: W, mut mask: W) -> W {
-    let mut x = x.and(mask);
-    let mut mk = mask.not().shl(1); // zeros to the right of each bit
+    let mut x = x & mask;
+    let mut mk = !mask << 1; // zeros to the right of each bit
     let mut i = 0;
     while (1u32 << i) < W::BITS {
         let mp = mk.xor_scan(); // parity of those zeros, per bit
-        let mv = mp.and(mask); // bits that move this round
-        mask = mask.xor(mv).or(mv.shr(1u32 << i));
-        let t = x.and(mv);
-        x = x.xor(t).or(t.shr(1u32 << i));
-        mk = mk.and(mp.not());
+        let mv = mp & mask; // bits that move this round
+        mask = (mask ^ mv) | (mv >> (1u32 << i));
+        let t = x & mv;
+        x = (x ^ t) | (t >> (1u32 << i));
+        mk = mk & !mp;
         i += 1;
     }
     x
@@ -390,22 +378,22 @@ pub fn expand_broadword<W: Word>(x: W, mask: W) -> W {
     const { assert!(W::BITS <= 1 << 16, "expand_broadword: BITS above 2^16") };
     let mut moves = [W::ZERO; 16];
     let mut m = mask;
-    let mut mk = mask.not().shl(1);
+    let mut mk = !mask << 1;
     let mut rounds = 0;
     while (1u32 << rounds) < W::BITS {
         let mp = mk.xor_scan();
-        let mv = mp.and(m);
+        let mv = mp & m;
         moves[rounds] = mv;
-        m = m.xor(mv).or(mv.shr(1u32 << rounds));
-        mk = mk.and(mp.not());
+        m = (m ^ mv) | (mv >> (1u32 << rounds));
+        mk = mk & !mp;
         rounds += 1;
     }
     let mut x = x;
     for i in (0..rounds).rev() {
         let mv = moves[i];
-        x = x.and(mv.not()).or(x.shl(1u32 << i).and(mv));
+        x = (x & !mv) | ((x << (1u32 << i)) & mv);
     }
-    x.and(mask)
+    x & mask
 }
 
 /// Log-depth XOR smear: `x ^= x << 1; x ^= x << 2; …`.
@@ -413,7 +401,7 @@ pub fn expand_broadword<W: Word>(x: W, mask: W) -> W {
 pub(crate) fn xor_smear<W: Word>(mut x: W) -> W {
     let mut s = 1;
     while s < W::BITS {
-        x = x.xor(x.shl(s));
+        x = x ^ (x << s);
         s <<= 1;
     }
     x
@@ -424,7 +412,7 @@ pub(crate) fn xor_smear<W: Word>(mut x: W) -> W {
 pub(crate) fn xor_smear_down<W: Word>(mut x: W) -> W {
     let mut s = 1;
     while s < W::BITS {
-        x = x.xor(x.shr(s));
+        x = x ^ (x >> s);
         s <<= 1;
     }
     x
@@ -496,34 +484,6 @@ macro_rules! impl_word_core {
         const ZERO: Self = 0;
         const ONE: Self = 1;
         const ONES: Self = <$t>::MAX;
-
-        #[inline]
-        fn and(self, other: Self) -> Self {
-            self & other
-        }
-        #[inline]
-        fn or(self, other: Self) -> Self {
-            self | other
-        }
-        #[inline]
-        fn xor(self, other: Self) -> Self {
-            self ^ other
-        }
-        #[inline]
-        fn not(self) -> Self {
-            !self
-        }
-
-        #[inline]
-        fn shl(self, n: u32) -> Self {
-            debug_assert!(n < Self::BITS, "shift {n} >= width {}", Self::BITS);
-            self << n
-        }
-        #[inline]
-        fn shr(self, n: u32) -> Self {
-            debug_assert!(n < Self::BITS, "shift {n} >= width {}", Self::BITS);
-            self >> n
-        }
 
         #[inline]
         fn wrapping_add(self, other: Self) -> Self {

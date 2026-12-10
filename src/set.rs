@@ -43,7 +43,7 @@ impl<W: Word> DoubleEndedIterator for Positions<W> {
     #[inline]
     fn next_back(&mut self) -> Option<u32> {
         let p = self.0.last_set()?;
-        self.0 = self.0.xor(W::ONE.shl(p));
+        self.0 = self.0 ^ (W::ONE << p);
         Some(p)
     }
 }

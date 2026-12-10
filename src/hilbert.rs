@@ -95,7 +95,7 @@ impl<W: Word> Hilbert2<W> {
     pub fn encode_order(x: W, y: W, order: u32) -> Self {
         debug_assert!(order <= Self::LEVELS, "order {order} > {}", Self::LEVELS);
         debug_assert!(
-            x.and(W::low_ones(order).not()).is_zero() && y.and(W::low_ones(order).not()).is_zero(),
+            (x & !W::low_ones(order)).is_zero() && (y & !W::low_ones(order)).is_zero(),
             "coordinates above 2^{order}"
         );
         if (Self::LEVELS - order) & 1 == 0 {
@@ -112,7 +112,7 @@ impl<W: Word> Hilbert2<W> {
     pub fn decode_order(self, order: u32) -> (W, W) {
         debug_assert!(order <= Self::LEVELS, "order {order} > {}", Self::LEVELS);
         debug_assert!(
-            self.0.and(W::low_ones(2 * order).not()).is_zero(),
+            (self.0 & !W::low_ones(2 * order)).is_zero(),
             "index above 4^{order}"
         );
         let (x, y) = self.decode();
@@ -153,40 +153,40 @@ impl<W: Word> Hilbert2<W> {
     pub fn from_morton(morton: Morton2<W>) -> Self {
         let code = morton.code();
         let lanes = Dilated::<W, 2>::mask();
-        let x = code.and(lanes);
-        let y = code.shr(1).and(lanes);
-        let lo = x.xor(y);
-        let not_lo = lo.xor(lanes);
-        let neither = x.or(y).xor(lanes);
-        let x_only = x.and(y.xor(lanes));
+        let x = code & lanes;
+        let y = (code >> 1) & lanes;
+        let lo = x ^ y;
+        let not_lo = lo ^ lanes;
+        let neither = (x | y) ^ lanes;
+        let x_only = x & (y ^ lanes);
         // Windows of two levels, composed by hand: their linear parts
         // are products of two involutions, which lie in the cyclic
         // group of order three, GF(4)*. From here on every window is
         // `v ↦ m·v + t` over GF(4), `m` in `(ma, mb)`, `t` in `(ta, tb)`,
         // and a round is one multiplication in GF(4) per word pair.
-        let mut ma = lo.or(not_lo.shr(2));
-        let mut mb = lo.shr(2).xor(lo);
-        let mut ta = neither.shr(2).xor(not_lo.and(x_only.shr(2))).xor(neither);
-        let mut tb = lo.and(neither.shr(2)).xor(x_only.shr(2)).xor(x_only);
+        let mut ma = lo | (not_lo >> 2);
+        let mut mb = (lo >> 2) ^ lo;
+        let mut ta = (neither >> 2) ^ (not_lo & (x_only >> 2)) ^ neither;
+        let mut tb = (lo & (neither >> 2)) ^ (x_only >> 2) ^ x_only;
         let mut step = 4;
         while step < W::BITS {
             let (pa, pb, pc, pd) = (ma, mb, ta, tb);
-            let (qa, qb, qc, qd) = (pa.shr(step), pb.shr(step), pc.shr(step), pd.shr(step));
+            let (qa, qb, qc, qd) = (pa >> step, pb >> step, pc >> step, pd >> step);
             // `t ^= m · t'`: `(a + bω)(c' + d'ω)` with `ω² = ω + 1`.
-            ta = pc.xor(pa.and(qc)).xor(pb.and(qd));
-            tb = pd.xor(pb.and(qc)).xor(pa.xor(pb).and(qd));
+            ta = pc ^ (pa & qc) ^ (pb & qd);
+            tb = pd ^ (pb & qc) ^ ((pa ^ pb) & qd);
             // `m ·= m'`, not needed after the last round.
             if step * 2 < W::BITS {
-                ma = pa.and(qa).xor(pb.and(qb));
-                mb = pa.and(qb).xor(pb.and(qa.xor(qb)));
+                ma = (pa & qa) ^ (pb & qb);
+                mb = (pa & qb) ^ (pb & (qa ^ qb));
             }
             step <<= 1;
         }
         // The frames, read off the translations of the products above.
-        let swap_like = ta.xor(ta.shr(2));
-        let flip_like = tb.xor(tb.shr(2));
-        let hi = flip_like.or(lo.or(swap_like).xor(lanes));
-        Self(lo.or(hi.shl(1)))
+        let swap_like = ta ^ (ta >> 2);
+        let flip_like = tb ^ (tb >> 2);
+        let hi = flip_like | ((lo | swap_like) ^ lanes);
+        Self(lo | (hi << 1))
     }
 
     /// To the Morton code of the same cell: the levels read back out
@@ -201,16 +201,16 @@ impl<W: Word> Hilbert2<W> {
     #[must_use]
     pub fn to_morton(self) -> Morton2<W> {
         let lanes = Dilated::<W, 2>::mask();
-        let s_lo = self.0.and(lanes);
-        let s_hi = self.0.shr(1).and(lanes);
+        let s_lo = self.0 & lanes;
+        let s_hi = (self.0 >> 1) & lanes;
         // Even bits of a suffix XOR over one lane hold the inclusive
         // parity; odd bit `2i + 1` the parity over the levels strictly
         // above `i`, the exclusive scan for free.
-        let swap = s_hi.xor(s_lo).xor(lanes).suffix_xor().shr(1).and(lanes);
-        let flip = s_hi.and(s_lo).suffix_xor().shr(1).and(lanes);
-        let x = flip.xor(s_hi).xor(swap.and(s_lo));
-        let y = x.xor(s_lo);
-        Morton2::from_code(x.or(y.shl(1)))
+        let swap = ((s_hi ^ s_lo ^ lanes).suffix_xor() >> 1) & lanes;
+        let flip = ((s_hi & s_lo).suffix_xor() >> 1) & lanes;
+        let x = flip ^ s_hi ^ (swap & s_lo);
+        let y = x ^ s_lo;
+        Morton2::from_code(x | (y << 1))
     }
 }
 
@@ -682,10 +682,10 @@ fn frame<W: Word>(h: W, l: u32) -> u8 {
         return 0;
     }
     let even = W::splat_byte(0x55);
-    let (hi, lo) = (h.shr(1).and(even), h.and(even));
-    let above = W::low_ones(2 * l).not().and(even);
-    let swap = hi.xor(lo).not().and(above).parity();
-    let flip = hi.and(lo).and(above).parity();
+    let (hi, lo) = ((h >> 1) & even, h & even);
+    let above = !W::low_ones(2 * l) & even;
+    let swap = (!(hi ^ lo) & above).parity();
+    let flip = (hi & lo & above).parity();
     u8::from(swap) | u8::from(flip) << 1
 }
 
@@ -718,17 +718,17 @@ fn side<W: Word>(
     (lo, hi): (W, W),
     (lo_corner, hi_corner): (W, W),
 ) -> W {
-    if line.is_zero() || !line.shr(levels).is_zero() {
+    if line.is_zero() || !(line >> levels).is_zero() {
         return W::ZERO;
     }
     let lvl = line.trailing_zeros() + 1;
-    let node = line.shr(lvl);
-    let (c0, c1) = (lo.shr(lvl), hi.shr(lvl));
+    let node = line >> lvl;
+    let (c0, c1) = (lo >> lvl, hi >> lvl);
     let next = &NEXT[axis];
     let mut n = W::ZERO;
     let first = c0.wrapping_add(W::ONE);
     if c1 > first {
-        let depth = crate::cover::bitlen(c0.xor(c1));
+        let depth = crate::cover::bitlen(c0 ^ c1);
         let mut weight = PER[axis][up as usize].map(|v| small::<W>(v.into()));
         let (mut to_last, mut to_first) = ([W::ZERO; 4], [W::ZERO; 4]);
         for j in 0..depth {
@@ -742,24 +742,24 @@ fn side<W: Word>(
                 let [zero, one] = next[g][fixed].map(|v| usize::from(v) & 3);
                 w[g] = weight[zero].wrapping_add(weight[one]);
                 let (la, lb) = (if a { one } else { zero }, if b { one } else { zero });
-                l[g] = weight[zero].and(ma).wrapping_add(to_last[la]);
-                f[g] = weight[zero].and(mb).wrapping_add(to_first[lb]);
+                l[g] = (weight[zero] & ma).wrapping_add(to_last[la]);
+                f[g] = (weight[zero] & mb).wrapping_add(to_first[lb]);
             }
             (weight, to_last, to_first) = (w, l, f);
         }
         let top = frame(lo_corner, lvl + depth + s) as usize;
         n = to_last[top].wrapping_sub(to_first[top]);
     }
-    let h = W::ONE.shl(lvl - 1);
+    let h = W::ONE << (lvl - 1);
     let offsets = [
         W::ZERO,
         h.wrapping_sub(W::ONE),
         h,
-        h.shl(1).wrapping_sub(W::ONE),
+        (h << 1).wrapping_sub(W::ONE),
     ];
     let end = |c: W, corner: W| {
         let at = AT[axis][usize::from(up)][frame(corner, lvl + s) as usize];
-        let origin = c.shl(lvl);
+        let origin = c << lvl;
         let mut n = W::ZERO;
         for (count, offset) in at.into_iter().zip(offsets) {
             let pos = origin.wrapping_add(offset);
@@ -803,7 +803,7 @@ impl Quadrants for HilbertQuadrants {
     /// rectangle across a side, or at the origin; four sides.
     fn runs<W: Word>(levels: u32, r: &Rect<W>, s: u32, corners: &[W; 4]) -> W {
         let levels = levels - s;
-        let (x0, x1, y0, y1) = (r.x0.shr(s), r.x1.shr(s), r.y0.shr(s), r.y1.shr(s));
+        let (x0, x1, y0, y1) = (r.x0 >> s, r.x1 >> s, r.y0 >> s, r.y1 >> s);
         let top = W::low_ones(levels);
         let [h00, h10, h01, h11] = *corners;
         let mut n = if x0.is_zero() && y0.is_zero() {

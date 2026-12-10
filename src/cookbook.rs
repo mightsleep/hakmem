@@ -13,7 +13,7 @@
 //!
 //! | shape | combinators | what it does to the container |
 //! |---|---|---|
-//! | map | `and`, `or`, `xor`, `not`, `delta_swap` | every cell independently, or a fixed permutation |
+//! | map | `&`, `\|`, `^`, `!`, `delta_swap` | every cell independently, or a fixed permutation |
 //! | scan | `wrapping_add`, `prefix_xor`, `prefix_or`, `fill_up` | information flows along the word (the carry chain is the scan primitive) |
 //! | filter | `compact`, `expand` | keep the cells a mask selects, in order |
 //! | reduce | `count_ones`, `trailing_zeros`, `select`, `longest_run` | one number out |
@@ -44,9 +44,11 @@
 //! number of backslashes are escaped and do not count.
 //!
 //! **Decomposition.** Escaped positions are the ends of odd-length
-//! backslash runs: [`crate::Bits::find_escaped`], a carry-chain trick, runs
-//! starting on even and on odd positions are added separately, so each
-//! run's end parity falls out of an alternating mask. Real quotes are
+//! backslash runs: [`crate::Bits::find_escaped`]. A run is pairs, and the
+//! seconds of the pairs are [`crate::Bits::odd_in_runs`]: the runs that
+//! begin on an even position, found whole by one addition, have them on
+//! odd positions and the others on even ones. What is escaped follows a
+//! first that has no second. Real quotes are
 //! `quotes & !escaped`. Each real quote *toggles* the in-string state,
 //! and a toggle mask becomes a region mask by [`crate::Bits::prefix_xor`]
 //! (PCLMULQDQ by all-ones, or a smear).
@@ -58,7 +60,7 @@
 //! // index:   0 1 2 3 4 5 6 7
 //! let quotes: u8 = 0b0101_0010;
 //! let backslashes: u8 = 0b0000_1000;
-//! let (escaped, _carry) = backslashes.find_escaped(false);
+//! let escaped = backslashes.find_escaped(&mut false);
 //! let real = quotes & !escaped; // the quote at 4 is escaped
 //! let inside = real.prefix_xor();
 //! assert_eq!(inside, 0b0011_1110); // bytes 1..=5 are in the string
@@ -71,7 +73,7 @@
 //! which is why two independent toggle masks can be combined first and
 //! scanned once.
 //!
-//! **Cost.** `find_escaped` is ~14 operations with two additions;
+//! **Cost.** `find_escaped` is about a dozen operations with one addition;
 //! `prefix_xor` is one instruction with PCLMULQDQ, six otherwise. Per
 //! 64 bytes of text.
 //!
@@ -717,9 +719,9 @@
 //! the coordinates through PEXT and PDEP, cost 180 instructions.
 //! Hilbert: the decode's two suffix XORs, the same first phase with
 //! selects, then at most one table load per level below the node,
-//! which in a lazy scan is a handful; 16 to 18 ns a call, 23 to 25
+//! which in a lazy scan is a handful; 17 to 23 ns a call, 23 to 25
 //! without BMI2. Hilbert makes about half the calls per rectangle, so
-//! a scan costs Z-order 15 to 30 % less, and Hilbert seeks half as
+//! a scan costs Z-order 20 to 45 % less, and Hilbert seeks half as
 //! often, which is what decides when a seek is a cache miss or a page.
 //! Tropf and Herzog's loop is a branch a level on the data, 60 to 80
 //! ns a call on the same scan (`benches/bigmin.rs`).

@@ -368,6 +368,26 @@ fn u8_u16_catalogue_all_inputs() {
                     laws::find_escaped_matches_reference(&[x, y], c),
                     "x={x} y={y} c={c}"
                 );
+                assert!(
+                    laws::delay_matches_reference(&[x, y], c),
+                    "x={x} y={y} c={c}"
+                );
+                assert!(
+                    laws::odd_in_runs_matches_reference(&[x, y], c),
+                    "x={x} y={y} c={c}"
+                );
+                assert!(
+                    laws::add_carry_matches_reference(&[x], &[y], c),
+                    "x={x} y={y} c={c}"
+                );
+                assert!(
+                    laws::scan_thru_matches_reference(&[x], &[y], c),
+                    "x={x} y={y} c={c}"
+                );
+                assert!(
+                    laws::runs_from_matches_reference(&[x], &[y], c),
+                    "x={x} y={y} c={c}"
+                );
             }
         }
     }
@@ -436,7 +456,7 @@ fn compress_loop<W: Word>(x: W, mut mask: W) -> W {
     let mut k = 0;
     while !mask.is_zero() {
         if x.bit(mask.trailing_zeros()) {
-            out = out.or(W::ONE.shl(k));
+            out = out | (W::ONE << k);
         }
         k += 1;
         mask = mask.clear_lowest_set();
@@ -450,7 +470,7 @@ fn expand_loop<W: Word>(x: W, mut mask: W) -> W {
     let mut k = 0;
     while !mask.is_zero() {
         if x.bit(k) {
-            out = out.or(W::ONE.shl(mask.trailing_zeros()));
+            out = out | (W::ONE << mask.trailing_zeros());
         }
         k += 1;
         mask = mask.clear_lowest_set();
