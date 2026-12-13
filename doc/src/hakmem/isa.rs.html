@@ -560,170 +560,181 @@
 <a href=#560 id=560 data-nosnippet>560</a>            </span><span class="kw">return </span>Level::X86V2(<span class="kw">unsafe </span>{ X86V2::new_unchecked() });
 <a href=#561 id=561 data-nosnippet>561</a>        }
 <a href=#562 id=562 data-nosnippet>562</a>    }
-<a href=#563 id=563 data-nosnippet>563</a>    Level::Portable(Portable)
-<a href=#564 id=564 data-nosnippet>564</a>}
-<a href=#565 id=565 data-nosnippet>565</a>
-<a href=#566 id=566 data-nosnippet>566</a><span class="doccomment">/// Every level this CPU has, lowest first, and [`Level::Native`] where
-<a href=#567 id=567 data-nosnippet>567</a>/// the build proves a level of its own: for tests that want each path
-<a href=#568 id=568 data-nosnippet>568</a>/// the machine can run.
-<a href=#569 id=569 data-nosnippet>569</a></span><span class="comment">// Once per bit vector or per process, not per query.
-<a href=#570 id=570 data-nosnippet>570</a></span><span class="attr">#[allow(clippy::missing_inline_in_public_items)]
-<a href=#571 id=571 data-nosnippet>571</a></span><span class="kw">pub fn </span>available() -&gt; <span class="kw">impl </span>Iterator&lt;Item = Level&gt; {
-<a href=#572 id=572 data-nosnippet>572</a>    <span class="kw">let </span>top = detect();
-<a href=#573 id=573 data-nosnippet>573</a>    <span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#574 id=574 data-nosnippet>574</a>    </span><span class="kw">let </span>(v2, v3, v4) = (
-<a href=#575 id=575 data-nosnippet>575</a>        X86V2::detect().map(Level::X86V2),
-<a href=#576 id=576 data-nosnippet>576</a>        X86V3::detect().map(Level::X86V3),
-<a href=#577 id=577 data-nosnippet>577</a>        X86V4::detect().map(Level::X86V4),
-<a href=#578 id=578 data-nosnippet>578</a>    );
-<a href=#579 id=579 data-nosnippet>579</a>    <span class="attr">#[cfg(not(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>)))]
-<a href=#580 id=580 data-nosnippet>580</a>    </span><span class="kw">let </span>(v2, v3, v4) = (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>, <span class="prelude-val">None</span>);
-<a href=#581 id=581 data-nosnippet>581</a>    [
-<a href=#582 id=582 data-nosnippet>582</a>        <span class="prelude-val">Some</span>(Level::Portable(Portable)),
-<a href=#583 id=583 data-nosnippet>583</a>        v2,
-<a href=#584 id=584 data-nosnippet>584</a>        v3,
-<a href=#585 id=585 data-nosnippet>585</a>        v4,
-<a href=#586 id=586 data-nosnippet>586</a>        <span class="macro">matches!</span>(top, Level::Native(<span class="kw">_</span>)).then_some(top),
-<a href=#587 id=587 data-nosnippet>587</a>    ]
-<a href=#588 id=588 data-nosnippet>588</a>    .into_iter()
-<a href=#589 id=589 data-nosnippet>589</a>    .flatten()
-<a href=#590 id=590 data-nosnippet>590</a>}
-<a href=#591 id=591 data-nosnippet>591</a>
-<a href=#592 id=592 data-nosnippet>592</a><span class="doccomment">/// Which batch kernels a call may run: the level's, and whatever the
-<a href=#593 id=593 data-nosnippet>593</a>/// build proves on its own (a build with `+avx2` and no rest of
-<a href=#594 id=594 data-nosnippet>594</a>/// x86-64-v3, as the Miri cells are, still runs the AVX2 kernels).
-<a href=#595 id=595 data-nosnippet>595</a></span><span class="attr">#[cfg(all(
-<a href=#596 id=596 data-nosnippet>596</a>    target_arch = <span class="string">"x86_64"</span>,
-<a href=#597 id=597 data-nosnippet>597</a>    target_feature = <span class="string">"sse2"</span>,
-<a href=#598 id=598 data-nosnippet>598</a>    not(feature = <span class="string">"portable"</span>)
-<a href=#599 id=599 data-nosnippet>599</a>))]
-<a href=#600 id=600 data-nosnippet>600</a>#[derive(Clone, Copy)]
-<a href=#601 id=601 data-nosnippet>601</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">struct </span>Batch {
-<a href=#602 id=602 data-nosnippet>602</a>    <span class="doccomment">/// AVX2, with the OS saving `ymm`.
-<a href=#603 id=603 data-nosnippet>603</a>    </span><span class="kw">pub </span>avx2: bool,
-<a href=#604 id=604 data-nosnippet>604</a>    <span class="doccomment">/// AVX-512 F, BW and VBMI, with the OS saving `zmm`.
-<a href=#605 id=605 data-nosnippet>605</a>    </span><span class="kw">pub </span>vbmi: bool,
-<a href=#606 id=606 data-nosnippet>606</a>    <span class="doccomment">/// And GFNI.
-<a href=#607 id=607 data-nosnippet>607</a>    </span><span class="kw">pub </span>vbmi_gfni: bool,
-<a href=#608 id=608 data-nosnippet>608</a>}
-<a href=#609 id=609 data-nosnippet>609</a>
-<a href=#610 id=610 data-nosnippet>610</a><span class="attr">#[cfg(all(
-<a href=#611 id=611 data-nosnippet>611</a>    target_arch = <span class="string">"x86_64"</span>,
-<a href=#612 id=612 data-nosnippet>612</a>    target_feature = <span class="string">"sse2"</span>,
-<a href=#613 id=613 data-nosnippet>613</a>    not(feature = <span class="string">"portable"</span>)
-<a href=#614 id=614 data-nosnippet>614</a>))]
-<a href=#615 id=615 data-nosnippet>615</a>#[inline]
-<a href=#616 id=616 data-nosnippet>616</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>batch() -&gt; Batch {
-<a href=#617 id=617 data-nosnippet>617</a>    <span class="kw">let </span>level = detect();
-<a href=#618 id=618 data-nosnippet>618</a>    <span class="kw">let </span>v4 = <span class="macro">matches!</span>(level, Level::X86V4(<span class="kw">_</span>));
-<a href=#619 id=619 data-nosnippet>619</a>    <span class="kw">let </span>v3 = v4 || <span class="macro">matches!</span>(level, Level::X86V3(<span class="kw">_</span>));
-<a href=#620 id=620 data-nosnippet>620</a>    <span class="kw">let </span>vbmi = <span class="macro">cfg!</span>(all(
-<a href=#621 id=621 data-nosnippet>621</a>        target_feature = <span class="string">"avx512f"</span>,
-<a href=#622 id=622 data-nosnippet>622</a>        target_feature = <span class="string">"avx512bw"</span>,
-<a href=#623 id=623 data-nosnippet>623</a>        target_feature = <span class="string">"avx512vbmi"
-<a href=#624 id=624 data-nosnippet>624</a>    </span>));
-<a href=#625 id=625 data-nosnippet>625</a>    Batch {
-<a href=#626 id=626 data-nosnippet>626</a>        avx2: v3 || <span class="macro">cfg!</span>(target_feature = <span class="string">"avx2"</span>),
-<a href=#627 id=627 data-nosnippet>627</a>        vbmi: v4 || vbmi,
-<a href=#628 id=628 data-nosnippet>628</a>        vbmi_gfni: v4 || (vbmi &amp;&amp; <span class="macro">cfg!</span>(target_feature = <span class="string">"gfni"</span>)),
-<a href=#629 id=629 data-nosnippet>629</a>    }
-<a href=#630 id=630 data-nosnippet>630</a>}
-<a href=#631 id=631 data-nosnippet>631</a>
-<a href=#632 id=632 data-nosnippet>632</a><span class="doccomment">/// Detects the level once (or takes one) and runs the body with a token
-<a href=#633 id=633 data-nosnippet>633</a>/// of it, compiled once per level.
-<a href=#634 id=634 data-nosnippet>634</a>///
-<a href=#635 id=635 data-nosnippet>635</a>/// ```
-<a href=#636 id=636 data-nosnippet>636</a>/// use hakmem::isa::{Isa, Level};
-<a href=#637 id=637 data-nosnippet>637</a>///
-<a href=#638 id=638 data-nosnippet>638</a>/// let x = 0b1011_0100u64;
-<a href=#639 id=639 data-nosnippet>639</a>/// assert_eq!(hakmem::dispatch!(|cpu| cpu.select(x, 2)), Some(5));
-<a href=#640 id=640 data-nosnippet>640</a>/// for level in hakmem::isa::available() {
-<a href=#641 id=641 data-nosnippet>641</a>///     assert_eq!(hakmem::dispatch!(level, |cpu| cpu.pext(x, 0xF0)), 0b1011);
-<a href=#642 id=642 data-nosnippet>642</a>/// }
-<a href=#643 id=643 data-nosnippet>643</a>/// ```
-<a href=#644 id=644 data-nosnippet>644</a></span><span class="attr">#[macro_export]
-<a href=#645 id=645 data-nosnippet>645</a></span><span class="macro">macro_rules!</span> dispatch {
-<a href=#646 id=646 data-nosnippet>646</a>    (|<span class="macro-nonterminal">$cpu</span>:ident| <span class="macro-nonterminal">$body</span>:expr) =&gt; {
-<a href=#647 id=647 data-nosnippet>647</a>        <span class="macro-nonterminal">$crate::dispatch</span>!(<span class="macro-nonterminal">$crate::isa::detect</span>(), |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>)
-<a href=#648 id=648 data-nosnippet>648</a>    };
-<a href=#649 id=649 data-nosnippet>649</a>    (<span class="macro-nonterminal">$level</span>:expr, |<span class="macro-nonterminal">$cpu</span>:ident| <span class="macro-nonterminal">$body</span>:expr) =&gt; {
-<a href=#650 id=650 data-nosnippet>650</a>        <span class="kw">match </span><span class="macro-nonterminal">$level </span>{
-<a href=#651 id=651 data-nosnippet>651</a>            <span class="macro-nonterminal">$crate::isa::Level::Portable</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
-<a href=#652 id=652 data-nosnippet>652</a>            <span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#653 id=653 data-nosnippet>653</a>            </span><span class="macro-nonterminal">$crate::isa::Level::X86V3</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
-<a href=#654 id=654 data-nosnippet>654</a>            <span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#655 id=655 data-nosnippet>655</a>            </span><span class="macro-nonterminal">$crate::isa::Level::X86V4</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
-<a href=#656 id=656 data-nosnippet>656</a>            <span class="macro-nonterminal">$crate::isa::Level::Native</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
-<a href=#657 id=657 data-nosnippet>657</a>            <span class="comment">// Last, so the closures of the other arms keep their numbers.
-<a href=#658 id=658 data-nosnippet>658</a>            </span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#659 id=659 data-nosnippet>659</a>            </span><span class="macro-nonterminal">$crate::isa::Level::X86V2</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
-<a href=#660 id=660 data-nosnippet>660</a>        }
-<a href=#661 id=661 data-nosnippet>661</a>    };
-<a href=#662 id=662 data-nosnippet>662</a>}
-<a href=#663 id=663 data-nosnippet>663</a>
-<a href=#664 id=664 data-nosnippet>664</a><span class="doccomment">/// The x86 levels with SSSE3, which is what [`X86x16`](crate::lanes::X86x16)
-<a href=#665 id=665 data-nosnippet>665</a>/// needs. Sealed like [`Isa`].
-<a href=#666 id=666 data-nosnippet>666</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#667 id=667 data-nosnippet>667</a>#[allow(unsafe_code)]
-<a href=#668 id=668 data-nosnippet>668</a></span><span class="kw">pub trait </span>X86Level: Isa {
-<a href=#669 id=669 data-nosnippet>669</a>    <span class="doccomment">/// The level has GFNI: byte maps are one `gf2p8affineqb`.
-<a href=#670 id=670 data-nosnippet>670</a>    </span><span class="kw">const </span>GFNI: bool;
-<a href=#671 id=671 data-nosnippet>671</a>
-<a href=#672 id=672 data-nosnippet>672</a>    <span class="doccomment">/// The token, from a value that already proves the level (a carrier
-<a href=#673 id=673 data-nosnippet>673</a>    /// of it exists).
-<a href=#674 id=674 data-nosnippet>674</a>    ///
-<a href=#675 id=675 data-nosnippet>675</a>    /// # Safety
-<a href=#676 id=676 data-nosnippet>676</a>    ///
-<a href=#677 id=677 data-nosnippet>677</a>    /// The CPU has the level's features.
-<a href=#678 id=678 data-nosnippet>678</a>    </span><span class="attr">#[doc(hidden)]
-<a href=#679 id=679 data-nosnippet>679</a>    </span><span class="kw">unsafe fn </span>assume() -&gt; <span class="self">Self</span>;
-<a href=#680 id=680 data-nosnippet>680</a>}
-<a href=#681 id=681 data-nosnippet>681</a>
-<a href=#682 id=682 data-nosnippet>682</a><span class="comment">// `Native` is an x86 level with SSSE3 when the build says so.
-<a href=#683 id=683 data-nosnippet>683</a></span><span class="attr">#[cfg(all(
-<a href=#684 id=684 data-nosnippet>684</a>    target_arch = <span class="string">"x86_64"</span>,
-<a href=#685 id=685 data-nosnippet>685</a>    target_feature = <span class="string">"ssse3"</span>,
-<a href=#686 id=686 data-nosnippet>686</a>    not(feature = <span class="string">"portable"</span>)
-<a href=#687 id=687 data-nosnippet>687</a>))]
-<a href=#688 id=688 data-nosnippet>688</a>#[allow(unsafe_code)]
-<a href=#689 id=689 data-nosnippet>689</a></span><span class="kw">impl </span>X86Level <span class="kw">for </span>Native {
-<a href=#690 id=690 data-nosnippet>690</a>    <span class="kw">const </span>GFNI: bool = <span class="macro">cfg!</span>(target_feature = <span class="string">"gfni"</span>);
-<a href=#691 id=691 data-nosnippet>691</a>    <span class="attr">#[inline]
-<a href=#692 id=692 data-nosnippet>692</a>    </span><span class="kw">unsafe fn </span>assume() -&gt; <span class="self">Self </span>{
-<a href=#693 id=693 data-nosnippet>693</a>        <span class="self">Self
-<a href=#694 id=694 data-nosnippet>694</a>    </span>}
-<a href=#695 id=695 data-nosnippet>695</a>}
-<a href=#696 id=696 data-nosnippet>696</a>
-<a href=#697 id=697 data-nosnippet>697</a><span class="doccomment">/// The x86 levels with AVX2, which is what
-<a href=#698 id=698 data-nosnippet>698</a>/// [`X86x32`](crate::lanes::X86x32) needs. Sealed like [`Isa`].
-<a href=#699 id=699 data-nosnippet>699</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#700 id=700 data-nosnippet>700</a></span><span class="kw">pub trait </span>X86Avx2: X86Level {}
-<a href=#701 id=701 data-nosnippet>701</a>
-<a href=#702 id=702 data-nosnippet>702</a><span class="doccomment">/// The x86 levels with AVX-512 BW, VBMI and GFNI, which is what
-<a href=#703 id=703 data-nosnippet>703</a>/// [`X86x64`](crate::lanes::X86x64) needs. Sealed like [`Isa`].
-<a href=#704 id=704 data-nosnippet>704</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#705 id=705 data-nosnippet>705</a></span><span class="kw">pub trait </span>X86Avx512: X86Avx2 {}
-<a href=#706 id=706 data-nosnippet>706</a>
-<a href=#707 id=707 data-nosnippet>707</a><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#708 id=708 data-nosnippet>708</a></span><span class="kw">impl </span>X86Avx2 <span class="kw">for </span>X86V3 {}
-<a href=#709 id=709 data-nosnippet>709</a><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#710 id=710 data-nosnippet>710</a></span><span class="kw">impl </span>X86Avx2 <span class="kw">for </span>X86V4 {}
-<a href=#711 id=711 data-nosnippet>711</a><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
-<a href=#712 id=712 data-nosnippet>712</a></span><span class="kw">impl </span>X86Avx512 <span class="kw">for </span>X86V4 {}
-<a href=#713 id=713 data-nosnippet>713</a>
-<a href=#714 id=714 data-nosnippet>714</a><span class="comment">// `Native` is one of them when the build says so.
-<a href=#715 id=715 data-nosnippet>715</a></span><span class="attr">#[cfg(all(
-<a href=#716 id=716 data-nosnippet>716</a>    target_arch = <span class="string">"x86_64"</span>,
-<a href=#717 id=717 data-nosnippet>717</a>    target_feature = <span class="string">"avx2"</span>,
-<a href=#718 id=718 data-nosnippet>718</a>    not(feature = <span class="string">"portable"</span>)
-<a href=#719 id=719 data-nosnippet>719</a>))]
-<a href=#720 id=720 data-nosnippet>720</a></span><span class="kw">impl </span>X86Avx2 <span class="kw">for </span>Native {}
-<a href=#721 id=721 data-nosnippet>721</a><span class="attr">#[cfg(all(
-<a href=#722 id=722 data-nosnippet>722</a>    target_arch = <span class="string">"x86_64"</span>,
-<a href=#723 id=723 data-nosnippet>723</a>    target_feature = <span class="string">"avx512bw"</span>,
-<a href=#724 id=724 data-nosnippet>724</a>    target_feature = <span class="string">"avx512vbmi"</span>,
-<a href=#725 id=725 data-nosnippet>725</a>    target_feature = <span class="string">"gfni"</span>,
-<a href=#726 id=726 data-nosnippet>726</a>    not(feature = <span class="string">"portable"</span>)
-<a href=#727 id=727 data-nosnippet>727</a>))]
-<a href=#728 id=728 data-nosnippet>728</a></span><span class="kw">impl </span>X86Avx512 <span class="kw">for </span>Native {}
+<a href=#563 id=563 data-nosnippet>563</a>    <span class="comment">// NEON is in every aarch64 build that has floats at all: the build proves all there is.
+<a href=#564 id=564 data-nosnippet>564</a>    </span><span class="attr">#[cfg(all(
+<a href=#565 id=565 data-nosnippet>565</a>        target_arch = <span class="string">"aarch64"</span>,
+<a href=#566 id=566 data-nosnippet>566</a>        target_feature = <span class="string">"neon"</span>,
+<a href=#567 id=567 data-nosnippet>567</a>        not(feature = <span class="string">"portable"</span>),
+<a href=#568 id=568 data-nosnippet>568</a>        not(miri)
+<a href=#569 id=569 data-nosnippet>569</a>    ))]
+<a href=#570 id=570 data-nosnippet>570</a>    </span>{
+<a href=#571 id=571 data-nosnippet>571</a>        <span class="kw">return </span>Level::Native(Native);
+<a href=#572 id=572 data-nosnippet>572</a>    }
+<a href=#573 id=573 data-nosnippet>573</a>    <span class="attr">#[allow(unreachable_code)]
+<a href=#574 id=574 data-nosnippet>574</a>    </span>Level::Portable(Portable)
+<a href=#575 id=575 data-nosnippet>575</a>}
+<a href=#576 id=576 data-nosnippet>576</a>
+<a href=#577 id=577 data-nosnippet>577</a><span class="doccomment">/// Every level this CPU has, lowest first, and [`Level::Native`] where
+<a href=#578 id=578 data-nosnippet>578</a>/// the build proves a level of its own: for tests that want each path
+<a href=#579 id=579 data-nosnippet>579</a>/// the machine can run.
+<a href=#580 id=580 data-nosnippet>580</a></span><span class="comment">// Once per bit vector or per process, not per query.
+<a href=#581 id=581 data-nosnippet>581</a></span><span class="attr">#[allow(clippy::missing_inline_in_public_items)]
+<a href=#582 id=582 data-nosnippet>582</a></span><span class="kw">pub fn </span>available() -&gt; <span class="kw">impl </span>Iterator&lt;Item = Level&gt; {
+<a href=#583 id=583 data-nosnippet>583</a>    <span class="kw">let </span>top = detect();
+<a href=#584 id=584 data-nosnippet>584</a>    <span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#585 id=585 data-nosnippet>585</a>    </span><span class="kw">let </span>(v2, v3, v4) = (
+<a href=#586 id=586 data-nosnippet>586</a>        X86V2::detect().map(Level::X86V2),
+<a href=#587 id=587 data-nosnippet>587</a>        X86V3::detect().map(Level::X86V3),
+<a href=#588 id=588 data-nosnippet>588</a>        X86V4::detect().map(Level::X86V4),
+<a href=#589 id=589 data-nosnippet>589</a>    );
+<a href=#590 id=590 data-nosnippet>590</a>    <span class="attr">#[cfg(not(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>)))]
+<a href=#591 id=591 data-nosnippet>591</a>    </span><span class="kw">let </span>(v2, v3, v4) = (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>, <span class="prelude-val">None</span>);
+<a href=#592 id=592 data-nosnippet>592</a>    [
+<a href=#593 id=593 data-nosnippet>593</a>        <span class="prelude-val">Some</span>(Level::Portable(Portable)),
+<a href=#594 id=594 data-nosnippet>594</a>        v2,
+<a href=#595 id=595 data-nosnippet>595</a>        v3,
+<a href=#596 id=596 data-nosnippet>596</a>        v4,
+<a href=#597 id=597 data-nosnippet>597</a>        <span class="macro">matches!</span>(top, Level::Native(<span class="kw">_</span>)).then_some(top),
+<a href=#598 id=598 data-nosnippet>598</a>    ]
+<a href=#599 id=599 data-nosnippet>599</a>    .into_iter()
+<a href=#600 id=600 data-nosnippet>600</a>    .flatten()
+<a href=#601 id=601 data-nosnippet>601</a>}
+<a href=#602 id=602 data-nosnippet>602</a>
+<a href=#603 id=603 data-nosnippet>603</a><span class="doccomment">/// Which batch kernels a call may run: the level's, and whatever the
+<a href=#604 id=604 data-nosnippet>604</a>/// build proves on its own (a build with `+avx2` and no rest of
+<a href=#605 id=605 data-nosnippet>605</a>/// x86-64-v3, as the Miri cells are, still runs the AVX2 kernels).
+<a href=#606 id=606 data-nosnippet>606</a></span><span class="attr">#[cfg(all(
+<a href=#607 id=607 data-nosnippet>607</a>    target_arch = <span class="string">"x86_64"</span>,
+<a href=#608 id=608 data-nosnippet>608</a>    target_feature = <span class="string">"sse2"</span>,
+<a href=#609 id=609 data-nosnippet>609</a>    not(feature = <span class="string">"portable"</span>)
+<a href=#610 id=610 data-nosnippet>610</a>))]
+<a href=#611 id=611 data-nosnippet>611</a>#[derive(Clone, Copy)]
+<a href=#612 id=612 data-nosnippet>612</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">struct </span>Batch {
+<a href=#613 id=613 data-nosnippet>613</a>    <span class="doccomment">/// AVX2, with the OS saving `ymm`.
+<a href=#614 id=614 data-nosnippet>614</a>    </span><span class="kw">pub </span>avx2: bool,
+<a href=#615 id=615 data-nosnippet>615</a>    <span class="doccomment">/// AVX-512 F, BW and VBMI, with the OS saving `zmm`.
+<a href=#616 id=616 data-nosnippet>616</a>    </span><span class="kw">pub </span>vbmi: bool,
+<a href=#617 id=617 data-nosnippet>617</a>    <span class="doccomment">/// And GFNI.
+<a href=#618 id=618 data-nosnippet>618</a>    </span><span class="kw">pub </span>vbmi_gfni: bool,
+<a href=#619 id=619 data-nosnippet>619</a>}
+<a href=#620 id=620 data-nosnippet>620</a>
+<a href=#621 id=621 data-nosnippet>621</a><span class="attr">#[cfg(all(
+<a href=#622 id=622 data-nosnippet>622</a>    target_arch = <span class="string">"x86_64"</span>,
+<a href=#623 id=623 data-nosnippet>623</a>    target_feature = <span class="string">"sse2"</span>,
+<a href=#624 id=624 data-nosnippet>624</a>    not(feature = <span class="string">"portable"</span>)
+<a href=#625 id=625 data-nosnippet>625</a>))]
+<a href=#626 id=626 data-nosnippet>626</a>#[inline]
+<a href=#627 id=627 data-nosnippet>627</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>batch() -&gt; Batch {
+<a href=#628 id=628 data-nosnippet>628</a>    <span class="kw">let </span>level = detect();
+<a href=#629 id=629 data-nosnippet>629</a>    <span class="kw">let </span>v4 = <span class="macro">matches!</span>(level, Level::X86V4(<span class="kw">_</span>));
+<a href=#630 id=630 data-nosnippet>630</a>    <span class="kw">let </span>v3 = v4 || <span class="macro">matches!</span>(level, Level::X86V3(<span class="kw">_</span>));
+<a href=#631 id=631 data-nosnippet>631</a>    <span class="kw">let </span>vbmi = <span class="macro">cfg!</span>(all(
+<a href=#632 id=632 data-nosnippet>632</a>        target_feature = <span class="string">"avx512f"</span>,
+<a href=#633 id=633 data-nosnippet>633</a>        target_feature = <span class="string">"avx512bw"</span>,
+<a href=#634 id=634 data-nosnippet>634</a>        target_feature = <span class="string">"avx512vbmi"
+<a href=#635 id=635 data-nosnippet>635</a>    </span>));
+<a href=#636 id=636 data-nosnippet>636</a>    Batch {
+<a href=#637 id=637 data-nosnippet>637</a>        avx2: v3 || <span class="macro">cfg!</span>(target_feature = <span class="string">"avx2"</span>),
+<a href=#638 id=638 data-nosnippet>638</a>        vbmi: v4 || vbmi,
+<a href=#639 id=639 data-nosnippet>639</a>        vbmi_gfni: v4 || (vbmi &amp;&amp; <span class="macro">cfg!</span>(target_feature = <span class="string">"gfni"</span>)),
+<a href=#640 id=640 data-nosnippet>640</a>    }
+<a href=#641 id=641 data-nosnippet>641</a>}
+<a href=#642 id=642 data-nosnippet>642</a>
+<a href=#643 id=643 data-nosnippet>643</a><span class="doccomment">/// Detects the level once (or takes one) and runs the body with a token
+<a href=#644 id=644 data-nosnippet>644</a>/// of it, compiled once per level.
+<a href=#645 id=645 data-nosnippet>645</a>///
+<a href=#646 id=646 data-nosnippet>646</a>/// ```
+<a href=#647 id=647 data-nosnippet>647</a>/// use hakmem::isa::{Isa, Level};
+<a href=#648 id=648 data-nosnippet>648</a>///
+<a href=#649 id=649 data-nosnippet>649</a>/// let x = 0b1011_0100u64;
+<a href=#650 id=650 data-nosnippet>650</a>/// assert_eq!(hakmem::dispatch!(|cpu| cpu.select(x, 2)), Some(5));
+<a href=#651 id=651 data-nosnippet>651</a>/// for level in hakmem::isa::available() {
+<a href=#652 id=652 data-nosnippet>652</a>///     assert_eq!(hakmem::dispatch!(level, |cpu| cpu.pext(x, 0xF0)), 0b1011);
+<a href=#653 id=653 data-nosnippet>653</a>/// }
+<a href=#654 id=654 data-nosnippet>654</a>/// ```
+<a href=#655 id=655 data-nosnippet>655</a></span><span class="attr">#[macro_export]
+<a href=#656 id=656 data-nosnippet>656</a></span><span class="macro">macro_rules!</span> dispatch {
+<a href=#657 id=657 data-nosnippet>657</a>    (|<span class="macro-nonterminal">$cpu</span>:ident| <span class="macro-nonterminal">$body</span>:expr) =&gt; {
+<a href=#658 id=658 data-nosnippet>658</a>        <span class="macro-nonterminal">$crate::dispatch</span>!(<span class="macro-nonterminal">$crate::isa::detect</span>(), |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>)
+<a href=#659 id=659 data-nosnippet>659</a>    };
+<a href=#660 id=660 data-nosnippet>660</a>    (<span class="macro-nonterminal">$level</span>:expr, |<span class="macro-nonterminal">$cpu</span>:ident| <span class="macro-nonterminal">$body</span>:expr) =&gt; {
+<a href=#661 id=661 data-nosnippet>661</a>        <span class="kw">match </span><span class="macro-nonterminal">$level </span>{
+<a href=#662 id=662 data-nosnippet>662</a>            <span class="macro-nonterminal">$crate::isa::Level::Portable</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
+<a href=#663 id=663 data-nosnippet>663</a>            <span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#664 id=664 data-nosnippet>664</a>            </span><span class="macro-nonterminal">$crate::isa::Level::X86V3</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
+<a href=#665 id=665 data-nosnippet>665</a>            <span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#666 id=666 data-nosnippet>666</a>            </span><span class="macro-nonterminal">$crate::isa::Level::X86V4</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
+<a href=#667 id=667 data-nosnippet>667</a>            <span class="macro-nonterminal">$crate::isa::Level::Native</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
+<a href=#668 id=668 data-nosnippet>668</a>            <span class="comment">// Last, so the closures of the other arms keep their numbers.
+<a href=#669 id=669 data-nosnippet>669</a>            </span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#670 id=670 data-nosnippet>670</a>            </span><span class="macro-nonterminal">$crate::isa::Level::X86V2</span>(t) =&gt; <span class="macro-nonterminal">$crate::isa::Isa::run</span>(t, |<span class="macro-nonterminal">$cpu</span>| <span class="macro-nonterminal">$body</span>),
+<a href=#671 id=671 data-nosnippet>671</a>        }
+<a href=#672 id=672 data-nosnippet>672</a>    };
+<a href=#673 id=673 data-nosnippet>673</a>}
+<a href=#674 id=674 data-nosnippet>674</a>
+<a href=#675 id=675 data-nosnippet>675</a><span class="doccomment">/// The x86 levels with SSSE3, which is what [`X86x16`](crate::lanes::X86x16)
+<a href=#676 id=676 data-nosnippet>676</a>/// needs. Sealed like [`Isa`].
+<a href=#677 id=677 data-nosnippet>677</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#678 id=678 data-nosnippet>678</a>#[allow(unsafe_code)]
+<a href=#679 id=679 data-nosnippet>679</a></span><span class="kw">pub trait </span>X86Level: Isa {
+<a href=#680 id=680 data-nosnippet>680</a>    <span class="doccomment">/// The level has GFNI: byte maps are one `gf2p8affineqb`.
+<a href=#681 id=681 data-nosnippet>681</a>    </span><span class="kw">const </span>GFNI: bool;
+<a href=#682 id=682 data-nosnippet>682</a>
+<a href=#683 id=683 data-nosnippet>683</a>    <span class="doccomment">/// The token, from a value that already proves the level (a carrier
+<a href=#684 id=684 data-nosnippet>684</a>    /// of it exists).
+<a href=#685 id=685 data-nosnippet>685</a>    ///
+<a href=#686 id=686 data-nosnippet>686</a>    /// # Safety
+<a href=#687 id=687 data-nosnippet>687</a>    ///
+<a href=#688 id=688 data-nosnippet>688</a>    /// The CPU has the level's features.
+<a href=#689 id=689 data-nosnippet>689</a>    </span><span class="attr">#[doc(hidden)]
+<a href=#690 id=690 data-nosnippet>690</a>    </span><span class="kw">unsafe fn </span>assume() -&gt; <span class="self">Self</span>;
+<a href=#691 id=691 data-nosnippet>691</a>}
+<a href=#692 id=692 data-nosnippet>692</a>
+<a href=#693 id=693 data-nosnippet>693</a><span class="comment">// `Native` is an x86 level with SSSE3 when the build says so.
+<a href=#694 id=694 data-nosnippet>694</a></span><span class="attr">#[cfg(all(
+<a href=#695 id=695 data-nosnippet>695</a>    target_arch = <span class="string">"x86_64"</span>,
+<a href=#696 id=696 data-nosnippet>696</a>    target_feature = <span class="string">"ssse3"</span>,
+<a href=#697 id=697 data-nosnippet>697</a>    not(feature = <span class="string">"portable"</span>)
+<a href=#698 id=698 data-nosnippet>698</a>))]
+<a href=#699 id=699 data-nosnippet>699</a>#[allow(unsafe_code)]
+<a href=#700 id=700 data-nosnippet>700</a></span><span class="kw">impl </span>X86Level <span class="kw">for </span>Native {
+<a href=#701 id=701 data-nosnippet>701</a>    <span class="kw">const </span>GFNI: bool = <span class="macro">cfg!</span>(target_feature = <span class="string">"gfni"</span>);
+<a href=#702 id=702 data-nosnippet>702</a>    <span class="attr">#[inline]
+<a href=#703 id=703 data-nosnippet>703</a>    </span><span class="kw">unsafe fn </span>assume() -&gt; <span class="self">Self </span>{
+<a href=#704 id=704 data-nosnippet>704</a>        <span class="self">Self
+<a href=#705 id=705 data-nosnippet>705</a>    </span>}
+<a href=#706 id=706 data-nosnippet>706</a>}
+<a href=#707 id=707 data-nosnippet>707</a>
+<a href=#708 id=708 data-nosnippet>708</a><span class="doccomment">/// The x86 levels with AVX2, which is what
+<a href=#709 id=709 data-nosnippet>709</a>/// [`X86x32`](crate::lanes::X86x32) needs. Sealed like [`Isa`].
+<a href=#710 id=710 data-nosnippet>710</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#711 id=711 data-nosnippet>711</a></span><span class="kw">pub trait </span>X86Avx2: X86Level {}
+<a href=#712 id=712 data-nosnippet>712</a>
+<a href=#713 id=713 data-nosnippet>713</a><span class="doccomment">/// The x86 levels with AVX-512 BW, VBMI and GFNI, which is what
+<a href=#714 id=714 data-nosnippet>714</a>/// [`X86x64`](crate::lanes::X86x64) needs. Sealed like [`Isa`].
+<a href=#715 id=715 data-nosnippet>715</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#716 id=716 data-nosnippet>716</a></span><span class="kw">pub trait </span>X86Avx512: X86Avx2 {}
+<a href=#717 id=717 data-nosnippet>717</a>
+<a href=#718 id=718 data-nosnippet>718</a><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#719 id=719 data-nosnippet>719</a></span><span class="kw">impl </span>X86Avx2 <span class="kw">for </span>X86V3 {}
+<a href=#720 id=720 data-nosnippet>720</a><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#721 id=721 data-nosnippet>721</a></span><span class="kw">impl </span>X86Avx2 <span class="kw">for </span>X86V4 {}
+<a href=#722 id=722 data-nosnippet>722</a><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#723 id=723 data-nosnippet>723</a></span><span class="kw">impl </span>X86Avx512 <span class="kw">for </span>X86V4 {}
+<a href=#724 id=724 data-nosnippet>724</a>
+<a href=#725 id=725 data-nosnippet>725</a><span class="comment">// `Native` is one of them when the build says so.
+<a href=#726 id=726 data-nosnippet>726</a></span><span class="attr">#[cfg(all(
+<a href=#727 id=727 data-nosnippet>727</a>    target_arch = <span class="string">"x86_64"</span>,
+<a href=#728 id=728 data-nosnippet>728</a>    target_feature = <span class="string">"avx2"</span>,
+<a href=#729 id=729 data-nosnippet>729</a>    not(feature = <span class="string">"portable"</span>)
+<a href=#730 id=730 data-nosnippet>730</a>))]
+<a href=#731 id=731 data-nosnippet>731</a></span><span class="kw">impl </span>X86Avx2 <span class="kw">for </span>Native {}
+<a href=#732 id=732 data-nosnippet>732</a><span class="attr">#[cfg(all(
+<a href=#733 id=733 data-nosnippet>733</a>    target_arch = <span class="string">"x86_64"</span>,
+<a href=#734 id=734 data-nosnippet>734</a>    target_feature = <span class="string">"avx512bw"</span>,
+<a href=#735 id=735 data-nosnippet>735</a>    target_feature = <span class="string">"avx512vbmi"</span>,
+<a href=#736 id=736 data-nosnippet>736</a>    target_feature = <span class="string">"gfni"</span>,
+<a href=#737 id=737 data-nosnippet>737</a>    not(feature = <span class="string">"portable"</span>)
+<a href=#738 id=738 data-nosnippet>738</a>))]
+<a href=#739 id=739 data-nosnippet>739</a></span><span class="kw">impl </span>X86Avx512 <span class="kw">for </span>Native {}
 </code></pre></div></section></main></body></html>
