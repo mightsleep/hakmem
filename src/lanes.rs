@@ -169,6 +169,31 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     #[doc(alias("movemask", "pmovmskb"))]
     fn to_bitmask(self) -> Self::Bitmask;
 
+    /// The bitmask of two side by side, `lo` in the low bits: what a [`Pair`] asks its halves for.
+    /// Two bitmasks joined, unless the carrier has a shorter way to both at once.
+    #[doc(hidden)]
+    #[inline]
+    #[must_use]
+    fn bitmask2(lo: Self, hi: Self) -> <Self::Bitmask as pair::Half>::Double
+    where
+        Self::Bitmask: pair::Half,
+    {
+        pair::Half::join(lo.to_bitmask(), hi.to_bitmask())
+    }
+
+    /// The bitmask of four side by side, the first in the low bits: what a [`Pair`] of pairs asks
+    /// for.
+    #[doc(hidden)]
+    #[inline]
+    #[must_use]
+    fn bitmask4(of: [Self; 4]) -> <<Self::Bitmask as pair::Half>::Double as pair::Half>::Double
+    where
+        Self::Bitmask: pair::Half,
+        <Self::Bitmask as pair::Half>::Double: pair::Half,
+    {
+        pair::Half::join(Self::bitmask2(of[0], of[1]), Self::bitmask2(of[2], of[3]))
+    }
+
     /// Every lane zero.
     #[inline]
     #[must_use]
@@ -1824,11 +1849,12 @@ mod neon {
         uint8x16_t, uint8x16x2_t, vabdq_u8, vaddlvq_u8, vaddq_u8, vandq_u8, vceqq_u8, vcleq_u8,
         vcltzq_s8, vcombine_s16, vcombine_u8, vcreate_u8, vdupq_n_s8, vdupq_n_u8, veorq_u8,
         vget_high_s8, vget_high_u8, vget_lane_u64, vget_low_s8, vget_low_s16, vget_low_u8,
-        vgetq_lane_u64, vhaddq_u8, vmovl_s8, vmovl_u8, vmull_high_s16, vmull_s16, vmvnq_u8,
-        vorrq_u8, vpaddq_s32, vqaddq_u8, vqmovn_s32, vqsubq_u8, vqtbl1q_u8, vqtbl2q_u8, vrbitq_u8,
-        vreinterpret_u64_u8, vreinterpretq_s8_u8, vreinterpretq_s16_u16, vreinterpretq_u8_s8,
-        vreinterpretq_u8_s16, vreinterpretq_u16_u8, vreinterpretq_u64_u8, vrhaddq_u8, vshlq_s8,
-        vshlq_u8, vshrn_n_u16, vsubq_u8, vzip1q_u8, vzip2q_u8,
+        vgetq_lane_u32, vgetq_lane_u64, vhaddq_u8, vld1q_u8, vmovl_s8, vmovl_u8, vmull_high_s16,
+        vmull_s16, vmvnq_u8, vorrq_u8, vpaddq_s32, vpaddq_u8, vqaddq_u8, vqmovn_s32, vqsubq_u8,
+        vqtbl1q_u8, vqtbl2q_u8, vrbitq_u8, vreinterpret_u64_u8, vreinterpretq_s8_u8,
+        vreinterpretq_s16_u16, vreinterpretq_u8_s8, vreinterpretq_u8_s16, vreinterpretq_u16_u8,
+        vreinterpretq_u32_u8, vreinterpretq_u64_u8, vrhaddq_u8, vshlq_s8, vshlq_u8, vshrn_n_u16,
+        vsubq_u8, vzip1q_u8, vzip2q_u8,
     };
 
     use super::{Lanes, U8x8};
@@ -1885,6 +1911,21 @@ mod neon {
         #[must_use]
         pub fn zero() -> Self {
             <Self as Lanes>::zero(Native)
+        }
+    }
+
+    impl Neon16 {
+        /// The top bit of every lane, moved to where the lane stands in its byte of the bitmask.
+        #[inline]
+        fn place(self) -> uint8x16_t {
+            const PLACES: [u8; 16] = [1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128];
+            // SAFETY: NEON is enabled by cfg; sixteen bytes to load.
+            unsafe {
+                vandq_u8(
+                    vcltzq_s8(vreinterpretq_s8_u8(self.0)),
+                    vld1q_u8(PLACES.as_ptr()),
+                )
+            }
         }
     }
 
@@ -2027,6 +2068,31 @@ mod neon {
             #[allow(clippy::cast_possible_truncation)]
             let bits = x as u16;
             bits
+        }
+
+        /// Two registers to one word with nothing left to gather: each lane keeps the one bit that
+        /// is its place in a byte, and three sums of neighbours bring eight lanes to a byte.
+        #[inline]
+        fn bitmask2(lo: Self, hi: Self) -> u32 {
+            // SAFETY: NEON is enabled by cfg.
+            unsafe {
+                let sum = vpaddq_u8(lo.place(), hi.place());
+                let sum = vpaddq_u8(sum, sum);
+                vgetq_lane_u32::<0>(vreinterpretq_u32_u8(vpaddq_u8(sum, sum)))
+            }
+        }
+
+        /// Four registers to one word, and one move out of the vector registers for all sixty-four
+        /// lanes.
+        #[inline]
+        fn bitmask4(of: [Self; 4]) -> u64 {
+            // SAFETY: NEON is enabled by cfg.
+            unsafe {
+                let low = vpaddq_u8(of[0].place(), of[1].place());
+                let high = vpaddq_u8(of[2].place(), of[3].place());
+                let sum = vpaddq_u8(low, high);
+                vgetq_lane_u64::<0>(vreinterpretq_u64_u8(vpaddq_u8(sum, sum)))
+            }
         }
 
         #[inline]
@@ -2578,7 +2644,15 @@ mod pair {
 
         #[inline]
         fn to_bitmask(self) -> Self::Bitmask {
-            Half::join(self.0[0].to_bitmask(), self.0[1].to_bitmask())
+            L::bitmask2(self.0[0], self.0[1])
+        }
+
+        #[inline]
+        fn bitmask2(lo: Self, hi: Self) -> <Self::Bitmask as Half>::Double
+        where
+            Self::Bitmask: Half,
+        {
+            L::bitmask4([lo.0[0], lo.0[1], hi.0[0], hi.0[1]])
         }
 
         // The provided per-lane methods, sent to the halves so that each
