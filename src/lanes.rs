@@ -169,6 +169,36 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     #[doc(alias("movemask", "pmovmskb"))]
     fn to_bitmask(self) -> Self::Bitmask;
 
+    /// [`permute`](Self::permute) with two side by side as the table, the first the low lanes: what a
+    /// [`Pair`] asks its halves for. Two permutes and a blend on the index bit that names the half,
+    /// unless the carrier has a table that long.
+    #[doc(hidden)]
+    #[inline]
+    #[must_use]
+    fn permute2(table: [Self; 2], idx: Self) -> Self {
+        const { assert!(Self::LANES.is_power_of_two() && Self::LANES <= 64) };
+        // At most 64, so it fits.
+        #[allow(clippy::cast_possible_truncation)]
+        let half_bit = Self::splat(idx.isa(), Self::LANES as u8);
+        let low = idx.and(half_bit).cmp_eq(Self::zero(idx.isa()));
+        table[1].permute(idx).blend(table[0].permute(idx), low)
+    }
+
+    /// [`permute`](Self::permute) with four side by side as the table: what a [`Pair`] of pairs asks
+    /// for.
+    #[doc(hidden)]
+    #[inline]
+    #[must_use]
+    fn permute4(table: [Self; 4], idx: Self) -> Self {
+        const { assert!(Self::LANES.is_power_of_two() && Self::LANES <= 32) };
+        // At most 32, so it fits.
+        #[allow(clippy::cast_possible_truncation)]
+        let half_bit = Self::splat(idx.isa(), 2 * Self::LANES as u8);
+        let low = idx.and(half_bit).cmp_eq(Self::zero(idx.isa()));
+        Self::permute2([table[2], table[3]], idx)
+            .blend(Self::permute2([table[0], table[1]], idx), low)
+    }
+
     /// The bitmask of two side by side, `lo` in the low bits: what a [`Pair`] asks its halves for.
     /// Two bitmasks joined, unless the carrier has a shorter way to both at once.
     #[doc(hidden)]
@@ -1846,15 +1876,15 @@ pub use x86::{X86x16, X86x32, X86x64};
 #[allow(unsafe_code)]
 mod neon {
     use core::arch::aarch64::{
-        uint8x16_t, uint8x16x2_t, vabdq_u8, vaddlvq_u8, vaddq_u8, vandq_u8, vceqq_u8, vcleq_u8,
-        vcltzq_s8, vcombine_s16, vcombine_u8, vcreate_u8, vdupq_n_s8, vdupq_n_u8, veorq_u8,
-        vget_high_s8, vget_high_u8, vget_lane_u64, vget_low_s8, vget_low_s16, vget_low_u8,
-        vgetq_lane_u32, vgetq_lane_u64, vhaddq_u8, vld1q_u8, vmovl_s8, vmovl_u8, vmull_high_s16,
-        vmull_s16, vmvnq_u8, vorrq_u8, vpaddq_s32, vpaddq_u8, vqaddq_u8, vqmovn_s32, vqsubq_u8,
-        vqtbl1q_u8, vqtbl2q_u8, vrbitq_u8, vreinterpret_u64_u8, vreinterpretq_s8_u8,
-        vreinterpretq_s16_u16, vreinterpretq_u8_s8, vreinterpretq_u8_s16, vreinterpretq_u16_u8,
-        vreinterpretq_u32_u8, vreinterpretq_u64_u8, vrhaddq_u8, vshlq_s8, vshlq_u8, vshrn_n_u16,
-        vsubq_u8, vzip1q_u8, vzip2q_u8,
+        uint8x16_t, uint8x16x2_t, uint8x16x4_t, vabdq_u8, vaddlvq_u8, vaddq_u8, vandq_u8, vceqq_u8,
+        vcleq_u8, vcltzq_s8, vcombine_s16, vcombine_u8, vcreate_u8, vdupq_n_s8, vdupq_n_u8,
+        veorq_u8, vget_high_s8, vget_high_u8, vget_lane_u64, vget_low_s8, vget_low_s16,
+        vget_low_u8, vgetq_lane_u32, vgetq_lane_u64, vhaddq_u8, vld1q_u8, vmovl_s8, vmovl_u8,
+        vmull_high_s16, vmull_s16, vmvnq_u8, vorrq_u8, vpaddq_s32, vpaddq_u8, vqaddq_u8,
+        vqmovn_s32, vqsubq_u8, vqtbl1q_u8, vqtbl2q_u8, vqtbl4q_u8, vrbitq_u8, vreinterpret_u64_u8,
+        vreinterpretq_s8_u8, vreinterpretq_s16_u16, vreinterpretq_u8_s8, vreinterpretq_u8_s16,
+        vreinterpretq_u16_u8, vreinterpretq_u32_u8, vreinterpretq_u64_u8, vrhaddq_u8, vshlq_s8,
+        vshlq_u8, vshrn_n_u16, vsubq_u8, vzip1q_u8, vzip2q_u8,
     };
 
     use super::{Lanes, U8x8};
@@ -2068,6 +2098,31 @@ mod neon {
             #[allow(clippy::cast_possible_truncation)]
             let bits = x as u16;
             bits
+        }
+
+        /// A table of two registers is one `tbl`: an index past it reads zero, so the index is cut
+        /// to the table first.
+        #[inline]
+        fn permute2(table: [Self; 2], idx: Self) -> Self {
+            // SAFETY: NEON is enabled by cfg.
+            Self(unsafe {
+                vqtbl2q_u8(
+                    uint8x16x2_t(table[0].0, table[1].0),
+                    vandq_u8(idx.0, vdupq_n_u8(0x1F)),
+                )
+            })
+        }
+
+        /// And a table of four, which is sixty-four bytes looked up by sixteen in one instruction.
+        #[inline]
+        fn permute4(table: [Self; 4], idx: Self) -> Self {
+            // SAFETY: NEON is enabled by cfg.
+            Self(unsafe {
+                vqtbl4q_u8(
+                    uint8x16x4_t(table[0].0, table[1].0, table[2].0, table[3].0),
+                    vandq_u8(idx.0, vdupq_n_u8(0x3F)),
+                )
+            })
         }
 
         /// Two registers to one word with nothing left to gather: each lane keeps the one bit that
@@ -2747,19 +2802,18 @@ mod pair {
         // The three that cross lanes.
 
         /// A half's permute reads its index modulo the half's lanes, so
-        /// each half of the table is permuted by the whole index and the
-        /// bit worth `L::LANES` picks between them.
+        /// the halves are asked for a permute with both of them as the
+        /// table: two of their own and a blend, or one where a carrier
+        /// has a table that long.
         #[inline]
         fn permute(self, idx: Self) -> Self {
-            const { assert!(L::LANES.is_power_of_two() && L::LANES <= 64) };
-            // At most 64, so it fits.
-            #[allow(clippy::cast_possible_truncation)]
-            let half_bit = L::splat(self.isa(), L::LANES as u8);
-            let zero = L::zero(self.isa());
-            idx.each(|i| {
-                let low = i.and(half_bit).cmp_eq(zero);
-                self.0[1].permute(i).blend(self.0[0].permute(i), low)
-            })
+            idx.each(|i| L::permute2(self.0, i))
+        }
+
+        #[inline]
+        fn permute2(table: [Self; 2], idx: Self) -> Self {
+            let [low, high] = table;
+            idx.each(|i| L::permute4([low.0[0], low.0[1], high.0[0], high.0[1]], i))
         }
 
         /// A half's shuffle reads its index modulo the half's lanes and
