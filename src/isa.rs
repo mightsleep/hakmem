@@ -560,6 +560,17 @@ pub fn detect() -> Level {
             return Level::X86V2(unsafe { X86V2::new_unchecked() });
         }
     }
+    // NEON is in every aarch64 build that has floats at all: the build proves all there is.
+    #[cfg(all(
+        target_arch = "aarch64",
+        target_feature = "neon",
+        not(feature = "portable"),
+        not(miri)
+    ))]
+    {
+        return Level::Native(Native);
+    }
+    #[allow(unreachable_code)]
     Level::Portable(Portable)
 }
 
