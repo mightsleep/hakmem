@@ -283,6 +283,25 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
             .and(self.shr(4).lut16(hi))
     }
 
+    /// Whether [`lut256`](Self::lut256) is the carrier's own and cheaper than two permutes of
+    /// sixty-four with something to pick between them: a kernel with a map of the whole byte asks
+    /// before it takes the map apart.
+    #[doc(hidden)]
+    const TABLE256: bool = false;
+
+    /// Every lane looked up in a table of all the bytes there are: lane `i` becomes
+    /// `table[self_i]`.
+    #[doc(hidden)]
+    #[inline]
+    #[must_use]
+    fn lut256(self, table: &[u8; 256]) -> Self {
+        let mut out = scratch::<Self>();
+        for (i, o) in out.iter_mut().enumerate().take(Self::LANES) {
+            *o = table[usize::from(self.lane(i))];
+        }
+        Self::load(self.isa(), &out[..Self::LANES])
+    }
+
     // --- the five lane-only primitives, portable definitions ----------
 
     /// Byte permute by data, `self` as the table: lane `i` becomes
@@ -1881,10 +1900,10 @@ mod neon {
         veorq_u8, vget_high_s8, vget_high_u8, vget_lane_u64, vget_low_s8, vget_low_s16,
         vget_low_u8, vgetq_lane_u32, vgetq_lane_u64, vhaddq_u8, vld1q_u8, vmovl_s8, vmovl_u8,
         vmull_high_s16, vmull_s16, vmvnq_u8, vorrq_u8, vpaddq_s32, vpaddq_u8, vqaddq_u8,
-        vqmovn_s32, vqsubq_u8, vqtbl1q_u8, vqtbl2q_u8, vqtbl4q_u8, vrbitq_u8, vreinterpret_u64_u8,
-        vreinterpretq_s8_u8, vreinterpretq_s16_u16, vreinterpretq_u8_s8, vreinterpretq_u8_s16,
-        vreinterpretq_u16_u8, vreinterpretq_u32_u8, vreinterpretq_u64_u8, vrhaddq_u8, vshlq_s8,
-        vshlq_u8, vshrn_n_u16, vsubq_u8, vzip1q_u8, vzip2q_u8,
+        vqmovn_s32, vqsubq_u8, vqtbl1q_u8, vqtbl2q_u8, vqtbl4q_u8, vqtbx4q_u8, vrbitq_u8,
+        vreinterpret_u64_u8, vreinterpretq_s8_u8, vreinterpretq_s16_u16, vreinterpretq_u8_s8,
+        vreinterpretq_u8_s16, vreinterpretq_u16_u8, vreinterpretq_u32_u8, vreinterpretq_u64_u8,
+        vrhaddq_u8, vshlq_s8, vshlq_u8, vshrn_n_u16, vsubq_u8, vzip1q_u8, vzip2q_u8,
     };
 
     use super::{Lanes, U8x8};
@@ -2098,6 +2117,31 @@ mod neon {
             #[allow(clippy::cast_possible_truncation)]
             let bits = x as u16;
             bits
+        }
+
+        const TABLE256: bool = true;
+
+        /// `tbl` reads zero past its table and `tbx` leaves what was there, so one of the first and
+        /// three of the second, each with the index moved down by what came before, are a table of
+        /// all the bytes with nothing compared and nothing picked.
+        #[inline]
+        fn lut256(self, table: &[u8; 256]) -> Self {
+            // SAFETY: NEON is enabled by cfg; sixty-four bytes behind each quarter of the table.
+            unsafe {
+                let part = |k: usize| {
+                    let p = table.as_ptr().add(64 * k);
+                    uint8x16x4_t(
+                        vld1q_u8(p),
+                        vld1q_u8(p.add(16)),
+                        vld1q_u8(p.add(32)),
+                        vld1q_u8(p.add(48)),
+                    )
+                };
+                let mut out = vqtbl4q_u8(part(0), self.0);
+                out = vqtbx4q_u8(out, part(1), vsubq_u8(self.0, vdupq_n_u8(64)));
+                out = vqtbx4q_u8(out, part(2), vsubq_u8(self.0, vdupq_n_u8(128)));
+                Self(vqtbx4q_u8(out, part(3), vsubq_u8(self.0, vdupq_n_u8(192))))
+            }
         }
 
         /// A table of two registers is one `tbl`: an index past it reads zero, so the index is cut
@@ -2700,6 +2744,13 @@ mod pair {
         #[inline]
         fn to_bitmask(self) -> Self::Bitmask {
             L::bitmask2(self.0[0], self.0[1])
+        }
+
+        const TABLE256: bool = L::TABLE256;
+
+        #[inline]
+        fn lut256(self, table: &[u8; 256]) -> Self {
+            self.each(|h| h.lut256(table))
         }
 
         #[inline]
