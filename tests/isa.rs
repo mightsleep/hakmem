@@ -275,3 +275,32 @@ fn every_level_agrees_on_rank9() {
         hakmem::dispatch!(level, |cpu| rank9_of(cpu, &sparse));
     }
 }
+
+/// A kernel as a type answers on every level as the closure does.
+#[test]
+fn a_kernel_runs_on_every_level() {
+    use hakmem::Lanes;
+    use hakmem::isa::Kernel;
+
+    struct Above<'a>(&'a [u8; 64], u8);
+    impl Kernel for Above<'_> {
+        type Output = u64;
+        #[allow(clippy::inline_always)]
+        #[inline(always)]
+        fn run<I: Isa>(self, cpu: I) -> u64 {
+            I::U8x64::load(cpu, self.0)
+                .cmp_gt(I::U8x64::splat(cpu, self.1))
+                .to_bitmask()
+        }
+    }
+    let mut bytes = [0u8; 64];
+    for (x, s) in bytes.iter_mut().zip(samples()) {
+        *x = s.to_le_bytes()[3];
+    }
+    let want = (0..64).fold(0u64, |a, i| a | u64::from(bytes[i] > 100) << i);
+    for level in isa::available() {
+        assert_eq!(level.call(Above(&bytes, 100)), want, "{level:?}");
+        let by_closure = hakmem::dispatch!(level, |cpu| Above(&bytes, 100).run(cpu));
+        assert_eq!(by_closure, want, "{level:?}");
+    }
+}

@@ -2,6 +2,15 @@
 
 ## 0.4.0, unreleased
 
+`isa::Kernel`, `Isa::call` and `Level::call`: a body for a token as a
+type. The closure of `dispatch!` is a function with no target feature
+until LLVM inlines it into the trampoline, and a long one it leaves a
+call: the body is then compiled for the baseline and every intrinsic in
+it is a call too. A kernel of line breaking, a few hundred operations on
+`U8x64`, ran at 0.08 GB/s through `dispatch!` on `X86V3` and at 1.45
+with the features. `Kernel::run` is a method, so `#[inline(always)]` on
+it holds. `dispatch!` stays for a body of a few lines.
+
 `Lanes` is sealed. A carrier is the registers of a level and the levels
 are hakmem's, as `Isa` has been from the start; a carrier written
 outside the crate could not reach a kernel written on a token. Sealed,

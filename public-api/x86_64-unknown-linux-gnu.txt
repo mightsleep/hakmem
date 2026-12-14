@@ -464,6 +464,8 @@ pub hakmem::isa::Level::Portable(hakmem::isa::Portable)
 pub hakmem::isa::Level::X86V2(hakmem::isa::X86V2)
 pub hakmem::isa::Level::X86V3(hakmem::isa::X86V3)
 pub hakmem::isa::Level::X86V4(hakmem::isa::X86V4)
+impl hakmem::isa::Level
+pub fn hakmem::isa::Level::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 impl core::marker::Forget for hakmem::isa::Level
 impl core::marker::Freeze for hakmem::isa::Level
 impl core::marker::Move for hakmem::isa::Level
@@ -478,6 +480,7 @@ impl hakmem::isa::Isa for hakmem::isa::Native
 pub type hakmem::isa::Native::U8x16 = hakmem::lanes::Swar16<hakmem::isa::Native>
 pub type hakmem::isa::Native::U8x32 = hakmem::lanes::Pair<hakmem::lanes::Swar16<hakmem::isa::Native>>
 pub type hakmem::isa::Native::U8x64 = hakmem::lanes::Pair<hakmem::lanes::Pair<hakmem::lanes::Swar16<hakmem::isa::Native>>>
+pub fn hakmem::isa::Native::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Native::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -500,6 +503,7 @@ impl hakmem::isa::Isa for hakmem::isa::Portable
 pub type hakmem::isa::Portable::U8x16 = hakmem::lanes::Swar16
 pub type hakmem::isa::Portable::U8x32 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x16>
 pub type hakmem::isa::Portable::U8x64 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x32>
+pub fn hakmem::isa::Portable::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Portable::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -528,6 +532,7 @@ impl hakmem::isa::Isa for hakmem::isa::X86V2
 pub type hakmem::isa::X86V2::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V2>
 pub type hakmem::isa::X86V2::U8x32 = hakmem::lanes::Pair<<hakmem::isa::X86V2 as hakmem::isa::Isa>::U8x16>
 pub type hakmem::isa::X86V2::U8x64 = hakmem::lanes::Pair<<hakmem::isa::X86V2 as hakmem::isa::Isa>::U8x32>
+pub fn hakmem::isa::X86V2::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::X86V2::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V2::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V2::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -558,6 +563,7 @@ impl hakmem::isa::Isa for hakmem::isa::X86V3
 pub type hakmem::isa::X86V3::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V3>
 pub type hakmem::isa::X86V3::U8x32 = hakmem::lanes::X86x32<hakmem::isa::X86V3>
 pub type hakmem::isa::X86V3::U8x64 = hakmem::lanes::Pair<<hakmem::isa::X86V3 as hakmem::isa::Isa>::U8x32>
+pub fn hakmem::isa::X86V3::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::X86V3::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V3::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V3::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -589,6 +595,7 @@ impl hakmem::isa::Isa for hakmem::isa::X86V4
 pub type hakmem::isa::X86V4::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V4>
 pub type hakmem::isa::X86V4::U8x32 = hakmem::lanes::X86x32<hakmem::isa::X86V4>
 pub type hakmem::isa::X86V4::U8x64 = hakmem::lanes::X86x64<hakmem::isa::X86V4>
+pub fn hakmem::isa::X86V4::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::X86V4::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V4::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V4::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -614,6 +621,7 @@ pub trait hakmem::isa::Isa: core::marker::Copy + core::cmp::Eq + core::hash::Has
 pub type hakmem::isa::Isa::U8x16: hakmem::lanes::Lanes<Isa = Self, Bitmask = u16>
 pub type hakmem::isa::Isa::U8x32: hakmem::lanes::Lanes<Isa = Self, Bitmask = u32>
 pub type hakmem::isa::Isa::U8x64: hakmem::lanes::Lanes<Isa = Self, Bitmask = u64>
+pub fn hakmem::isa::Isa::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Isa::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Isa::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Isa::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -626,6 +634,7 @@ impl hakmem::isa::Isa for hakmem::isa::Native
 pub type hakmem::isa::Native::U8x16 = hakmem::lanes::Swar16<hakmem::isa::Native>
 pub type hakmem::isa::Native::U8x32 = hakmem::lanes::Pair<hakmem::lanes::Swar16<hakmem::isa::Native>>
 pub type hakmem::isa::Native::U8x64 = hakmem::lanes::Pair<hakmem::lanes::Pair<hakmem::lanes::Swar16<hakmem::isa::Native>>>
+pub fn hakmem::isa::Native::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Native::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -638,6 +647,7 @@ impl hakmem::isa::Isa for hakmem::isa::Portable
 pub type hakmem::isa::Portable::U8x16 = hakmem::lanes::Swar16
 pub type hakmem::isa::Portable::U8x32 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x16>
 pub type hakmem::isa::Portable::U8x64 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x32>
+pub fn hakmem::isa::Portable::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Portable::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -650,6 +660,7 @@ impl hakmem::isa::Isa for hakmem::isa::X86V2
 pub type hakmem::isa::X86V2::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V2>
 pub type hakmem::isa::X86V2::U8x32 = hakmem::lanes::Pair<<hakmem::isa::X86V2 as hakmem::isa::Isa>::U8x16>
 pub type hakmem::isa::X86V2::U8x64 = hakmem::lanes::Pair<<hakmem::isa::X86V2 as hakmem::isa::Isa>::U8x32>
+pub fn hakmem::isa::X86V2::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::X86V2::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V2::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V2::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -662,6 +673,7 @@ impl hakmem::isa::Isa for hakmem::isa::X86V3
 pub type hakmem::isa::X86V3::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V3>
 pub type hakmem::isa::X86V3::U8x32 = hakmem::lanes::X86x32<hakmem::isa::X86V3>
 pub type hakmem::isa::X86V3::U8x64 = hakmem::lanes::Pair<<hakmem::isa::X86V3 as hakmem::isa::Isa>::U8x32>
+pub fn hakmem::isa::X86V3::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::X86V3::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V3::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V3::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -674,6 +686,7 @@ impl hakmem::isa::Isa for hakmem::isa::X86V4
 pub type hakmem::isa::X86V4::U8x16 = hakmem::lanes::X86x16<hakmem::isa::X86V4>
 pub type hakmem::isa::X86V4::U8x32 = hakmem::lanes::X86x32<hakmem::isa::X86V4>
 pub type hakmem::isa::X86V4::U8x64 = hakmem::lanes::X86x64<hakmem::isa::X86V4>
+pub fn hakmem::isa::X86V4::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::X86V4::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V4::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::X86V4::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -682,6 +695,9 @@ pub fn hakmem::isa::X86V4::unzip<W: hakmem::word::Word>(self, W) -> (W, W)
 pub fn hakmem::isa::X86V4::xor_scan<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V4::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::X86V4::zip<W: hakmem::word::Word>(self, W, W) -> W
+pub trait hakmem::isa::Kernel
+pub type hakmem::isa::Kernel::Output
+pub fn hakmem::isa::Kernel::run<I: hakmem::isa::Isa>(self, I) -> Self::Output
 pub trait hakmem::isa::X86Avx2: hakmem::isa::X86Level
 impl hakmem::isa::X86Avx2 for hakmem::isa::X86V3
 impl hakmem::isa::X86Avx2 for hakmem::isa::X86V4
