@@ -2699,7 +2699,10 @@ mod swar {
             Self::r(match n {
                 0..=7 => [a0.concat_shift(a1, n), a1.concat_shift(b0, n)],
                 8..=15 => [a1.concat_shift(b0, n - 8), b0.concat_shift(b1, n - 8)],
-                16..=23 => [b0.concat_shift(b1, n - 16), b1.concat_shift(U8x8::zero(), n - 16)],
+                16..=23 => [
+                    b0.concat_shift(b1, n - 16),
+                    b1.concat_shift(U8x8::zero(), n - 16),
+                ],
                 24..=31 => [b1.concat_shift(U8x8::zero(), n - 24), U8x8::zero()],
                 _ => [U8x8::zero(), U8x8::zero()],
             })
@@ -3103,7 +3106,10 @@ mod pair {
         #[inline(always)]
         fn permute2(table: [Self; 2], idx: Self) -> Self {
             let [low, high] = table;
-            each!(idx, |i| L::permute4([low.0[0], low.0[1], high.0[0], high.0[1]], i))
+            each!(idx, |i| L::permute4(
+                [low.0[0], low.0[1], high.0[0], high.0[1]],
+                i
+            ))
         }
 
         /// A half's shuffle reads its index modulo the half's lanes and

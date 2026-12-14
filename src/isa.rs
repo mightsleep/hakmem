@@ -65,7 +65,9 @@ mod sealed {
 ///     type Output = u64;
 ///     #[inline(always)]
 ///     fn run<I: Isa>(self, cpu: I) -> u64 {
-///         I::U8x64::load(cpu, self.0).cmp_eq(I::U8x64::splat(cpu, b' ')).to_bitmask()
+///         I::U8x64::load(cpu, self.0)
+///             .cmp_eq(I::U8x64::splat(cpu, b' '))
+///             .to_bitmask()
 ///     }
 /// }
 ///
@@ -349,17 +351,18 @@ impl Isa for Native {
     #[inline(always)]
     #[allow(clippy::cast_possible_truncation)]
     fn pdep_u64(self, x: u64, mask: u64) -> u64 {
-        native_bmi2!(crate::x86::bmi2::pdep_u64(x, mask), {
-            if mask == 0x5555_5555_5555_5555 {
-                // `x as u32` keeps the 32 bits that `0x5555_5555_5555_5555` deposits.
-                native_clmul!(
-                    crate::x86::pclmulqdq::dilate2_u64(x as u32),
+        native_bmi2!(
+            crate::x86::bmi2::pdep_u64(x, mask),
+            native_clmul!(
+                if mask == 0x5555_5555_5555_5555 {
+                    // `x as u32` keeps the 32 bits that `0x5555_5555_5555_5555` deposits.
+                    crate::x86::pclmulqdq::dilate2_u64(x as u32)
+                } else {
                     expand_broadword(x, mask)
-                )
-            } else {
+                },
                 expand_broadword(x, mask)
-            }
-        })
+            )
+        )
     }
     #[inline(always)]
     fn select_u64(self, x: u64, k: u32) -> u32 {
@@ -488,9 +491,16 @@ macro_rules! x86_level {
                     if $bmi2 { unsafe { (bmi2::pext_u64(x, EVEN), bmi2::pext_u64(x, !EVEN)) } } else { (crate::word::gather_even_u64(x), crate::word::gather_even_u64(x >> 1)) }
                 }
                 #[inline(always)]
+                #[allow(clippy::cast_possible_truncation)]
                 fn pdep_u64(self, x: u64, mask: u64) -> u64 {
                     // SAFETY: see above.
-                    if $bmi2 { unsafe { bmi2::pdep_u64(x, mask) } } else { crate::word::expand_broadword(x, mask) }
+                    if $bmi2 {
+                        unsafe { bmi2::pdep_u64(x, mask) }
+                    } else if $clmul && mask == 0x5555_5555_5555_5555 {
+                        unsafe { pclmulqdq::dilate2_u64(x as u32) }
+                    } else {
+                        crate::word::expand_broadword(x, mask)
+                    }
                 }
                 #[inline(always)]
                 fn select_u64(self, x: u64, k: u32) -> u32 {

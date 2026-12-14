@@ -55,7 +55,10 @@ impl Benes64 {
         while idx < 64 {
             assert!(to[idx] < 64, "Benes64 destination bit out of range 0..64");
             let bit = 1u64 << to[idx];
-            assert!(seen & bit == 0, "Benes64 permutation has duplicate destination");
+            assert!(
+                seen & bit == 0,
+                "Benes64 permutation has duplicate destination"
+            );
             seen |= bit;
             idx += 1;
         }
@@ -169,7 +172,9 @@ impl Benes64 {
     pub const fn inverse(self) -> Self {
         let m = self.masks;
         Self {
-            masks: [m[10], m[9], m[8], m[7], m[6], m[5], m[4], m[3], m[2], m[1], m[0]],
+            masks: [
+                m[10], m[9], m[8], m[7], m[6], m[5], m[4], m[3], m[2], m[1], m[0],
+            ],
         }
     }
 
@@ -374,7 +379,13 @@ mod tests {
         let b_rev = Benes64::new(rev);
         let tr: [u8; 64] = core::array::from_fn(|i| u8::try_from((i % 8) * 8 + i / 8).unwrap());
         let b_tr = Benes64::new(tr);
-        for x in [0u64, 1, u64::MAX, 0x0123_4567_89AB_CDEF, 0xA55A_3CC3_F00F_1234] {
+        for x in [
+            0u64,
+            1,
+            u64::MAX,
+            0x0123_4567_89AB_CDEF,
+            0xA55A_3CC3_F00F_1234,
+        ] {
             assert_eq!(b_rev.apply(x), x.reverse_bits());
             assert_eq!(b_tr.apply(x), board8::transpose(x));
         }
@@ -393,19 +404,22 @@ mod tests {
                 let j = usize::try_from(next() % (i as u64 + 1)).unwrap();
                 to.swap(i, j);
             }
-            let net = Benes64::new(to);
-            let inv = net.inverse();
+            let benes = Benes64::new(to);
+            let inv = benes.inverse();
             // `from_sources(to)` maps `from[j] -> j`, which is the exact inverse of `new(to)`.
-            assert_eq!(Benes64::from_sources(to).apply(0x1357_9BDF_2468_ACE0), inv.apply(0x1357_9BDF_2468_ACE0));
+            assert_eq!(
+                Benes64::from_sources(to).apply(0x1357_9BDF_2468_ACE0),
+                inv.apply(0x1357_9BDF_2468_ACE0)
+            );
             for bit in 0..64u32 {
                 let single = 1u64 << bit;
-                let moved = net.apply(single);
+                let moved = benes.apply(single);
                 assert_eq!(moved, 1u64 << to[bit as usize]);
                 assert_eq!(inv.apply(moved), single);
             }
             for _ in 0..8 {
                 let x = next();
-                let y = net.apply(x);
+                let y = benes.apply(x);
                 assert_eq!(y, reference(&to, x));
                 assert_eq!(inv.apply(y), x);
             }

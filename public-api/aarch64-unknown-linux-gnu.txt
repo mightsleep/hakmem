@@ -1277,6 +1277,23 @@ pub fn hakmem::permute::board8::rotate_90_ccw(u64) -> u64
 pub fn hakmem::permute::board8::rotate_90_cw(u64) -> u64
 pub fn hakmem::permute::board8::slide(u64, u64, hakmem::permute::board8::Dir) -> u64
 pub fn hakmem::permute::board8::transpose(u64) -> u64
+pub struct hakmem::permute::Benes64
+impl hakmem::permute::Benes64
+pub const hakmem::permute::Benes64::SHIFTS: [u32; 11]
+pub const fn hakmem::permute::Benes64::apply(self, u64) -> u64
+pub const fn hakmem::permute::Benes64::from_sources([u8; 64]) -> Self
+pub const fn hakmem::permute::Benes64::inverse(self) -> Self
+pub const fn hakmem::permute::Benes64::masks(self) -> [u64; 11]
+pub const fn hakmem::permute::Benes64::new([u8; 64]) -> Self
+impl core::marker::Forget for hakmem::permute::Benes64
+impl core::marker::Freeze for hakmem::permute::Benes64
+impl core::marker::Move for hakmem::permute::Benes64
+impl core::marker::Send for hakmem::permute::Benes64
+impl core::marker::Sync for hakmem::permute::Benes64
+impl core::marker::Unpin for hakmem::permute::Benes64
+impl core::marker::UnsafeUnpin for hakmem::permute::Benes64
+impl core::panic::unwind_safe::RefUnwindSafe for hakmem::permute::Benes64
+impl core::panic::unwind_safe::UnwindSafe for hakmem::permute::Benes64
 pub mod hakmem::prelude
 pub struct hakmem::prelude::Dilated<W: hakmem::word::Word, const D: u32>(_)
 impl<W: hakmem::word::Word, const D: u32> hakmem::dilated::Dilated<W, D>
