@@ -131,4 +131,18 @@ pub mod pclmulqdq {
         let exclusive = unsafe { _mm_cvtsi128_si64(_mm_unpackhi_epi64(p, p)) }.cast_unsigned();
         exclusive ^ x
     }
+
+    /// Dilates the low 32 bits of `x` by 2 (inserts a zero between every bit):
+    /// over GF(2), squaring a polynomial (`clmul(x, x)`) doubles every exponent.
+    #[target_feature(enable = "pclmulqdq")]
+    #[inline]
+    #[must_use]
+    pub fn dilate2_u64(x: u32) -> u64 {
+        // SAFETY: pclmulqdq is enabled on this function, and SSE2 is the
+        // x86_64 baseline.
+        unsafe {
+            let a = _mm_set_epi64x(0, u64::from(x).cast_signed());
+            _mm_cvtsi128_si64(_mm_clmulepi64_si128(a, a, 0)).cast_unsigned()
+        }
+    }
 }

@@ -2,6 +2,33 @@
 
 ## 0.4.0, unreleased
 
+`permute::Benes64`: any bijection on `0..64` compiled at `const` time
+into an 11-stage Beneš network of delta swaps (`Benes64::new`,
+`Benes64::from_sources`, `apply`, `inverse`), with zero-mask stages
+folding away when the network is `const`. `x86::pclmulqdq::dilate2_u64`
+spreads the low 32 bits of a word by 2 in one instruction (`clmul(x, x)`
+squares a polynomial over GF(2), doubling every exponent).
+
+`Lanes::TABLE256` and `Lanes::lut256`: a 256-entry byte table lookup
+where the carrier has one worth asking — one `vqtbl4q_u8` and three
+`vqtbx4q_u8` on NEON, and direct byte indexing on SWAR (`U8x8`,
+`Swar16`), where `permute`, `permute2`, `permute4`, `shuffle` and
+`concat_shift` now also run directly instead of through a default loop.
+On NEON, `permute2` and `permute4` use `vqtbl2q_u8`/`vqtbl4q_u8`
+directly, `to_bitmask` reduces 64 lanes inside vector registers with
+three pairwise sums and one move out, and `isa::detect()` on `aarch64`
+returns `Native` so dispatched kernels get NEON instead of `Portable`
+SWAR.
+
+`isa::Kernel`, `Isa::call` and `Level::call`: a body for a token as a
+type. The closure of `dispatch!` is a function with no target feature
+until LLVM inlines it into the trampoline, and a long one it leaves a
+call: the body is then compiled for the baseline and every intrinsic in
+it is a call too. A kernel of line breaking, a few hundred operations on
+`U8x64`, ran at 0.08 GB/s through `dispatch!` on `X86V3` and at 1.45
+with the features. `Kernel::run` is a method, so `#[inline(always)]` on
+it holds. `dispatch!` stays for a body of a few lines.
+
 `Lanes` is sealed. A carrier is the registers of a level and the levels
 are hakmem's, as `Isa` has been from the start; a carrier written
 outside the crate could not reach a kernel written on a token. Sealed,

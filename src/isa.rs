@@ -24,6 +24,10 @@
 //! helper kept out of line (`#[inline(never)]`, or too big for LLVM's
 //! taste) is compiled without the features, and each primitive in it
 //! becomes a call. Design notes, section 3.
+//!
+//! The closure itself is such a helper, and a long one stays out of line
+//! whatever it is told. A body of more than a screen is a [`Kernel`],
+//! through [`Level::call`].
 
 // `inline(always)` on everything a token does: a primitive that stays out
 // of line is compiled without the features, which is the whole bug.
@@ -37,6 +41,46 @@ use crate::word::{
 
 mod sealed {
     pub trait Sealed {}
+}
+
+/// A body for a token, as a type: what [`Isa::call`] and [`Level::call`]
+/// run where a closure will not do.
+///
+/// A closure handed to [`Isa::run`] is a function of its own, with no
+/// target feature until LLVM inlines it into the one that has them, and
+/// nothing can make LLVM do so: past some length it stays a call, the
+/// whole body is compiled for the baseline, and every intrinsic in it is
+/// a call as well. It still computes the same; a kernel of a few hundred
+/// operations ran twenty times slower. A method can be told: write
+/// `#[inline(always)]` on [`run`](Self::run), and on every function it
+/// calls that takes the token.
+///
+/// ```
+/// use hakmem::Lanes;
+/// use hakmem::isa::{Isa, Kernel};
+///
+/// struct Spaces<'a>(&'a [u8; 64]);
+///
+/// impl Kernel for Spaces<'_> {
+///     type Output = u64;
+///     #[inline(always)]
+///     fn run<I: Isa>(self, cpu: I) -> u64 {
+///         I::U8x64::load(cpu, self.0)
+///             .cmp_eq(I::U8x64::splat(cpu, b' '))
+///             .to_bitmask()
+///     }
+/// }
+///
+/// let text = [b' '; 64];
+/// assert_eq!(hakmem::isa::detect().call(Spaces(&text)), u64::MAX);
+/// ```
+pub trait Kernel {
+    /// What the kernel gives back.
+    type Output;
+
+    /// The body. `#[inline(always)]` in every implementation: without it
+    /// the trait is a closure again.
+    fn run<I: Isa>(self, cpu: I) -> Self::Output;
 }
 
 /// A set of CPU features, as a zero-sized value that proves the CPU has
@@ -60,6 +104,12 @@ pub trait Isa:
     /// `f`, compiled with this token's target features. Everything `f`
     /// inlines gets them too.
     fn run<R>(self, f: impl FnOnce(Self) -> R) -> R;
+
+    /// `kernel`, compiled with this token's target features: [`run`] for a
+    /// body too long for a closure. See [`Kernel`].
+    ///
+    /// [`run`]: Self::run
+    fn call<K: Kernel>(self, kernel: K) -> K::Output;
 
     #[doc(hidden)]
     fn pext_u32(self, x: u32, mask: u32) -> u32;
@@ -145,6 +195,10 @@ impl Isa for Portable {
     #[inline(always)]
     fn run<R>(self, f: impl FnOnce(Self) -> R) -> R {
         f(self)
+    }
+    #[inline(always)]
+    fn call<K: Kernel>(self, kernel: K) -> K::Output {
+        kernel.run(self)
     }
     #[inline(always)]
     fn pext_u32(self, x: u32, mask: u32) -> u32 {
@@ -247,6 +301,10 @@ impl Isa for Native {
         f(self)
     }
     #[inline(always)]
+    fn call<K: Kernel>(self, kernel: K) -> K::Output {
+        kernel.run(self)
+    }
+    #[inline(always)]
     fn pext_u32(self, x: u32, mask: u32) -> u32 {
         native_bmi2!(
             crate::x86::bmi2::pext_u32(x, mask),
@@ -291,10 +349,19 @@ impl Isa for Native {
         )
     }
     #[inline(always)]
+    #[allow(clippy::cast_possible_truncation)]
     fn pdep_u64(self, x: u64, mask: u64) -> u64 {
         native_bmi2!(
             crate::x86::bmi2::pdep_u64(x, mask),
-            expand_broadword(x, mask)
+            native_clmul!(
+                if mask == 0x5555_5555_5555_5555 {
+                    // `x as u32` keeps the 32 bits that `0x5555_5555_5555_5555` deposits.
+                    crate::x86::pclmulqdq::dilate2_u64(x as u32)
+                } else {
+                    expand_broadword(x, mask)
+                },
+                expand_broadword(x, mask)
+            )
         )
     }
     #[inline(always)]
@@ -387,6 +454,16 @@ macro_rules! x86_level {
                     // SAFETY: see above.
                     unsafe { trampoline(self, f) }
                 }
+                #[inline]
+                fn call<K: $crate::isa::Kernel>(self, kernel: K) -> K::Output {
+                    #[target_feature(enable = $features)]
+                    #[inline]
+                    fn trampoline<K: $crate::isa::Kernel>(cpu: $name, kernel: K) -> K::Output {
+                        kernel.run(cpu)
+                    }
+                    // SAFETY: see above.
+                    unsafe { trampoline(self, kernel) }
+                }
                 #[inline(always)]
                 fn pext_u32(self, x: u32, mask: u32) -> u32 {
                     // SAFETY: see above.
@@ -414,9 +491,16 @@ macro_rules! x86_level {
                     if $bmi2 { unsafe { (bmi2::pext_u64(x, EVEN), bmi2::pext_u64(x, !EVEN)) } } else { (crate::word::gather_even_u64(x), crate::word::gather_even_u64(x >> 1)) }
                 }
                 #[inline(always)]
+                #[allow(clippy::cast_possible_truncation)]
                 fn pdep_u64(self, x: u64, mask: u64) -> u64 {
                     // SAFETY: see above.
-                    if $bmi2 { unsafe { bmi2::pdep_u64(x, mask) } } else { crate::word::expand_broadword(x, mask) }
+                    if $bmi2 {
+                        unsafe { bmi2::pdep_u64(x, mask) }
+                    } else if $clmul && mask == 0x5555_5555_5555_5555 {
+                        unsafe { pclmulqdq::dilate2_u64(x as u32) }
+                    } else {
+                        crate::word::expand_broadword(x, mask)
+                    }
                 }
                 #[inline(always)]
                 fn select_u64(self, x: u64, k: u32) -> u32 {
@@ -509,6 +593,25 @@ pub enum Level {
     /// to offer: a token would compile the body for less than the build
     /// has (x86-64-v3 where the build says Zen 5, and AVX-512 lost).
     Native(Native),
+}
+
+impl Level {
+    /// `kernel` with a token of this level, compiled once per level: what
+    /// [`dispatch!`](crate::dispatch) does for a closure. Above the loop,
+    /// not in it.
+    #[inline]
+    pub fn call<K: Kernel>(self, kernel: K) -> K::Output {
+        match self {
+            Self::Portable(t) => t.call(kernel),
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            Self::X86V2(t) => t.call(kernel),
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            Self::X86V3(t) => t.call(kernel),
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            Self::X86V4(t) => t.call(kernel),
+            Self::Native(t) => t.call(kernel),
+        }
+    }
 }
 
 /// The level a dispatch should run.

@@ -461,6 +461,8 @@ pub mod hakmem::isa
 pub enum hakmem::isa::Level
 pub hakmem::isa::Level::Native(hakmem::isa::Native)
 pub hakmem::isa::Level::Portable(hakmem::isa::Portable)
+impl hakmem::isa::Level
+pub fn hakmem::isa::Level::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 impl core::marker::Forget for hakmem::isa::Level
 impl core::marker::Freeze for hakmem::isa::Level
 impl core::marker::Move for hakmem::isa::Level
@@ -475,6 +477,7 @@ impl hakmem::isa::Isa for hakmem::isa::Native
 pub type hakmem::isa::Native::U8x16 = hakmem::lanes::Neon16
 pub type hakmem::isa::Native::U8x32 = hakmem::lanes::Pair<hakmem::lanes::Neon16>
 pub type hakmem::isa::Native::U8x64 = hakmem::lanes::Pair<hakmem::lanes::Pair<hakmem::lanes::Neon16>>
+pub fn hakmem::isa::Native::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Native::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -497,6 +500,7 @@ impl hakmem::isa::Isa for hakmem::isa::Portable
 pub type hakmem::isa::Portable::U8x16 = hakmem::lanes::Swar16
 pub type hakmem::isa::Portable::U8x32 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x16>
 pub type hakmem::isa::Portable::U8x64 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x32>
+pub fn hakmem::isa::Portable::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Portable::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -518,6 +522,7 @@ pub trait hakmem::isa::Isa: core::marker::Copy + core::cmp::Eq + core::hash::Has
 pub type hakmem::isa::Isa::U8x16: hakmem::lanes::Lanes<Isa = Self, Bitmask = u16>
 pub type hakmem::isa::Isa::U8x32: hakmem::lanes::Lanes<Isa = Self, Bitmask = u32>
 pub type hakmem::isa::Isa::U8x64: hakmem::lanes::Lanes<Isa = Self, Bitmask = u64>
+pub fn hakmem::isa::Isa::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Isa::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Isa::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Isa::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -530,6 +535,7 @@ impl hakmem::isa::Isa for hakmem::isa::Native
 pub type hakmem::isa::Native::U8x16 = hakmem::lanes::Neon16
 pub type hakmem::isa::Native::U8x32 = hakmem::lanes::Pair<hakmem::lanes::Neon16>
 pub type hakmem::isa::Native::U8x64 = hakmem::lanes::Pair<hakmem::lanes::Pair<hakmem::lanes::Neon16>>
+pub fn hakmem::isa::Native::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Native::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Native::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -542,6 +548,7 @@ impl hakmem::isa::Isa for hakmem::isa::Portable
 pub type hakmem::isa::Portable::U8x16 = hakmem::lanes::Swar16
 pub type hakmem::isa::Portable::U8x32 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x16>
 pub type hakmem::isa::Portable::U8x64 = hakmem::lanes::Pair<<hakmem::isa::Portable as hakmem::isa::Isa>::U8x32>
+pub fn hakmem::isa::Portable::call<K: hakmem::isa::Kernel>(self, K) -> <K as hakmem::isa::Kernel>::Output
 pub fn hakmem::isa::Portable::pdep<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::pext<W: hakmem::word::Word>(self, W, W) -> W
 pub fn hakmem::isa::Portable::run<R>(self, impl core::ops::function::FnOnce(Self) -> R) -> R
@@ -550,6 +557,9 @@ pub fn hakmem::isa::Portable::unzip<W: hakmem::word::Word>(self, W) -> (W, W)
 pub fn hakmem::isa::Portable::xor_scan<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::Portable::xor_scan_down<W: hakmem::word::Word>(self, W) -> W
 pub fn hakmem::isa::Portable::zip<W: hakmem::word::Word>(self, W, W) -> W
+pub trait hakmem::isa::Kernel
+pub type hakmem::isa::Kernel::Output
+pub fn hakmem::isa::Kernel::run<I: hakmem::isa::Isa>(self, I) -> Self::Output
 pub fn hakmem::isa::available() -> impl core::iter::traits::iterator::Iterator<Item = hakmem::isa::Level>
 pub fn hakmem::isa::detect() -> hakmem::isa::Level
 pub mod hakmem::lanes
@@ -1267,6 +1277,23 @@ pub fn hakmem::permute::board8::rotate_90_ccw(u64) -> u64
 pub fn hakmem::permute::board8::rotate_90_cw(u64) -> u64
 pub fn hakmem::permute::board8::slide(u64, u64, hakmem::permute::board8::Dir) -> u64
 pub fn hakmem::permute::board8::transpose(u64) -> u64
+pub struct hakmem::permute::Benes64
+impl hakmem::permute::Benes64
+pub const hakmem::permute::Benes64::SHIFTS: [u32; 11]
+pub const fn hakmem::permute::Benes64::apply(self, u64) -> u64
+pub const fn hakmem::permute::Benes64::from_sources([u8; 64]) -> Self
+pub const fn hakmem::permute::Benes64::inverse(self) -> Self
+pub const fn hakmem::permute::Benes64::masks(self) -> [u64; 11]
+pub const fn hakmem::permute::Benes64::new([u8; 64]) -> Self
+impl core::marker::Forget for hakmem::permute::Benes64
+impl core::marker::Freeze for hakmem::permute::Benes64
+impl core::marker::Move for hakmem::permute::Benes64
+impl core::marker::Send for hakmem::permute::Benes64
+impl core::marker::Sync for hakmem::permute::Benes64
+impl core::marker::Unpin for hakmem::permute::Benes64
+impl core::marker::UnsafeUnpin for hakmem::permute::Benes64
+impl core::panic::unwind_safe::RefUnwindSafe for hakmem::permute::Benes64
+impl core::panic::unwind_safe::UnwindSafe for hakmem::permute::Benes64
 pub mod hakmem::prelude
 pub struct hakmem::prelude::Dilated<W: hakmem::word::Word, const D: u32>(_)
 impl<W: hakmem::word::Word, const D: u32> hakmem::dilated::Dilated<W, D>

@@ -1960,10 +1960,17 @@ pub fn lanes_match_reference<L: Lanes>(lhs: L, rhs: L, n: u32, table: [u8; 16]) 
         }
     };
     let bits = lhs.to_bitmask();
+    // A table of all the bytes with no two quarters alike.
+    let mut whole = [0u8; 256];
+    for (b, w) in (0u8..=255).zip(&mut whole) {
+        *w = b.wrapping_mul(167) ^ table[usize::from(b & 15)] ^ rhs.lane(usize::from(b) % lanes);
+    }
+    let looked = lhs.lut256(&whole);
     let lanewise = (0..lanes).all(|i| {
         let (x, y) = (lhs.lane(i), rhs.lane(i));
         let lane_bit = u32::try_from(i).is_ok_and(|i| bits.bit(i));
         lhs.and(rhs).lane(i) == x & y
+            && looked.lane(i) == whole[usize::from(x)]
             && lhs.or(rhs).lane(i) == x | y
             && lhs.xor(rhs).lane(i) == x ^ y
             && lhs.not().lane(i) == !x
