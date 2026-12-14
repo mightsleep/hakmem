@@ -66,6 +66,11 @@
 //! of. Without GFNI the same map is two nibble lookups by linearity,
 //! which is why `lut16` is the primitive and `affine` is provided.
 
+// `inline(always)` on every operation of a carrier, as on everything a token
+// does: one that stays out of line is compiled without the features and
+// its intrinsics become calls. A long kernel is where LLVM leaves them out.
+#![allow(clippy::inline_always)]
+
 use crate::affine::Affine8;
 use crate::bits::Bits;
 use crate::isa::{Isa, Portable};
@@ -173,7 +178,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// [`Pair`] asks its halves for. Two permutes and a blend on the index bit that names the half,
     /// unless the carrier has a table that long.
     #[doc(hidden)]
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn permute2(table: [Self; 2], idx: Self) -> Self {
         const { assert!(Self::LANES.is_power_of_two() && Self::LANES <= 64) };
@@ -187,7 +192,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// [`permute`](Self::permute) with four side by side as the table: what a [`Pair`] of pairs asks
     /// for.
     #[doc(hidden)]
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn permute4(table: [Self; 4], idx: Self) -> Self {
         const { assert!(Self::LANES.is_power_of_two() && Self::LANES <= 32) };
@@ -202,7 +207,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// The bitmask of two side by side, `lo` in the low bits: what a [`Pair`] asks its halves for.
     /// Two bitmasks joined, unless the carrier has a shorter way to both at once.
     #[doc(hidden)]
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn bitmask2(lo: Self, hi: Self) -> <Self::Bitmask as pair::Half>::Double
     where
@@ -214,7 +219,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// The bitmask of four side by side, the first in the low bits: what a [`Pair`] of pairs asks
     /// for.
     #[doc(hidden)]
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn bitmask4(of: [Self; 4]) -> <<Self::Bitmask as pair::Half>::Double as pair::Half>::Double
     where
@@ -225,49 +230,49 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     }
 
     /// Every lane zero.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn zero(isa: Self::Isa) -> Self {
         Self::splat(isa, 0)
     }
 
     /// Mask of lanes where `self < other`, unsigned.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn cmp_lt(self, other: Self) -> Self {
         self.cmp_le(other).and(self.cmp_eq(other).not())
     }
 
     /// Mask of lanes where `self >= other`, unsigned.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn cmp_ge(self, other: Self) -> Self {
         other.cmp_le(self)
     }
 
     /// Mask of lanes where `self > other`, unsigned.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn cmp_gt(self, other: Self) -> Self {
         other.cmp_lt(self)
     }
 
     /// Per lane, `other` where `mask` is set and `self` elsewhere.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn blend(self, other: Self, mask: Self) -> Self {
         mask.and(other).or(mask.not().and(self))
     }
 
     /// Unsigned minimum per lane.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn min(self, other: Self) -> Self {
         other.blend(self, self.cmp_le(other))
     }
 
     /// Unsigned maximum per lane.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn max(self, other: Self) -> Self {
         self.blend(other, self.cmp_le(other))
@@ -275,7 +280,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
 
     /// The low nibble of every lane looked up in `lo`, the high nibble
     /// in `hi`, combined with AND: the byte classifier of the module docs.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn lut16_nibbles(self, lo: [u8; 16], hi: [u8; 16]) -> Self {
         self.and(Self::splat(self.isa(), 0x0F))
@@ -292,7 +297,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// Every lane looked up in a table of all the bytes there are: lane `i` becomes
     /// `table[self_i]`.
     #[doc(hidden)]
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn lut256(self, table: &[u8; 256]) -> Self {
         let mut out = scratch::<Self>();
@@ -308,7 +313,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// `self[idx_i mod LANES]`. Every index is a lane, so nothing is
     /// tested and nothing is zeroed: on 64 lanes this is one VPERMB.
     /// [`shuffle`](Self::shuffle) is the one that zeroes.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     #[doc(alias("vpermb", "swizzle"))]
     fn permute(self, idx: Self) -> Self {
@@ -323,7 +328,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// lane `i` becomes `self[idx_i mod LANES]`, or zero where `idx_i` has
     /// its top bit set. [`lut16`](Self::lut16) is this with a constant
     /// table; this is the same instruction with the table in a register.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn shuffle(self, idx: Self) -> Self {
         let mut out = scratch::<Self>();
@@ -341,7 +346,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// Lanes `n..n + LANES` of the concatenation `self ++ other`, zeros
     /// past its end: PALIGNR. `n = 0` is `self`, `n = LANES` is `other`,
     /// `n >= 2 LANES` is zero. A window sliding across two registers.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn concat_shift(self, other: Self, n: usize) -> Self {
         let mut out = scratch::<Self>();
@@ -359,14 +364,14 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     }
 
     /// Saturating add per lane: `min(x + y, 255)`.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn add_sat(self, other: Self) -> Self {
         self.add(other.min(self.not()))
     }
 
     /// Saturating subtract per lane: `max(x - y, 0)`.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn sub_sat(self, other: Self) -> Self {
         self.sub(self.min(other))
@@ -376,7 +381,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// (PUNPCKLBW, `zip1`). With [`unpack_hi`](Self::unpack_hi) a
     /// transpose in `log₂ LANES` rounds, and the widening of bytes to
     /// 16-bit lanes when `other` is zero.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn unpack_lo(self, other: Self) -> Self {
         let mut out = scratch::<Self>();
@@ -389,7 +394,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
 
     /// Interleave the high halves: `self[LANES/2], other[LANES/2], ...`
     /// (PUNPCKHBW, `zip2`).
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn unpack_hi(self, other: Self) -> Self {
         let mut out = scratch::<Self>();
@@ -404,7 +409,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// Sum over all lanes of `|self - other|` (PSADBW, `uabd` + `addv`):
     /// the horizontal reduce. Against zero it sums the lanes, which is
     /// how a nibble-table popcount is finished.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn sum_abs_diff(self, other: Self) -> u32 {
         let d = self.max(other).sub(self.min(other));
@@ -417,7 +422,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// two lanes of the pair. The result is `LANES / 2` sixteen-bit lanes
     /// in the same register, as the instruction leaves them; the parser of
     /// eight decimal digits in three multiplies starts here.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn mul_add_pairs(self, weights: Self) -> Self {
         let mut out = scratch::<Self>();
@@ -446,7 +451,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// [`lut16`](Self::lut16) and an XOR, the tables folded at compile
     /// time whenever the map is a constant; the SWAR carrier folds
     /// parities instead ([`Affine8::apply8`]).
-    #[inline]
+    #[inline(always)]
     #[must_use]
     #[doc(alias("gf2p8affineqb", "gfni"))]
     fn affine(self, map: Affine8) -> Self {
@@ -455,7 +460,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
 
     /// Reverse the bits of every lane: [`Affine8::REVERSE`]; `rbit` on
     /// NEON.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn reverse_bits(self) -> Self {
         self.affine(Affine8::REVERSE)
@@ -465,21 +470,21 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// bits, so `n >= 8` leaves every lane `0x00` or `0xFF`. Without a
     /// signed byte shift (SSE) or GFNI: the logical shift, OR the
     /// sign mask shifted into place.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn sra(self, n: u32) -> Self {
         sra_by_shifts(self, n)
     }
 
     /// Rotate every lane left by `n mod 8`.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn rotl(self, n: u32) -> Self {
         rotl_by_shifts(self, n)
     }
 
     /// Rotate every lane right by `n mod 8`.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn rotr(self, n: u32) -> Self {
         self.rotl((8 - n % 8) % 8)
@@ -489,7 +494,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// Hacker's Delight 2-5, `(x | y) − ((x ^ y) >> 1)`. Of `0x00` and
     /// `0xFF` it makes `0x80`, the sign mask, in registers and without
     /// a load; SSE has no byte shift to make it any other way.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn avg_round(self, other: Self) -> Self {
         self.or(other).sub(self.xor(other).shr(1))
@@ -497,7 +502,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
 
     /// `(x + y) / 2` per lane, rounding down (`uhadd`):
     /// `(x & y) + ((x ^ y) >> 1)`.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn avg_floor(self, other: Self) -> Self {
         self.and(other).add(self.xor(other).shr(1))
@@ -507,7 +512,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
     /// truth table: VPTERNLOG's contract, as [`Bits::ternary`] on words.
     /// The table of a function `f` is `f(0xF0, 0xCC, 0xAA)`
     /// ([`truth_table`](crate::bits::truth_table)).
-    #[inline]
+    #[inline(always)]
     #[must_use]
     fn ternary(self, b: Self, c: Self, table: u8) -> Self {
         let leaf = |t: u8| match t & 3 {
@@ -522,7 +527,7 @@ pub trait Lanes: Copy + Eq + core::fmt::Debug + sealed::Sealed {
 }
 
 /// [`Lanes::affine`] by two nibble lookups: `A·x = A·hi ⊕ A·lo`.
-#[inline]
+#[inline(always)]
 pub(crate) fn affine_by_lut16<L: Lanes>(x: L, map: Affine8) -> L {
     let (lo, hi) = map.tables();
     x.and(L::splat(x.isa(), 0x0F))
@@ -531,7 +536,7 @@ pub(crate) fn affine_by_lut16<L: Lanes>(x: L, map: Affine8) -> L {
 }
 
 /// [`Lanes::sra`] by the logical shift and the sign mask shifted into place.
-#[inline]
+#[inline(always)]
 pub(crate) fn sra_by_shifts<L: Lanes>(x: L, n: u32) -> L {
     let n = n.min(8);
     let sign = x.cmp_ge(L::splat(x.isa(), 0x80));
@@ -539,7 +544,7 @@ pub(crate) fn sra_by_shifts<L: Lanes>(x: L, n: u32) -> L {
 }
 
 /// [`Lanes::rotl`] by two shifts.
-#[inline]
+#[inline(always)]
 pub(crate) fn rotl_by_shifts<L: Lanes>(x: L, n: u32) -> L {
     let n = n % 8;
     if n == 0 { x } else { x.shl(n).or(x.shr(8 - n)) }
@@ -559,21 +564,21 @@ const GATHER_MSBS_8: u64 = 0x0002_0408_1020_4081;
 
 impl U8x8 {
     /// Lanes from the word's bytes, lane 0 in the low byte.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn new(word: u64) -> Self {
         Self(word)
     }
 
     /// The word.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn bits(self) -> u64 {
         self.0
     }
 
     /// Top bit of every lane as a full mask, `0xFF` or `0x00`.
-    #[inline]
+    #[inline(always)]
     const fn spread_msbs(msbs: u64) -> u64 {
         ((msbs & MSBS_STEP_8) >> 7) * 0xFF
     }
@@ -582,7 +587,7 @@ impl U8x8 {
 /// SWAR is sound on any CPU, so these need no token.
 impl U8x8 {
     /// `b` in every lane.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub fn splat(b: u8) -> Self {
         Self(u64::splat_byte(b))
@@ -593,7 +598,7 @@ impl U8x8 {
     /// # Panics
     ///
     /// If `bytes.len() != 8`.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn load(bytes: &[u8]) -> Self {
         let mut w = [0; 8];
@@ -602,7 +607,7 @@ impl U8x8 {
     }
 
     /// Every lane zero.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn zero() -> Self {
         Self(0)
@@ -616,49 +621,49 @@ impl Lanes for U8x8 {
     type Bitmask = u8;
     type Isa = Portable;
 
-    #[inline]
+    #[inline(always)]
     fn isa(self) -> Portable {
         Portable
     }
 
-    #[inline]
+    #[inline(always)]
     fn splat(_: Portable, b: u8) -> Self {
         Self::splat(b)
     }
 
-    #[inline]
+    #[inline(always)]
     fn load(_: Portable, bytes: &[u8]) -> Self {
         Self::load(bytes)
     }
 
-    #[inline]
+    #[inline(always)]
     fn lane(self, i: usize) -> u8 {
         self.0.to_le_bytes()[i]
     }
 
-    #[inline]
+    #[inline(always)]
     fn and(self, other: Self) -> Self {
         Self(self.0 & other.0)
     }
 
-    #[inline]
+    #[inline(always)]
     fn or(self, other: Self) -> Self {
         Self(self.0 | other.0)
     }
 
-    #[inline]
+    #[inline(always)]
     fn xor(self, other: Self) -> Self {
         Self(self.0 ^ other.0)
     }
 
-    #[inline]
+    #[inline(always)]
     fn not(self) -> Self {
         Self(!self.0)
     }
 
     /// Hacker's Delight 2-18: add the low seven bits of every lane, put
     /// the top bits back by XOR, so no carry crosses a lane.
-    #[inline]
+    #[inline(always)]
     fn add(self, other: Self) -> Self {
         let low = (self.0 & LOW7_STEP_8) + (other.0 & LOW7_STEP_8);
         Self(low ^ ((self.0 ^ other.0) & MSBS_STEP_8))
@@ -666,13 +671,13 @@ impl Lanes for U8x8 {
 
     /// Hacker's Delight 2-18, the subtraction: set every top bit so no
     /// borrow crosses a lane, subtract the low seven bits, fix the tops.
-    #[inline]
+    #[inline(always)]
     fn sub(self, other: Self) -> Self {
         let low = (self.0 | MSBS_STEP_8) - (other.0 & LOW7_STEP_8);
         Self(low ^ ((self.0 ^ !other.0) & MSBS_STEP_8))
     }
 
-    #[inline]
+    #[inline(always)]
     fn shl(self, n: u32) -> Self {
         if n >= 8 {
             return Self::zero();
@@ -680,7 +685,7 @@ impl Lanes for U8x8 {
         Self((self.0 << n) & u64::splat_byte(0xFFu8 << n))
     }
 
-    #[inline]
+    #[inline(always)]
     fn shr(self, n: u32) -> Self {
         if n >= 8 {
             return Self::zero();
@@ -688,14 +693,14 @@ impl Lanes for U8x8 {
         Self((self.0 >> n) & u64::splat_byte(0xFF >> n))
     }
 
-    #[inline]
+    #[inline(always)]
     fn cmp_eq(self, other: Self) -> Self {
         Self(Self::spread_msbs((self.0 ^ other.0).zero_bytes()))
     }
 
     /// The lane compare of Hacker's Delight 6-1 with full 8-bit lanes:
     /// top bit set iff `self <= other`.
-    #[inline]
+    #[inline(always)]
     fn cmp_le(self, other: Self) -> Self {
         let (x, y) = (self.0, other.0);
         let le = (((y | MSBS_STEP_8) - (x & LOW7_STEP_8)) | (x ^ y)) ^ (x & !y);
@@ -703,7 +708,7 @@ impl Lanes for U8x8 {
     }
 
     /// One lane at a time: the portable definition, correct and slow.
-    #[inline]
+    #[inline(always)]
     fn lut16(self, table: [u8; 16]) -> Self {
         let mut out = [0u8; 8];
         for (o, lane) in out.iter_mut().zip(self.0.to_le_bytes()) {
@@ -716,7 +721,7 @@ impl Lanes for U8x8 {
         Self(u64::from_le_bytes(out))
     }
 
-    #[inline]
+    #[inline(always)]
     fn to_bitmask(self) -> u8 {
         // The product's top byte is the gathered bits; the shift keeps it.
         #[allow(clippy::cast_possible_truncation)]
@@ -725,13 +730,13 @@ impl Lanes for U8x8 {
     }
 
     /// Eight parity folds: [`Affine8::apply8`].
-    #[inline]
+    #[inline(always)]
     fn affine(self, map: Affine8) -> Self {
         Self(map.apply8(self.0))
     }
 
     /// Reverse the word, then put its bytes back in order.
-    #[inline]
+    #[inline(always)]
     fn reverse_bits(self) -> Self {
         Self(self.0.reverse_bits().swap_bytes())
     }
@@ -770,13 +775,13 @@ mod x86 {
     // the CPU has `L`'s features (SSSE3 and SSE2 on every x86 level), and
     // GFNI where `L::GFNI` says so.
     impl<L: X86Level> X86x16<L> {
-        #[inline]
+        #[inline(always)]
         const fn r(v: __m128i) -> Self {
             Self(v, PhantomData)
         }
 
         /// Lanes from two words: lanes `0..8` from `lo`, `8..16` from `hi`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn from_halves_in(isa: L, lo: u64, hi: u64) -> Self {
             let _ = isa;
@@ -785,7 +790,7 @@ mod x86 {
         }
 
         /// The two words, lanes `0..8` and `8..16`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn halves(self) -> (u64, u64) {
             // SAFETY: see above.
@@ -800,7 +805,7 @@ mod x86 {
 
         /// 16-bit lanes shifted, and the bits that crossed a byte masked:
         /// SSE has no byte shift.
-        #[inline]
+        #[inline(always)]
         fn shift_by_words(self, n: u32, left: bool) -> Self {
             if n >= 8 {
                 return Self::zero(self.isa());
@@ -826,20 +831,20 @@ mod x86 {
         type Bitmask = u16;
         type Isa = L;
 
-        #[inline]
+        #[inline(always)]
         fn isa(self) -> L {
             // SAFETY: the value exists, see above.
             unsafe { L::assume() }
         }
 
-        #[inline]
+        #[inline(always)]
         fn splat(isa: L, b: u8) -> Self {
             let _ = isa;
             // SAFETY: see above.
             Self::r(unsafe { _mm_set1_epi8(b.cast_signed()) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn load(isa: L, bytes: &[u8]) -> Self {
             assert!(
                 bytes.len() == 16,
@@ -850,7 +855,7 @@ mod x86 {
             Self::from_halves_in(isa, lo.bits(), hi.bits())
         }
 
-        #[inline]
+        #[inline(always)]
         fn lane(self, i: usize) -> u8 {
             let (lo, hi) = self.halves();
             if i < 8 {
@@ -860,44 +865,44 @@ mod x86 {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn and(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_and_si128(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn or(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_or_si128(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn xor(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_xor_si128(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn not(self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_xor_si128(self.0, _mm_set1_epi8(-1)) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn add(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_add_epi8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn sub(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_sub_epi8(self.0, other.0) })
         }
 
         /// A matrix with GFNI; otherwise 16-bit shifts and a mask.
-        #[inline]
+        #[inline(always)]
         fn shl(self, n: u32) -> Self {
             if L::GFNI {
                 self.affine(Affine8::shl(n))
@@ -906,7 +911,7 @@ mod x86 {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn shr(self, n: u32) -> Self {
             if L::GFNI {
                 self.affine(Affine8::shr(n))
@@ -915,26 +920,26 @@ mod x86 {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn cmp_eq(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_cmpeq_epi8(self.0, other.0) })
         }
 
         /// `a <= b` iff `min(a, b) == a`.
-        #[inline]
+        #[inline(always)]
         fn cmp_le(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_cmpeq_epi8(_mm_min_epu8(self.0, other.0), self.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn lut16(self, table: [u8; 16]) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_shuffle_epi8(Self::load(self.isa(), &table).0, self.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn to_bitmask(self) -> u16 {
             // movemask yields 16 bits in an i32; the truncation keeps them all.
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -944,12 +949,12 @@ mod x86 {
         }
 
         /// PSHUFB on the low four index bits, the top one cleared.
-        #[inline]
+        #[inline(always)]
         fn permute(self, idx: Self) -> Self {
             self.shuffle(idx.and(Self::splat(self.isa(), 0x0F)))
         }
 
-        #[inline]
+        #[inline(always)]
         fn shuffle(self, idx: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_shuffle_epi8(self.0, idx.0) })
@@ -957,7 +962,7 @@ mod x86 {
 
         /// PALIGNR takes an immediate; the match folds to one instruction
         /// wherever `n` is a constant after inlining.
-        #[inline]
+        #[inline(always)]
         fn concat_shift(self, other: Self, n: usize) -> Self {
             macro_rules! alignr {
                 ($($k:literal),*) => {
@@ -972,32 +977,32 @@ mod x86 {
             alignr!(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
         }
 
-        #[inline]
+        #[inline(always)]
         fn add_sat(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_adds_epu8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn sub_sat(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_subs_epu8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn unpack_lo(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_unpacklo_epi8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn unpack_hi(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_unpackhi_epi8(self.0, other.0) })
         }
 
         /// PSADBW leaves a sum in each 64-bit half.
-        #[inline]
+        #[inline(always)]
         fn sum_abs_diff(self, other: Self) -> u32 {
             // SAFETY: see above.
             let (lo, hi) = Self::r(unsafe { _mm_sad_epu8(self.0, other.0) }).halves();
@@ -1007,13 +1012,13 @@ mod x86 {
             sum
         }
 
-        #[inline]
+        #[inline(always)]
         fn mul_add_pairs(self, weights: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_maddubs_epi16(self.0, weights.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn avg_round(self, other: Self) -> Self {
             // SAFETY: see above.
             Self::r(unsafe { _mm_avg_epu8(self.0, other.0) })
@@ -1024,7 +1029,7 @@ mod x86 {
         /// value, so the constant goes in as an XOR after the instruction;
         /// a linear map, which every named one is, needs nothing after it.
         /// Without GFNI, two nibble lookups.
-        #[inline]
+        #[inline(always)]
         fn affine(self, map: Affine8) -> Self {
             if !L::GFNI {
                 return affine_by_lut16(self, map);
@@ -1040,7 +1045,7 @@ mod x86 {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn sra(self, n: u32) -> Self {
             if L::GFNI {
                 self.affine(Affine8::sra(n))
@@ -1049,7 +1054,7 @@ mod x86 {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn rotl(self, n: u32) -> Self {
             if L::GFNI {
                 self.affine(Affine8::rotl(n))
@@ -1058,7 +1063,7 @@ mod x86 {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn rotr(self, n: u32) -> Self {
             if L::GFNI {
                 self.affine(Affine8::rotr(n))
@@ -1073,7 +1078,7 @@ mod x86 {
     #[cfg(all(target_feature = "ssse3", not(feature = "portable")))]
     impl X86x16<crate::isa::Native> {
         /// `b` in every lane.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn splat(b: u8) -> Self {
             <Self as Lanes>::splat(crate::isa::Native, b)
@@ -1084,21 +1089,21 @@ mod x86 {
         /// # Panics
         ///
         /// If `bytes.len() != 16`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn load(bytes: &[u8]) -> Self {
             <Self as Lanes>::load(crate::isa::Native, bytes)
         }
 
         /// Every lane zero.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn zero() -> Self {
             <Self as Lanes>::zero(crate::isa::Native)
         }
 
         /// Lanes from two words: lanes `0..8` from `lo`, `8..16` from `hi`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn from_halves(lo: u64, hi: u64) -> Self {
             Self::from_halves_in(crate::isa::Native, lo, hi)
@@ -1145,13 +1150,13 @@ mod x86 {
         // so the CPU has `L`'s features, AVX2 among them, and GFNI where
         // `L::GFNI` says so.
         impl<L: X86Avx2> X86x32<L> {
-            #[inline]
+            #[inline(always)]
             const fn r(v: __m256i) -> Self {
                 Self(v, PhantomData)
             }
 
             /// Lanes `0..16` from `lo`, `16..32` from `hi`.
-            #[inline]
+            #[inline(always)]
             #[must_use]
             pub fn from_halves(lo: X86x16<L>, hi: X86x16<L>) -> Self {
                 // SAFETY: see above.
@@ -1159,7 +1164,7 @@ mod x86 {
             }
 
             /// The two halves, lanes `0..16` and `16..32`.
-            #[inline]
+            #[inline(always)]
             #[must_use]
             pub fn halves(self) -> (X86x16<L>, X86x16<L>) {
                 // SAFETY: see above.
@@ -1171,7 +1176,7 @@ mod x86 {
                 }
             }
 
-            #[inline]
+            #[inline(always)]
             fn bytes(self) -> [u8; 32] {
                 let mut out = [0u8; 32];
                 // SAFETY: see above; an unaligned store of 32 bytes into 32.
@@ -1181,7 +1186,7 @@ mod x86 {
 
             /// 16-bit lanes shifted, and the bits that crossed a byte
             /// masked: AVX2 has no byte shift either.
-            #[inline]
+            #[inline(always)]
             fn shift_by_words(self, n: u32, left: bool) -> Self {
                 if n >= 8 {
                     return Self::zero(self.isa());
@@ -1207,20 +1212,20 @@ mod x86 {
             type Bitmask = u32;
             type Isa = L;
 
-            #[inline]
+            #[inline(always)]
             fn isa(self) -> L {
                 // SAFETY: the value exists, see above.
                 unsafe { L::assume() }
             }
 
-            #[inline]
+            #[inline(always)]
             fn splat(isa: L, b: u8) -> Self {
                 let _ = isa;
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_set1_epi8(b.cast_signed()) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn load(isa: L, bytes: &[u8]) -> Self {
                 let _ = isa;
                 assert!(
@@ -1233,48 +1238,48 @@ mod x86 {
                 Self::r(unsafe { _mm256_loadu_si256(bytes.as_ptr().cast()) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn lane(self, i: usize) -> u8 {
                 self.bytes()[i]
             }
 
-            #[inline]
+            #[inline(always)]
             fn and(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_and_si256(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn or(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_or_si256(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn xor(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_xor_si256(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn not(self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_xor_si256(self.0, _mm256_set1_epi8(-1)) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn add(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_add_epi8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn sub(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_sub_epi8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn shl(self, n: u32) -> Self {
                 if L::GFNI {
                     self.affine(Affine8::shl(n))
@@ -1283,7 +1288,7 @@ mod x86 {
                 }
             }
 
-            #[inline]
+            #[inline(always)]
             fn shr(self, n: u32) -> Self {
                 if L::GFNI {
                     self.affine(Affine8::shr(n))
@@ -1292,21 +1297,21 @@ mod x86 {
                 }
             }
 
-            #[inline]
+            #[inline(always)]
             fn cmp_eq(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_cmpeq_epi8(self.0, other.0) })
             }
 
             /// `a <= b` iff `min(a, b) == a`.
-            #[inline]
+            #[inline(always)]
             fn cmp_le(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_cmpeq_epi8(_mm256_min_epu8(self.0, other.0), self.0) })
             }
 
             /// The table in both halves: VPSHUFB looks up within its own.
-            #[inline]
+            #[inline(always)]
             fn lut16(self, table: [u8; 16]) -> Self {
                 let table = <X86x16<L> as Lanes>::load(self.isa(), &table);
                 // SAFETY: see above.
@@ -1315,19 +1320,19 @@ mod x86 {
                 })
             }
 
-            #[inline]
+            #[inline(always)]
             fn to_bitmask(self) -> u32 {
                 // SAFETY: see above.
                 unsafe { _mm256_movemask_epi8(self.0) }.cast_unsigned()
             }
 
-            #[inline]
+            #[inline(always)]
             fn min(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_min_epu8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn max(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_max_epu8(self.0, other.0) })
@@ -1335,7 +1340,7 @@ mod x86 {
 
             /// As [`shuffle`](Lanes::shuffle), with the top bit cleared
             /// for VPSHUFB; the blend reads bit 4 of the index as given.
-            #[inline]
+            #[inline(always)]
             fn permute(self, idx: Self) -> Self {
                 let low4 = idx.and(Self::splat(self.isa(), 0x0F));
                 // SAFETY: see above.
@@ -1355,7 +1360,7 @@ mod x86 {
             /// by the whole index, and index bit 4 picks between the two:
             /// shifted to the top of its byte, it is what VPBLENDVB reads.
             /// A top bit set zeroes both, as the contract asks.
-            #[inline]
+            #[inline(always)]
             fn shuffle(self, idx: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe {
@@ -1371,7 +1376,7 @@ mod x86 {
 
             /// As two pairs of XMM registers: VPALIGNR in a YMM slides
             /// each half by itself, which is another function.
-            #[inline]
+            #[inline(always)]
             fn concat_shift(self, other: Self, n: usize) -> Self {
                 let pair = |x: Self| {
                     let (lo, hi) = x.halves();
@@ -1381,13 +1386,13 @@ mod x86 {
                 Self::from_halves(lo, hi)
             }
 
-            #[inline]
+            #[inline(always)]
             fn add_sat(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_adds_epu8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn sub_sat(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_subs_epu8(self.0, other.0) })
@@ -1395,7 +1400,7 @@ mod x86 {
 
             /// The unpacks interleave within each half; the low halves of
             /// both results are the interleave of lanes `0..16`.
-            #[inline]
+            #[inline(always)]
             fn unpack_lo(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe {
@@ -1406,7 +1411,7 @@ mod x86 {
                 })
             }
 
-            #[inline]
+            #[inline(always)]
             fn unpack_hi(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe {
@@ -1418,7 +1423,7 @@ mod x86 {
             }
 
             /// VPSADBW leaves a sum in each 64-bit quarter.
-            #[inline]
+            #[inline(always)]
             fn sum_abs_diff(self, other: Self) -> u32 {
                 // SAFETY: see above.
                 let sums = Self::r(unsafe { _mm256_sad_epu8(self.0, other.0) }).bytes();
@@ -1428,13 +1433,13 @@ mod x86 {
                     .sum()
             }
 
-            #[inline]
+            #[inline(always)]
             fn mul_add_pairs(self, weights: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_maddubs_epi16(self.0, weights.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn avg_round(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm256_avg_epu8(self.0, other.0) })
@@ -1442,7 +1447,7 @@ mod x86 {
 
             /// As on sixteen lanes: one `gf2p8affineqb` with GFNI and the
             /// constant term as an XOR, two nibble lookups without.
-            #[inline]
+            #[inline(always)]
             fn affine(self, map: Affine8) -> Self {
                 if !L::GFNI {
                     return affine_by_lut16(self, map);
@@ -1461,7 +1466,7 @@ mod x86 {
                 }
             }
 
-            #[inline]
+            #[inline(always)]
             fn sra(self, n: u32) -> Self {
                 if L::GFNI {
                     self.affine(Affine8::sra(n))
@@ -1470,7 +1475,7 @@ mod x86 {
                 }
             }
 
-            #[inline]
+            #[inline(always)]
             fn rotl(self, n: u32) -> Self {
                 if L::GFNI {
                     self.affine(Affine8::rotl(n))
@@ -1479,7 +1484,7 @@ mod x86 {
                 }
             }
 
-            #[inline]
+            #[inline(always)]
             fn rotr(self, n: u32) -> Self {
                 if L::GFNI {
                     self.affine(Affine8::rotr(n))
@@ -1533,13 +1538,13 @@ mod x86 {
         // SAFETY, for every intrinsic below: a value of `X86x64<L>` exists,
         // so the CPU has `L`'s features: AVX-512 F, BW and VBMI, and GFNI.
         impl<L: X86Avx512> X86x64<L> {
-            #[inline]
+            #[inline(always)]
             const fn r(v: __m512i) -> Self {
                 Self(v, PhantomData)
             }
 
             /// Lanes `0..32` from `lo`, `32..64` from `hi`.
-            #[inline]
+            #[inline(always)]
             #[must_use]
             pub fn from_halves(lo: X86x32<L>, hi: X86x32<L>) -> Self {
                 // SAFETY: see above.
@@ -1547,7 +1552,7 @@ mod x86 {
             }
 
             /// The two halves, lanes `0..32` and `32..64`.
-            #[inline]
+            #[inline(always)]
             #[must_use]
             pub fn halves(self) -> (X86x32<L>, X86x32<L>) {
                 // SAFETY: see above.
@@ -1559,7 +1564,7 @@ mod x86 {
                 }
             }
 
-            #[inline]
+            #[inline(always)]
             fn bytes(self) -> [u8; 64] {
                 let mut out = [0u8; 64];
                 // SAFETY: see above; an unaligned store of 64 bytes into 64.
@@ -1567,7 +1572,7 @@ mod x86 {
                 out
             }
 
-            #[inline]
+            #[inline(always)]
             fn constant(isa: L, bytes: &[u8; 64]) -> Self {
                 <Self as Lanes>::load(isa, bytes)
             }
@@ -1580,20 +1585,20 @@ mod x86 {
             type Bitmask = u64;
             type Isa = L;
 
-            #[inline]
+            #[inline(always)]
             fn isa(self) -> L {
                 // SAFETY: the value exists, see above.
                 unsafe { L::assume() }
             }
 
-            #[inline]
+            #[inline(always)]
             fn splat(isa: L, b: u8) -> Self {
                 let _ = isa;
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_set1_epi8(b.cast_signed()) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn load(isa: L, bytes: &[u8]) -> Self {
                 let _ = isa;
                 assert!(
@@ -1606,96 +1611,96 @@ mod x86 {
                 Self::r(unsafe { _mm512_loadu_si512(bytes.as_ptr().cast()) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn lane(self, i: usize) -> u8 {
                 self.bytes()[i]
             }
 
-            #[inline]
+            #[inline(always)]
             fn and(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_and_si512(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn or(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_or_si512(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn xor(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_xor_si512(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn not(self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_xor_si512(self.0, _mm512_set1_epi8(-1)) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn add(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_add_epi8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn sub(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_sub_epi8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn shl(self, n: u32) -> Self {
                 self.affine(Affine8::shl(n))
             }
 
-            #[inline]
+            #[inline(always)]
             fn shr(self, n: u32) -> Self {
                 self.affine(Affine8::shr(n))
             }
 
-            #[inline]
+            #[inline(always)]
             fn cmp_eq(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_movm_epi8(_mm512_cmpeq_epi8_mask(self.0, other.0)) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn cmp_le(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_movm_epi8(_mm512_cmple_epu8_mask(self.0, other.0)) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn cmp_lt(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_movm_epi8(_mm512_cmplt_epu8_mask(self.0, other.0)) })
             }
 
             /// The table in all four quarters.
-            #[inline]
+            #[inline(always)]
             fn lut16(self, table: [u8; 16]) -> Self {
                 let table = <X86x16<L> as Lanes>::load(self.isa(), &table);
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_shuffle_epi8(_mm512_broadcast_i32x4(table.0), self.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn to_bitmask(self) -> u64 {
                 // SAFETY: see above.
                 unsafe { _mm512_movepi8_mask(self.0) }
             }
 
-            #[inline]
+            #[inline(always)]
             fn min(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_min_epu8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn max(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_max_epu8(self.0, other.0) })
@@ -1703,7 +1708,7 @@ mod x86 {
 
             /// VPERMB reads six index bits, the whole register, and no
             /// other: the instruction is the contract.
-            #[inline]
+            #[inline(always)]
             fn permute(self, idx: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_permutexvar_epi8(idx.0, self.0) })
@@ -1711,7 +1716,7 @@ mod x86 {
 
             /// VPERMB reads six index bits, the whole register; the top
             /// bit zeroes through the mask.
-            #[inline]
+            #[inline(always)]
             fn shuffle(self, idx: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe {
@@ -1721,7 +1726,7 @@ mod x86 {
 
             /// VPERMI2B over the two registers with the lane numbers moved
             /// up by `n`; the mask zeroes the lanes past the end.
-            #[inline]
+            #[inline(always)]
             fn concat_shift(self, other: Self, n: usize) -> Self {
                 let Ok(n) = u8::try_from(n) else {
                     return Self::zero(self.isa());
@@ -1737,33 +1742,33 @@ mod x86 {
                 })
             }
 
-            #[inline]
+            #[inline(always)]
             fn add_sat(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_adds_epu8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn sub_sat(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_subs_epu8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn unpack_lo(self, other: Self) -> Self {
                 let idx = Self::constant(self.isa(), &UNPACK_LO);
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_permutex2var_epi8(self.0, idx.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn unpack_hi(self, other: Self) -> Self {
                 let idx = Self::constant(self.isa(), &UNPACK_HI);
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_permutex2var_epi8(self.0, idx.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn sum_abs_diff(self, other: Self) -> u32 {
                 // SAFETY: see above.
                 let sum = unsafe { _mm512_reduce_add_epi64(_mm512_sad_epu8(self.0, other.0)) };
@@ -1773,19 +1778,19 @@ mod x86 {
                 sum
             }
 
-            #[inline]
+            #[inline(always)]
             fn mul_add_pairs(self, weights: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_maddubs_epi16(self.0, weights.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn avg_round(self, other: Self) -> Self {
                 // SAFETY: see above.
                 Self::r(unsafe { _mm512_avg_epu8(self.0, other.0) })
             }
 
-            #[inline]
+            #[inline(always)]
             fn affine(self, map: Affine8) -> Self {
                 // SAFETY: see above.
                 let linear = Self::r(unsafe {
@@ -1801,17 +1806,17 @@ mod x86 {
                 }
             }
 
-            #[inline]
+            #[inline(always)]
             fn sra(self, n: u32) -> Self {
                 self.affine(Affine8::sra(n))
             }
 
-            #[inline]
+            #[inline(always)]
             fn rotl(self, n: u32) -> Self {
                 self.affine(Affine8::rotl(n))
             }
 
-            #[inline]
+            #[inline(always)]
             fn rotr(self, n: u32) -> Self {
                 self.affine(Affine8::rotr(n))
             }
@@ -1821,7 +1826,7 @@ mod x86 {
         macro_rules! bytes_eq_debug {
             ($t:ident, $bound:ident, $name:literal) => {
                 impl<L: $bound> PartialEq for $t<L> {
-                    #[inline]
+                    #[inline(always)]
                     fn eq(&self, other: &Self) -> bool {
                         self.bytes() == other.bytes()
                     }
@@ -1845,7 +1850,7 @@ mod x86 {
             ($t:ident, $bound:ident, $lanes:literal) => {
                 impl<L: $bound + Default> $t<L> {
                     /// `b` in every lane.
-                    #[inline]
+                    #[inline(always)]
                     #[must_use]
                     pub fn splat(b: u8) -> Self {
                         <Self as Lanes>::splat(L::default(), b)
@@ -1854,14 +1859,14 @@ mod x86 {
                     #[doc = concat!("Lanes from ", $lanes, " bytes, lane 0 first.")]
                     /// # Panics
                     #[doc = concat!("If `bytes.len() != ", $lanes, "`.")]
-                    #[inline]
+                    #[inline(always)]
                     #[must_use]
                     pub fn load(bytes: &[u8]) -> Self {
                         <Self as Lanes>::load(L::default(), bytes)
                     }
 
                     /// Every lane zero.
-                    #[inline]
+                    #[inline(always)]
                     #[must_use]
                     pub fn zero() -> Self {
                         <Self as Lanes>::zero(L::default())
@@ -1915,7 +1920,7 @@ mod neon {
 
     impl Neon16 {
         /// Lanes from two words: lanes `0..8` from `lo`, `8..16` from `hi`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn from_halves(lo: u64, hi: u64) -> Self {
             // SAFETY: NEON is enabled by cfg.
@@ -1923,7 +1928,7 @@ mod neon {
         }
 
         /// The two words, lanes `0..8` and `8..16`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn halves(self) -> (u64, u64) {
             // SAFETY: NEON is enabled by cfg.
@@ -1938,7 +1943,7 @@ mod neon {
     /// token.
     impl Neon16 {
         /// `b` in every lane.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn splat(b: u8) -> Self {
             <Self as Lanes>::splat(Native, b)
@@ -1949,14 +1954,14 @@ mod neon {
         /// # Panics
         ///
         /// If `bytes.len() != 16`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn load(bytes: &[u8]) -> Self {
             <Self as Lanes>::load(Native, bytes)
         }
 
         /// Every lane zero.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn zero() -> Self {
             <Self as Lanes>::zero(Native)
@@ -1965,7 +1970,7 @@ mod neon {
 
     impl Neon16 {
         /// The top bit of every lane, moved to where the lane stands in its byte of the bitmask.
-        #[inline]
+        #[inline(always)]
         fn place(self) -> uint8x16_t {
             const PLACES: [u8; 16] = [1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128];
             // SAFETY: NEON is enabled by cfg; sixteen bytes to load.
@@ -1985,18 +1990,18 @@ mod neon {
         type Bitmask = u16;
         type Isa = Native;
 
-        #[inline]
+        #[inline(always)]
         fn isa(self) -> Native {
             Native
         }
 
-        #[inline]
+        #[inline(always)]
         fn splat(_: Native, b: u8) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vdupq_n_u8(b) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn load(_: Native, bytes: &[u8]) -> Self {
             assert!(
                 bytes.len() == 16,
@@ -2007,7 +2012,7 @@ mod neon {
             Self::from_halves(lo.bits(), hi.bits())
         }
 
-        #[inline]
+        #[inline(always)]
         fn lane(self, i: usize) -> u8 {
             let (lo, hi) = self.halves();
             if i < 8 {
@@ -2017,44 +2022,44 @@ mod neon {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn and(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vandq_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn or(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vorrq_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn xor(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { veorq_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn not(self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vmvnq_u8(self.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn add(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vaddq_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn sub(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vsubq_u8(self.0, other.0) })
         }
 
         /// A negative count shifts right; the lane shift needs no mask.
-        #[inline]
+        #[inline(always)]
         fn shl(self, n: u32) -> Self {
             if n >= 8 {
                 return Self::zero();
@@ -2066,7 +2071,7 @@ mod neon {
             Self(unsafe { vshlq_u8(self.0, vdupq_n_s8(count)) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn shr(self, n: u32) -> Self {
             if n >= 8 {
                 return Self::zero();
@@ -2077,13 +2082,13 @@ mod neon {
             Self(unsafe { vshlq_u8(self.0, vdupq_n_s8(count)) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn cmp_eq(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vceqq_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn cmp_le(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vcleq_u8(self.0, other.0) })
@@ -2091,7 +2096,7 @@ mod neon {
 
         /// `tbl` returns zero for any index `>= 16`; keeping bit 7 of the
         /// lane in the index gives PSHUFB's contract for free.
-        #[inline]
+        #[inline(always)]
         fn lut16(self, table: [u8; 16]) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vqtbl1q_u8(Self::load(&table).0, vandq_u8(self.0, vdupq_n_u8(0x8F))) })
@@ -2100,7 +2105,7 @@ mod neon {
         /// No movemask on NEON: widen the top bits to full lanes, narrow
         /// every 16-bit pair to a nibble per lane (`shrn` by 4), then
         /// gather one bit of each nibble.
-        #[inline]
+        #[inline(always)]
         fn to_bitmask(self) -> u16 {
             // SAFETY: NEON is enabled by cfg.
             let mut x = unsafe {
@@ -2124,7 +2129,7 @@ mod neon {
         /// `tbl` reads zero past its table and `tbx` leaves what was there, so one of the first and
         /// three of the second, each with the index moved down by what came before, are a table of
         /// all the bytes with nothing compared and nothing picked.
-        #[inline]
+        #[inline(always)]
         fn lut256(self, table: &[u8; 256]) -> Self {
             // SAFETY: NEON is enabled by cfg; sixty-four bytes behind each quarter of the table.
             unsafe {
@@ -2146,7 +2151,7 @@ mod neon {
 
         /// A table of two registers is one `tbl`: an index past it reads zero, so the index is cut
         /// to the table first.
-        #[inline]
+        #[inline(always)]
         fn permute2(table: [Self; 2], idx: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe {
@@ -2158,7 +2163,7 @@ mod neon {
         }
 
         /// And a table of four, which is sixty-four bytes looked up by sixteen in one instruction.
-        #[inline]
+        #[inline(always)]
         fn permute4(table: [Self; 4], idx: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe {
@@ -2171,7 +2176,7 @@ mod neon {
 
         /// Two registers to one word with nothing left to gather: each lane keeps the one bit that
         /// is its place in a byte, and three sums of neighbours bring eight lanes to a byte.
-        #[inline]
+        #[inline(always)]
         fn bitmask2(lo: Self, hi: Self) -> u32 {
             // SAFETY: NEON is enabled by cfg.
             unsafe {
@@ -2183,7 +2188,7 @@ mod neon {
 
         /// Four registers to one word, and one move out of the vector registers for all sixty-four
         /// lanes.
-        #[inline]
+        #[inline(always)]
         fn bitmask4(of: [Self; 4]) -> u64 {
             // SAFETY: NEON is enabled by cfg.
             unsafe {
@@ -2194,13 +2199,13 @@ mod neon {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn permute(self, idx: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vqtbl1q_u8(self.0, vandq_u8(idx.0, vdupq_n_u8(0x0F))) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn shuffle(self, idx: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vqtbl1q_u8(self.0, vandq_u8(idx.0, vdupq_n_u8(0x8F))) })
@@ -2208,7 +2213,7 @@ mod neon {
 
         /// A two-table lookup over `self ++ other`: `tbl` returns zero for
         /// any index past the 32 bytes, which is the contract's zero fill.
-        #[inline]
+        #[inline(always)]
         fn concat_shift(self, other: Self, n: usize) -> Self {
             if n >= 32 {
                 return Self::zero();
@@ -2226,31 +2231,31 @@ mod neon {
             })
         }
 
-        #[inline]
+        #[inline(always)]
         fn add_sat(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vqaddq_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn sub_sat(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vqsubq_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn unpack_lo(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vzip1q_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn unpack_hi(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vzip2q_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn sum_abs_diff(self, other: Self) -> u32 {
             // SAFETY: NEON is enabled by cfg.
             u32::from(unsafe { vaddlvq_u8(vabdq_u8(self.0, other.0)) })
@@ -2258,7 +2263,7 @@ mod neon {
 
         /// No PMADDUBSW on NEON: widen both sides to 16 bits, multiply to
         /// 32, add the pairs, narrow with saturation.
-        #[inline]
+        #[inline(always)]
         fn mul_add_pairs(self, weights: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe {
@@ -2279,7 +2284,7 @@ mod neon {
             })
         }
 
-        #[inline]
+        #[inline(always)]
         fn reverse_bits(self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vrbitq_u8(self.0) })
@@ -2287,7 +2292,7 @@ mod neon {
 
         /// A negative count on signed lanes is the arithmetic shift;
         /// past the width it leaves the sign.
-        #[inline]
+        #[inline(always)]
         fn sra(self, n: u32) -> Self {
             // `n.min(8)` fits an i8.
             #[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
@@ -2298,13 +2303,13 @@ mod neon {
             })
         }
 
-        #[inline]
+        #[inline(always)]
         fn avg_round(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vrhaddq_u8(self.0, other.0) })
         }
 
-        #[inline]
+        #[inline(always)]
         fn avg_floor(self, other: Self) -> Self {
             // SAFETY: NEON is enabled by cfg.
             Self(unsafe { vhaddq_u8(self.0, other.0) })
@@ -2336,7 +2341,7 @@ mod swar {
     pub struct Swar16<I = Portable>([U8x8; 2], PhantomData<I>);
 
     impl<I: Isa + Default> Swar16<I> {
-        #[inline]
+        #[inline(always)]
         const fn r(halves: [U8x8; 2]) -> Self {
             Self(halves, PhantomData)
         }
@@ -2345,7 +2350,7 @@ mod swar {
         // Not `const`: the SIMD carriers can't be, and an API that is
         // `const` on some targets compiles on some machines.
         #[allow(clippy::missing_const_for_fn)]
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn from_halves(lo: u64, hi: u64) -> Self {
             Self::r([U8x8::new(lo), U8x8::new(hi)])
@@ -2353,14 +2358,14 @@ mod swar {
 
         /// The two words, lanes `0..8` and `8..16`.
         #[allow(clippy::missing_const_for_fn)]
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn halves(self) -> (u64, u64) {
             (self.0[0].bits(), self.0[1].bits())
         }
 
         /// `b` in every lane. No token: SWAR runs anywhere.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn splat(b: u8) -> Self {
             Self::r([U8x8::splat(b), U8x8::splat(b)])
@@ -2371,7 +2376,7 @@ mod swar {
         /// # Panics
         ///
         /// If `bytes.len() != 16`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn load(bytes: &[u8]) -> Self {
             assert!(
@@ -2383,18 +2388,18 @@ mod swar {
         }
 
         /// Every lane zero.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn zero() -> Self {
             Self::splat(0)
         }
 
-        #[inline]
+        #[inline(always)]
         fn map(self, other: Self, f: impl Fn(U8x8, U8x8) -> U8x8) -> Self {
             Self::r([f(self.0[0], other.0[0]), f(self.0[1], other.0[1])])
         }
 
-        #[inline]
+        #[inline(always)]
         fn each(self, f: impl Fn(U8x8) -> U8x8) -> Self {
             Self::r([f(self.0[0]), f(self.0[1])])
         }
@@ -2407,22 +2412,22 @@ mod swar {
         type Bitmask = u16;
         type Isa = I;
 
-        #[inline]
+        #[inline(always)]
         fn isa(self) -> I {
             I::default()
         }
 
-        #[inline]
+        #[inline(always)]
         fn splat(_: I, b: u8) -> Self {
             Self::splat(b)
         }
 
-        #[inline]
+        #[inline(always)]
         fn load(_: I, bytes: &[u8]) -> Self {
             Self::load(bytes)
         }
 
-        #[inline]
+        #[inline(always)]
         fn lane(self, i: usize) -> u8 {
             if i < 8 {
                 self.0[0].lane(i)
@@ -2431,72 +2436,72 @@ mod swar {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn and(self, other: Self) -> Self {
             self.map(other, U8x8::and)
         }
 
-        #[inline]
+        #[inline(always)]
         fn or(self, other: Self) -> Self {
             self.map(other, U8x8::or)
         }
 
-        #[inline]
+        #[inline(always)]
         fn xor(self, other: Self) -> Self {
             self.map(other, U8x8::xor)
         }
 
-        #[inline]
+        #[inline(always)]
         fn not(self) -> Self {
             self.each(U8x8::not)
         }
 
-        #[inline]
+        #[inline(always)]
         fn add(self, other: Self) -> Self {
             self.map(other, U8x8::add)
         }
 
-        #[inline]
+        #[inline(always)]
         fn sub(self, other: Self) -> Self {
             self.map(other, U8x8::sub)
         }
 
-        #[inline]
+        #[inline(always)]
         fn shl(self, n: u32) -> Self {
             self.each(|h| h.shl(n))
         }
 
-        #[inline]
+        #[inline(always)]
         fn shr(self, n: u32) -> Self {
             self.each(|h| h.shr(n))
         }
 
-        #[inline]
+        #[inline(always)]
         fn cmp_eq(self, other: Self) -> Self {
             self.map(other, U8x8::cmp_eq)
         }
 
-        #[inline]
+        #[inline(always)]
         fn cmp_le(self, other: Self) -> Self {
             self.map(other, U8x8::cmp_le)
         }
 
-        #[inline]
+        #[inline(always)]
         fn lut16(self, table: [u8; 16]) -> Self {
             self.each(|h| h.lut16(table))
         }
 
-        #[inline]
+        #[inline(always)]
         fn to_bitmask(self) -> u16 {
             u16::from(self.0[0].to_bitmask()) | u16::from(self.0[1].to_bitmask()) << 8
         }
 
-        #[inline]
+        #[inline(always)]
         fn affine(self, map: Affine8) -> Self {
             self.each(|h| h.affine(map))
         }
 
-        #[inline]
+        #[inline(always)]
         fn reverse_bits(self) -> Self {
             self.each(U8x8::reverse_bits)
         }
@@ -2545,6 +2550,26 @@ pub type U8x16 = NativeU8x16;
 // --- twice the lanes anywhere: two carriers side by side ----------------
 
 mod pair {
+    /// `$body` for each half of a pair, written out twice. A closure here
+    /// would be a function of its own, with no target feature: where the
+    /// kernel around it is long enough that LLVM leaves it a call, every
+    /// intrinsic in it stays a call too.
+    macro_rules! each {
+        ($pair:expr, |$half:ident| $body:expr) => {{
+            let pair = $pair;
+            Pair([
+                {
+                    let $half = pair.0[0];
+                    $body
+                },
+                {
+                    let $half = pair.0[1];
+                    $body
+                },
+            ])
+        }};
+    }
+
     use super::{Affine8, Lanes};
     use crate::word::Word;
 
@@ -2563,7 +2588,7 @@ mod pair {
         ($($half:ty => $double:ty),*) => {$(
             impl Half for $half {
                 type Double = $double;
-                #[inline]
+                #[inline(always)]
                 fn join(lo: Self, hi: Self) -> $double {
                     <$double>::from(lo) | <$double>::from(hi) << <$half>::BITS
                 }
@@ -2590,25 +2615,25 @@ mod pair {
 
     impl<L: Lanes> Pair<L> {
         /// Lanes `0..L::LANES` from `lo`, the rest from `hi`.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub const fn from_halves(lo: L, hi: L) -> Self {
             Self([lo, hi])
         }
 
         /// The two halves, low lanes first.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn halves(self) -> (L, L) {
             self.0.into()
         }
 
-        #[inline]
+        #[inline(always)]
         fn map(self, other: Self, f: impl Fn(L, L) -> L) -> Self {
             Self([f(self.0[0], other.0[0]), f(self.0[1], other.0[1])])
         }
 
-        #[inline]
+        #[inline(always)]
         fn each(self, f: impl Fn(L) -> L) -> Self {
             Self([f(self.0[0]), f(self.0[1])])
         }
@@ -2620,7 +2645,7 @@ mod pair {
         L::Bitmask: Half,
     {
         /// `b` in every lane.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn splat(b: u8) -> Self {
             <Self as Lanes>::splat(L::Isa::default(), b)
@@ -2631,14 +2656,14 @@ mod pair {
         /// # Panics
         ///
         /// If `bytes.len()` is anything else.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn load(bytes: &[u8]) -> Self {
             <Self as Lanes>::load(L::Isa::default(), bytes)
         }
 
         /// Every lane zero.
-        #[inline]
+        #[inline(always)]
         #[must_use]
         pub fn zero() -> Self {
             Self::splat(0)
@@ -2655,17 +2680,17 @@ mod pair {
         type Bitmask = <L::Bitmask as Half>::Double;
         type Isa = L::Isa;
 
-        #[inline]
+        #[inline(always)]
         fn isa(self) -> L::Isa {
             self.0[0].isa()
         }
 
-        #[inline]
+        #[inline(always)]
         fn splat(isa: L::Isa, b: u8) -> Self {
             Self([L::splat(isa, b); 2])
         }
 
-        #[inline]
+        #[inline(always)]
         fn load(isa: L::Isa, bytes: &[u8]) -> Self {
             assert!(
                 bytes.len() == Self::LANES,
@@ -2677,7 +2702,7 @@ mod pair {
             Self([L::load(isa, lo), L::load(isa, hi)])
         }
 
-        #[inline]
+        #[inline(always)]
         fn lane(self, i: usize) -> u8 {
             if i < L::LANES {
                 self.0[0].lane(i)
@@ -2686,74 +2711,74 @@ mod pair {
             }
         }
 
-        #[inline]
+        #[inline(always)]
         fn and(self, other: Self) -> Self {
             self.map(other, L::and)
         }
 
-        #[inline]
+        #[inline(always)]
         fn or(self, other: Self) -> Self {
             self.map(other, L::or)
         }
 
-        #[inline]
+        #[inline(always)]
         fn xor(self, other: Self) -> Self {
             self.map(other, L::xor)
         }
 
-        #[inline]
+        #[inline(always)]
         fn not(self) -> Self {
             self.each(L::not)
         }
 
-        #[inline]
+        #[inline(always)]
         fn add(self, other: Self) -> Self {
             self.map(other, L::add)
         }
 
-        #[inline]
+        #[inline(always)]
         fn sub(self, other: Self) -> Self {
             self.map(other, L::sub)
         }
 
-        #[inline]
+        #[inline(always)]
         fn shl(self, n: u32) -> Self {
-            self.each(|h| h.shl(n))
+            each!(self, |h| h.shl(n))
         }
 
-        #[inline]
+        #[inline(always)]
         fn shr(self, n: u32) -> Self {
-            self.each(|h| h.shr(n))
+            each!(self, |h| h.shr(n))
         }
 
-        #[inline]
+        #[inline(always)]
         fn cmp_eq(self, other: Self) -> Self {
             self.map(other, L::cmp_eq)
         }
 
-        #[inline]
+        #[inline(always)]
         fn cmp_le(self, other: Self) -> Self {
             self.map(other, L::cmp_le)
         }
 
-        #[inline]
+        #[inline(always)]
         fn lut16(self, table: [u8; 16]) -> Self {
-            self.each(|h| h.lut16(table))
+            each!(self, |h| h.lut16(table))
         }
 
-        #[inline]
+        #[inline(always)]
         fn to_bitmask(self) -> Self::Bitmask {
             L::bitmask2(self.0[0], self.0[1])
         }
 
         const TABLE256: bool = L::TABLE256;
 
-        #[inline]
+        #[inline(always)]
         fn lut256(self, table: &[u8; 256]) -> Self {
-            self.each(|h| h.lut256(table))
+            each!(self, |h| h.lut256(table))
         }
 
-        #[inline]
+        #[inline(always)]
         fn bitmask2(lo: Self, hi: Self) -> <Self::Bitmask as Half>::Double
         where
             Self::Bitmask: Half,
@@ -2764,12 +2789,12 @@ mod pair {
         // The provided per-lane methods, sent to the halves so that each
         // keeps the instruction its carrier has for it.
 
-        #[inline]
+        #[inline(always)]
         fn cmp_lt(self, other: Self) -> Self {
             self.map(other, L::cmp_lt)
         }
 
-        #[inline]
+        #[inline(always)]
         fn blend(self, other: Self, mask: Self) -> Self {
             Self([
                 self.0[0].blend(other.0[0], mask.0[0]),
@@ -2777,72 +2802,72 @@ mod pair {
             ])
         }
 
-        #[inline]
+        #[inline(always)]
         fn min(self, other: Self) -> Self {
             self.map(other, L::min)
         }
 
-        #[inline]
+        #[inline(always)]
         fn max(self, other: Self) -> Self {
             self.map(other, L::max)
         }
 
-        #[inline]
+        #[inline(always)]
         fn lut16_nibbles(self, lo: [u8; 16], hi: [u8; 16]) -> Self {
-            self.each(|h| h.lut16_nibbles(lo, hi))
+            each!(self, |h| h.lut16_nibbles(lo, hi))
         }
 
-        #[inline]
+        #[inline(always)]
         fn add_sat(self, other: Self) -> Self {
             self.map(other, L::add_sat)
         }
 
-        #[inline]
+        #[inline(always)]
         fn sub_sat(self, other: Self) -> Self {
             self.map(other, L::sub_sat)
         }
 
-        #[inline]
+        #[inline(always)]
         fn sum_abs_diff(self, other: Self) -> u32 {
             self.0[0].sum_abs_diff(other.0[0]) + self.0[1].sum_abs_diff(other.0[1])
         }
 
-        #[inline]
+        #[inline(always)]
         fn mul_add_pairs(self, weights: Self) -> Self {
             self.map(weights, L::mul_add_pairs)
         }
 
-        #[inline]
+        #[inline(always)]
         fn affine(self, map: Affine8) -> Self {
-            self.each(|h| h.affine(map))
+            each!(self, |h| h.affine(map))
         }
 
-        #[inline]
+        #[inline(always)]
         fn reverse_bits(self) -> Self {
             self.each(L::reverse_bits)
         }
 
-        #[inline]
+        #[inline(always)]
         fn sra(self, n: u32) -> Self {
-            self.each(|h| h.sra(n))
+            each!(self, |h| h.sra(n))
         }
 
-        #[inline]
+        #[inline(always)]
         fn rotl(self, n: u32) -> Self {
-            self.each(|h| h.rotl(n))
+            each!(self, |h| h.rotl(n))
         }
 
-        #[inline]
+        #[inline(always)]
         fn avg_round(self, other: Self) -> Self {
             self.map(other, L::avg_round)
         }
 
-        #[inline]
+        #[inline(always)]
         fn avg_floor(self, other: Self) -> Self {
             self.map(other, L::avg_floor)
         }
 
-        #[inline]
+        #[inline(always)]
         fn ternary(self, b: Self, c: Self, table: u8) -> Self {
             Self([
                 self.0[0].ternary(b.0[0], c.0[0], table),
@@ -2856,28 +2881,28 @@ mod pair {
         /// the halves are asked for a permute with both of them as the
         /// table: two of their own and a blend, or one where a carrier
         /// has a table that long.
-        #[inline]
+        #[inline(always)]
         fn permute(self, idx: Self) -> Self {
-            idx.each(|i| L::permute2(self.0, i))
+            each!(idx, |i| L::permute2(self.0, i))
         }
 
-        #[inline]
+        #[inline(always)]
         fn permute2(table: [Self; 2], idx: Self) -> Self {
             let [low, high] = table;
-            idx.each(|i| L::permute4([low.0[0], low.0[1], high.0[0], high.0[1]], i))
+            each!(idx, |i| L::permute4([low.0[0], low.0[1], high.0[0], high.0[1]], i))
         }
 
         /// A half's shuffle reads its index modulo the half's lanes and
         /// zeroes on the top bit, so each half of the table is shuffled by
         /// the whole index and the bit worth `L::LANES` picks between them.
-        #[inline]
+        #[inline(always)]
         fn shuffle(self, idx: Self) -> Self {
             const { assert!(L::LANES.is_power_of_two() && L::LANES <= 64) };
             // At most 64, so it fits.
             #[allow(clippy::cast_possible_truncation)]
             let half_bit = L::splat(self.isa(), L::LANES as u8);
             let zero = L::zero(self.isa());
-            idx.each(|i| {
+            each!(idx, |i| {
                 let low = i.and(half_bit).cmp_eq(zero);
                 self.0[1].shuffle(i).blend(self.0[0].shuffle(i), low)
             })
@@ -2885,7 +2910,7 @@ mod pair {
 
         /// The window starts in one of four registers and ends in the
         /// next, for either half of the result.
-        #[inline]
+        #[inline(always)]
         fn concat_shift(self, other: Self, n: usize) -> Self {
             let zero = L::zero(self.isa());
             let part = |k: usize| match k {
@@ -2902,7 +2927,7 @@ mod pair {
             ])
         }
 
-        #[inline]
+        #[inline(always)]
         fn unpack_lo(self, other: Self) -> Self {
             Self([
                 self.0[0].unpack_lo(other.0[0]),
@@ -2910,7 +2935,7 @@ mod pair {
             ])
         }
 
-        #[inline]
+        #[inline(always)]
         fn unpack_hi(self, other: Self) -> Self {
             Self([
                 self.0[1].unpack_lo(other.0[1]),
@@ -2997,7 +3022,7 @@ pub type U8x64 = NativeU8x64;
 macro_rules! halves_eq_debug {
     ($([$($g:tt)*] $t:ty),*) => {$(
         impl<$($g)*> PartialEq for $t {
-            #[inline]
+            #[inline(always)]
             fn eq(&self, other: &Self) -> bool {
                 self.halves() == other.halves()
             }
