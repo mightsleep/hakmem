@@ -707,18 +707,65 @@ impl Lanes for U8x8 {
         Self(Self::spread_msbs(le))
     }
 
-    /// One lane at a time: the portable definition, correct and slow.
     #[inline(always)]
     fn lut16(self, table: [u8; 16]) -> Self {
         let mut out = [0u8; 8];
         for (o, lane) in out.iter_mut().zip(self.0.to_le_bytes()) {
-            *o = if lane & 0x80 == 0 {
-                table[usize::from(lane & 0x0F)]
-            } else {
-                0
-            };
+            let mask = !((lane.cast_signed() >> 7).cast_unsigned());
+            *o = table[usize::from(lane & 0x0F)] & mask;
         }
         Self(u64::from_le_bytes(out))
+    }
+
+    const TABLE256: bool = true;
+
+    #[inline(always)]
+    fn lut256(self, table: &[u8; 256]) -> Self {
+        let mut out = [0u8; 8];
+        for (o, lane) in out.iter_mut().zip(self.0.to_le_bytes()) {
+            *o = table[usize::from(lane)];
+        }
+        Self(u64::from_le_bytes(out))
+    }
+
+    #[inline(always)]
+    fn permute(self, idx: Self) -> Self {
+        let (t, mut out) = (self.0, 0u64);
+        for (k, b) in idx.0.to_le_bytes().into_iter().enumerate() {
+            out |= ((t >> (8 * (b & 7))) & 0xFF) << (8 * k);
+        }
+        Self(out)
+    }
+
+    #[inline(always)]
+    fn shuffle(self, idx: Self) -> Self {
+        let (t, mut out) = (self.0, 0u64);
+        for (k, b) in idx.0.to_le_bytes().into_iter().enumerate() {
+            let mask = u64::from(!(b.cast_signed() >> 7).cast_unsigned());
+            out |= ((t >> (8 * (b & 7))) & mask) << (8 * k);
+        }
+        Self(out)
+    }
+
+    #[inline(always)]
+    fn concat_shift(self, other: Self, n: usize) -> Self {
+        Self(match n {
+            0 => self.0,
+            1..=7 => {
+                // `n <= 7`, so `n * 8 <= 56`.
+                #[allow(clippy::cast_possible_truncation)]
+                let s = (n * 8) as u32;
+                self.0 >> s | other.0 << (64 - s)
+            }
+            8 => other.0,
+            9..=15 => {
+                // `n - 8 <= 7`, so `(n - 8) * 8 <= 56`.
+                #[allow(clippy::cast_possible_truncation)]
+                let s = ((n - 8) * 8) as u32;
+                other.0 >> s
+            }
+            _ => 0,
+        })
     }
 
     #[inline(always)]
@@ -2489,6 +2536,105 @@ mod swar {
         #[inline(always)]
         fn lut16(self, table: [u8; 16]) -> Self {
             self.each(|h| h.lut16(table))
+        }
+
+        const TABLE256: bool = true;
+
+        #[inline(always)]
+        fn lut256(self, table: &[u8; 256]) -> Self {
+            self.each(|h| h.lut256(table))
+        }
+
+        /// Sixteen-byte table in two registers: select word and shift, no stack traffic.
+        #[inline(always)]
+        fn permute(self, idx: Self) -> Self {
+            let (t0, t1) = (self.0[0].bits(), self.0[1].bits());
+            let look = |w: u64| {
+                let mut out = 0u64;
+                for (k, b) in w.to_le_bytes().into_iter().enumerate() {
+                    let word = if b & 8 == 0 { t0 } else { t1 };
+                    out |= ((word >> (8 * (b & 7))) & 0xFF) << (8 * k);
+                }
+                U8x8::new(out)
+            };
+            Self::r([look(idx.0[0].bits()), look(idx.0[1].bits())])
+        }
+
+        /// Direct 32-byte lookup, avoiding two 16-byte permutes and a SWAR blend.
+        #[inline(always)]
+        fn permute2(table: [Self; 2], idx: Self) -> Self {
+            let mut bytes = [0u8; 32];
+            for (dst, v) in bytes.as_chunks_mut::<16>().0.iter_mut().zip(table) {
+                dst[..8].copy_from_slice(&v.0[0].bits().to_le_bytes());
+                dst[8..].copy_from_slice(&v.0[1].bits().to_le_bytes());
+            }
+            let look = |w: u64| {
+                let b = w.to_le_bytes();
+                U8x8::load(&[
+                    bytes[usize::from(b[0] & 31)],
+                    bytes[usize::from(b[1] & 31)],
+                    bytes[usize::from(b[2] & 31)],
+                    bytes[usize::from(b[3] & 31)],
+                    bytes[usize::from(b[4] & 31)],
+                    bytes[usize::from(b[5] & 31)],
+                    bytes[usize::from(b[6] & 31)],
+                    bytes[usize::from(b[7] & 31)],
+                ])
+            };
+            Self::r([look(idx.0[0].bits()), look(idx.0[1].bits())])
+        }
+
+        /// Direct 64-byte lookup, avoiding four 16-byte permutes and three SWAR blends.
+        #[inline(always)]
+        fn permute4(table: [Self; 4], idx: Self) -> Self {
+            let mut bytes = [0u8; 64];
+            for (dst, v) in bytes.as_chunks_mut::<16>().0.iter_mut().zip(table) {
+                dst[..8].copy_from_slice(&v.0[0].bits().to_le_bytes());
+                dst[8..].copy_from_slice(&v.0[1].bits().to_le_bytes());
+            }
+            let look = |w: u64| {
+                let b = w.to_le_bytes();
+                U8x8::load(&[
+                    bytes[usize::from(b[0] & 63)],
+                    bytes[usize::from(b[1] & 63)],
+                    bytes[usize::from(b[2] & 63)],
+                    bytes[usize::from(b[3] & 63)],
+                    bytes[usize::from(b[4] & 63)],
+                    bytes[usize::from(b[5] & 63)],
+                    bytes[usize::from(b[6] & 63)],
+                    bytes[usize::from(b[7] & 63)],
+                ])
+            };
+            Self::r([look(idx.0[0].bits()), look(idx.0[1].bits())])
+        }
+
+        /// Sixteen-byte shuffle in two registers: branchless zeroing when bit 7 is set.
+        #[inline(always)]
+        fn shuffle(self, idx: Self) -> Self {
+            let (t0, t1) = (self.0[0].bits(), self.0[1].bits());
+            let look = |w: u64| {
+                let mut out = 0u64;
+                for (k, b) in w.to_le_bytes().into_iter().enumerate() {
+                    let word = if b & 8 == 0 { t0 } else { t1 };
+                    let mask = u64::from(!(b.cast_signed() >> 7).cast_unsigned());
+                    out |= ((word >> (8 * (b & 7))) & mask) << (8 * k);
+                }
+                U8x8::new(out)
+            };
+            Self::r([look(idx.0[0].bits()), look(idx.0[1].bits())])
+        }
+
+        #[inline(always)]
+        fn concat_shift(self, other: Self, n: usize) -> Self {
+            let [a0, a1] = self.0;
+            let [b0, b1] = other.0;
+            Self::r(match n {
+                0..=7 => [a0.concat_shift(a1, n), a1.concat_shift(b0, n)],
+                8..=15 => [a1.concat_shift(b0, n - 8), b0.concat_shift(b1, n - 8)],
+                16..=23 => [b0.concat_shift(b1, n - 16), b1.concat_shift(U8x8::zero(), n - 16)],
+                24..=31 => [b1.concat_shift(U8x8::zero(), n - 24), U8x8::zero()],
+                _ => [U8x8::zero(), U8x8::zero()],
+            })
         }
 
         #[inline(always)]
