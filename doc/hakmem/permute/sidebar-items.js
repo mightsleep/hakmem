@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["board8"]};
+window.SIDEBAR_ITEMS = {"mod":["board8"],"struct":["Benes64"]};

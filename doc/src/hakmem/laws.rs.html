@@ -1960,462 +1960,469 @@
 <a href=#1960 id=1960 data-nosnippet>1960</a>        </span>}
 <a href=#1961 id=1961 data-nosnippet>1961</a>    };
 <a href=#1962 id=1962 data-nosnippet>1962</a>    <span class="kw">let </span>bits = lhs.to_bitmask();
-<a href=#1963 id=1963 data-nosnippet>1963</a>    <span class="kw">let </span>lanewise = (<span class="number">0</span>..lanes).all(|i| {
-<a href=#1964 id=1964 data-nosnippet>1964</a>        <span class="kw">let </span>(x, y) = (lhs.lane(i), rhs.lane(i));
-<a href=#1965 id=1965 data-nosnippet>1965</a>        <span class="kw">let </span>lane_bit = u32::try_from(i).is_ok_and(|i| bits.bit(i));
-<a href=#1966 id=1966 data-nosnippet>1966</a>        lhs.and(rhs).lane(i) == x &amp; y
-<a href=#1967 id=1967 data-nosnippet>1967</a>            &amp;&amp; lhs.or(rhs).lane(i) == x | y
-<a href=#1968 id=1968 data-nosnippet>1968</a>            &amp;&amp; lhs.xor(rhs).lane(i) == x ^ y
-<a href=#1969 id=1969 data-nosnippet>1969</a>            &amp;&amp; lhs.not().lane(i) == !x
-<a href=#1970 id=1970 data-nosnippet>1970</a>            &amp;&amp; lhs.add(rhs).lane(i) == x.wrapping_add(y)
-<a href=#1971 id=1971 data-nosnippet>1971</a>            &amp;&amp; lhs.sub(rhs).lane(i) == x.wrapping_sub(y)
-<a href=#1972 id=1972 data-nosnippet>1972</a>            &amp;&amp; lhs.shl(n).lane(i) == <span class="kw">if </span>n &gt;= <span class="number">8 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ x &lt;&lt; n }
-<a href=#1973 id=1973 data-nosnippet>1973</a>            &amp;&amp; lhs.shr(n).lane(i) == <span class="kw">if </span>n &gt;= <span class="number">8 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ x &gt;&gt; n }
-<a href=#1974 id=1974 data-nosnippet>1974</a>            &amp;&amp; lhs.cmp_eq(rhs).lane(i) == mask(x == y)
-<a href=#1975 id=1975 data-nosnippet>1975</a>            &amp;&amp; lhs.cmp_le(rhs).lane(i) == mask(x &lt;= y)
-<a href=#1976 id=1976 data-nosnippet>1976</a>            &amp;&amp; lhs.cmp_lt(rhs).lane(i) == mask(x &lt; y)
-<a href=#1977 id=1977 data-nosnippet>1977</a>            &amp;&amp; lhs.cmp_ge(rhs).lane(i) == mask(x &gt;= y)
-<a href=#1978 id=1978 data-nosnippet>1978</a>            &amp;&amp; lhs.cmp_gt(rhs).lane(i) == mask(x &gt; y)
-<a href=#1979 id=1979 data-nosnippet>1979</a>            &amp;&amp; lhs.min(rhs).lane(i) == x.min(y)
-<a href=#1980 id=1980 data-nosnippet>1980</a>            &amp;&amp; lhs.max(rhs).lane(i) == x.max(y)
-<a href=#1981 id=1981 data-nosnippet>1981</a>            &amp;&amp; lhs.blend(rhs, lhs.cmp_le(rhs)).lane(i) == <span class="kw">if </span>x &lt;= y { y } <span class="kw">else </span>{ x }
-<a href=#1982 id=1982 data-nosnippet>1982</a>            &amp;&amp; lhs.lut16(table).lane(i) == lut(x)
-<a href=#1983 id=1983 data-nosnippet>1983</a>            &amp;&amp; lane_bit == (x &amp; <span class="number">0x80 </span>!= <span class="number">0</span>)
-<a href=#1984 id=1984 data-nosnippet>1984</a>            &amp;&amp; lhs.add_sat(rhs).lane(i) == x.saturating_add(y)
-<a href=#1985 id=1985 data-nosnippet>1985</a>            &amp;&amp; lhs.sub_sat(rhs).lane(i) == x.saturating_sub(y)
-<a href=#1986 id=1986 data-nosnippet>1986</a>            &amp;&amp; lhs.permute(rhs).lane(i) == lhs.lane(usize::from(y) % lanes)
-<a href=#1987 id=1987 data-nosnippet>1987</a>            &amp;&amp; lhs.shuffle(rhs).lane(i)
-<a href=#1988 id=1988 data-nosnippet>1988</a>                == <span class="kw">if </span>y &amp; <span class="number">0x80 </span>== <span class="number">0 </span>{
-<a href=#1989 id=1989 data-nosnippet>1989</a>                    lhs.lane(usize::from(y) % lanes)
-<a href=#1990 id=1990 data-nosnippet>1990</a>                } <span class="kw">else </span>{
-<a href=#1991 id=1991 data-nosnippet>1991</a>                    <span class="number">0
-<a href=#1992 id=1992 data-nosnippet>1992</a>                </span>}
-<a href=#1993 id=1993 data-nosnippet>1993</a>    });
-<a href=#1994 id=1994 data-nosnippet>1994</a>    <span class="kw">let </span>concat = (<span class="number">0</span>..=<span class="number">2 </span>* lanes + <span class="number">1</span>).all(|k| {
-<a href=#1995 id=1995 data-nosnippet>1995</a>        <span class="kw">let </span>r = lhs.concat_shift(rhs, k);
-<a href=#1996 id=1996 data-nosnippet>1996</a>        (<span class="number">0</span>..lanes).all(|i| {
-<a href=#1997 id=1997 data-nosnippet>1997</a>            <span class="kw">let </span>j = i + k;
-<a href=#1998 id=1998 data-nosnippet>1998</a>            r.lane(i)
-<a href=#1999 id=1999 data-nosnippet>1999</a>                == <span class="kw">if </span>j &lt; lanes {
-<a href=#2000 id=2000 data-nosnippet>2000</a>                    lhs.lane(j)
-<a href=#2001 id=2001 data-nosnippet>2001</a>                } <span class="kw">else if </span>j &lt; <span class="number">2 </span>* lanes {
-<a href=#2002 id=2002 data-nosnippet>2002</a>                    rhs.lane(j - lanes)
-<a href=#2003 id=2003 data-nosnippet>2003</a>                } <span class="kw">else </span>{
-<a href=#2004 id=2004 data-nosnippet>2004</a>                    <span class="number">0
-<a href=#2005 id=2005 data-nosnippet>2005</a>                </span>}
-<a href=#2006 id=2006 data-nosnippet>2006</a>        })
-<a href=#2007 id=2007 data-nosnippet>2007</a>    });
-<a href=#2008 id=2008 data-nosnippet>2008</a>    <span class="kw">let </span>(lo, hi) = (lhs.unpack_lo(rhs), lhs.unpack_hi(rhs));
-<a href=#2009 id=2009 data-nosnippet>2009</a>    <span class="kw">let </span>unpack = (<span class="number">0</span>..lanes / <span class="number">2</span>).all(|k| {
-<a href=#2010 id=2010 data-nosnippet>2010</a>        lo.lane(<span class="number">2 </span>* k) == lhs.lane(k)
-<a href=#2011 id=2011 data-nosnippet>2011</a>            &amp;&amp; lo.lane(<span class="number">2 </span>* k + <span class="number">1</span>) == rhs.lane(k)
-<a href=#2012 id=2012 data-nosnippet>2012</a>            &amp;&amp; hi.lane(<span class="number">2 </span>* k) == lhs.lane(lanes / <span class="number">2 </span>+ k)
-<a href=#2013 id=2013 data-nosnippet>2013</a>            &amp;&amp; hi.lane(<span class="number">2 </span>* k + <span class="number">1</span>) == rhs.lane(lanes / <span class="number">2 </span>+ k)
+<a href=#1963 id=1963 data-nosnippet>1963</a>    <span class="comment">// A table of all the bytes with no two quarters alike.
+<a href=#1964 id=1964 data-nosnippet>1964</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>whole = [<span class="number">0u8</span>; <span class="number">256</span>];
+<a href=#1965 id=1965 data-nosnippet>1965</a>    <span class="kw">for </span>(b, w) <span class="kw">in </span>(<span class="number">0u8</span>..=<span class="number">255</span>).zip(<span class="kw-2">&amp;mut </span>whole) {
+<a href=#1966 id=1966 data-nosnippet>1966</a>        <span class="kw-2">*</span>w = b.wrapping_mul(<span class="number">167</span>) ^ table[usize::from(b &amp; <span class="number">15</span>)] ^ rhs.lane(usize::from(b) % lanes);
+<a href=#1967 id=1967 data-nosnippet>1967</a>    }
+<a href=#1968 id=1968 data-nosnippet>1968</a>    <span class="kw">let </span>looked = lhs.lut256(<span class="kw-2">&amp;</span>whole);
+<a href=#1969 id=1969 data-nosnippet>1969</a>    <span class="kw">let </span>lanewise = (<span class="number">0</span>..lanes).all(|i| {
+<a href=#1970 id=1970 data-nosnippet>1970</a>        <span class="kw">let </span>(x, y) = (lhs.lane(i), rhs.lane(i));
+<a href=#1971 id=1971 data-nosnippet>1971</a>        <span class="kw">let </span>lane_bit = u32::try_from(i).is_ok_and(|i| bits.bit(i));
+<a href=#1972 id=1972 data-nosnippet>1972</a>        lhs.and(rhs).lane(i) == x &amp; y
+<a href=#1973 id=1973 data-nosnippet>1973</a>            &amp;&amp; looked.lane(i) == whole[usize::from(x)]
+<a href=#1974 id=1974 data-nosnippet>1974</a>            &amp;&amp; lhs.or(rhs).lane(i) == x | y
+<a href=#1975 id=1975 data-nosnippet>1975</a>            &amp;&amp; lhs.xor(rhs).lane(i) == x ^ y
+<a href=#1976 id=1976 data-nosnippet>1976</a>            &amp;&amp; lhs.not().lane(i) == !x
+<a href=#1977 id=1977 data-nosnippet>1977</a>            &amp;&amp; lhs.add(rhs).lane(i) == x.wrapping_add(y)
+<a href=#1978 id=1978 data-nosnippet>1978</a>            &amp;&amp; lhs.sub(rhs).lane(i) == x.wrapping_sub(y)
+<a href=#1979 id=1979 data-nosnippet>1979</a>            &amp;&amp; lhs.shl(n).lane(i) == <span class="kw">if </span>n &gt;= <span class="number">8 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ x &lt;&lt; n }
+<a href=#1980 id=1980 data-nosnippet>1980</a>            &amp;&amp; lhs.shr(n).lane(i) == <span class="kw">if </span>n &gt;= <span class="number">8 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ x &gt;&gt; n }
+<a href=#1981 id=1981 data-nosnippet>1981</a>            &amp;&amp; lhs.cmp_eq(rhs).lane(i) == mask(x == y)
+<a href=#1982 id=1982 data-nosnippet>1982</a>            &amp;&amp; lhs.cmp_le(rhs).lane(i) == mask(x &lt;= y)
+<a href=#1983 id=1983 data-nosnippet>1983</a>            &amp;&amp; lhs.cmp_lt(rhs).lane(i) == mask(x &lt; y)
+<a href=#1984 id=1984 data-nosnippet>1984</a>            &amp;&amp; lhs.cmp_ge(rhs).lane(i) == mask(x &gt;= y)
+<a href=#1985 id=1985 data-nosnippet>1985</a>            &amp;&amp; lhs.cmp_gt(rhs).lane(i) == mask(x &gt; y)
+<a href=#1986 id=1986 data-nosnippet>1986</a>            &amp;&amp; lhs.min(rhs).lane(i) == x.min(y)
+<a href=#1987 id=1987 data-nosnippet>1987</a>            &amp;&amp; lhs.max(rhs).lane(i) == x.max(y)
+<a href=#1988 id=1988 data-nosnippet>1988</a>            &amp;&amp; lhs.blend(rhs, lhs.cmp_le(rhs)).lane(i) == <span class="kw">if </span>x &lt;= y { y } <span class="kw">else </span>{ x }
+<a href=#1989 id=1989 data-nosnippet>1989</a>            &amp;&amp; lhs.lut16(table).lane(i) == lut(x)
+<a href=#1990 id=1990 data-nosnippet>1990</a>            &amp;&amp; lane_bit == (x &amp; <span class="number">0x80 </span>!= <span class="number">0</span>)
+<a href=#1991 id=1991 data-nosnippet>1991</a>            &amp;&amp; lhs.add_sat(rhs).lane(i) == x.saturating_add(y)
+<a href=#1992 id=1992 data-nosnippet>1992</a>            &amp;&amp; lhs.sub_sat(rhs).lane(i) == x.saturating_sub(y)
+<a href=#1993 id=1993 data-nosnippet>1993</a>            &amp;&amp; lhs.permute(rhs).lane(i) == lhs.lane(usize::from(y) % lanes)
+<a href=#1994 id=1994 data-nosnippet>1994</a>            &amp;&amp; lhs.shuffle(rhs).lane(i)
+<a href=#1995 id=1995 data-nosnippet>1995</a>                == <span class="kw">if </span>y &amp; <span class="number">0x80 </span>== <span class="number">0 </span>{
+<a href=#1996 id=1996 data-nosnippet>1996</a>                    lhs.lane(usize::from(y) % lanes)
+<a href=#1997 id=1997 data-nosnippet>1997</a>                } <span class="kw">else </span>{
+<a href=#1998 id=1998 data-nosnippet>1998</a>                    <span class="number">0
+<a href=#1999 id=1999 data-nosnippet>1999</a>                </span>}
+<a href=#2000 id=2000 data-nosnippet>2000</a>    });
+<a href=#2001 id=2001 data-nosnippet>2001</a>    <span class="kw">let </span>concat = (<span class="number">0</span>..=<span class="number">2 </span>* lanes + <span class="number">1</span>).all(|k| {
+<a href=#2002 id=2002 data-nosnippet>2002</a>        <span class="kw">let </span>r = lhs.concat_shift(rhs, k);
+<a href=#2003 id=2003 data-nosnippet>2003</a>        (<span class="number">0</span>..lanes).all(|i| {
+<a href=#2004 id=2004 data-nosnippet>2004</a>            <span class="kw">let </span>j = i + k;
+<a href=#2005 id=2005 data-nosnippet>2005</a>            r.lane(i)
+<a href=#2006 id=2006 data-nosnippet>2006</a>                == <span class="kw">if </span>j &lt; lanes {
+<a href=#2007 id=2007 data-nosnippet>2007</a>                    lhs.lane(j)
+<a href=#2008 id=2008 data-nosnippet>2008</a>                } <span class="kw">else if </span>j &lt; <span class="number">2 </span>* lanes {
+<a href=#2009 id=2009 data-nosnippet>2009</a>                    rhs.lane(j - lanes)
+<a href=#2010 id=2010 data-nosnippet>2010</a>                } <span class="kw">else </span>{
+<a href=#2011 id=2011 data-nosnippet>2011</a>                    <span class="number">0
+<a href=#2012 id=2012 data-nosnippet>2012</a>                </span>}
+<a href=#2013 id=2013 data-nosnippet>2013</a>        })
 <a href=#2014 id=2014 data-nosnippet>2014</a>    });
-<a href=#2015 id=2015 data-nosnippet>2015</a>    <span class="kw">let </span>sad = lhs.sum_abs_diff(rhs)
-<a href=#2016 id=2016 data-nosnippet>2016</a>        == (<span class="number">0</span>..lanes)
-<a href=#2017 id=2017 data-nosnippet>2017</a>            .map(|i| u32::from(lhs.lane(i).abs_diff(rhs.lane(i))))
-<a href=#2018 id=2018 data-nosnippet>2018</a>            .sum::&lt;u32&gt;();
-<a href=#2019 id=2019 data-nosnippet>2019</a>    <span class="kw">let </span>products = lhs.mul_add_pairs(rhs);
-<a href=#2020 id=2020 data-nosnippet>2020</a>    <span class="kw">let </span>madd = (<span class="number">0</span>..lanes / <span class="number">2</span>).all(|k| {
-<a href=#2021 id=2021 data-nosnippet>2021</a>        <span class="kw">let </span>term = |j: usize| i32::from(lhs.lane(j)) * i32::from(rhs.lane(j).cast_signed());
-<a href=#2022 id=2022 data-nosnippet>2022</a>        <span class="kw">let </span>sum = (term(<span class="number">2 </span>* k) + term(<span class="number">2 </span>* k + <span class="number">1</span>)).clamp(i32::from(i16::MIN), i32::from(i16::MAX));
-<a href=#2023 id=2023 data-nosnippet>2023</a>        <span class="comment">// Clamped into range, so the narrowing is exact.
-<a href=#2024 id=2024 data-nosnippet>2024</a>        </span><span class="attr">#[allow(clippy::cast_possible_truncation)]
-<a href=#2025 id=2025 data-nosnippet>2025</a>        </span><span class="kw">let </span>bytes = (sum <span class="kw">as </span>i16).to_le_bytes();
-<a href=#2026 id=2026 data-nosnippet>2026</a>        products.lane(<span class="number">2 </span>* k) == bytes[<span class="number">0</span>] &amp;&amp; products.lane(<span class="number">2 </span>* k + <span class="number">1</span>) == bytes[<span class="number">1</span>]
-<a href=#2027 id=2027 data-nosnippet>2027</a>    });
-<a href=#2028 id=2028 data-nosnippet>2028</a>    lanewise
-<a href=#2029 id=2029 data-nosnippet>2029</a>        &amp;&amp; concat
-<a href=#2030 id=2030 data-nosnippet>2030</a>        &amp;&amp; unpack
-<a href=#2031 id=2031 data-nosnippet>2031</a>        &amp;&amp; sad
-<a href=#2032 id=2032 data-nosnippet>2032</a>        &amp;&amp; madd
-<a href=#2033 id=2033 data-nosnippet>2033</a>        &amp;&amp; L::splat(lhs.isa(), <span class="number">0x5A</span>).lane(lanes - <span class="number">1</span>) == <span class="number">0x5A
-<a href=#2034 id=2034 data-nosnippet>2034</a>        </span>&amp;&amp; L::zero(lhs.isa()) == L::splat(lhs.isa(), <span class="number">0</span>)
-<a href=#2035 id=2035 data-nosnippet>2035</a>        &amp;&amp; lane_maps_match_reference(lhs, rhs, n, table)
-<a href=#2036 id=2036 data-nosnippet>2036</a>}
-<a href=#2037 id=2037 data-nosnippet>2037</a>
-<a href=#2038 id=2038 data-nosnippet>2038</a><span class="doccomment">/// Two table lookups are one: on lanes with the top bit clear,
-<a href=#2039 id=2039 data-nosnippet>2039</a>/// `lut16(lut16(x, a), b) == lut16(x, b ∘ a)`, the composed table
-<a href=#2040 id=2040 data-nosnippet>2040</a>/// applying PSHUFB's zero-on-top-bit rule to `a`'s entries.
-<a href=#2041 id=2041 data-nosnippet>2041</a></span><span class="attr">#[must_use]
-<a href=#2042 id=2042 data-nosnippet>2042</a></span><span class="kw">pub fn </span>lut16_composes&lt;L: Lanes&gt;(x: L, a: [u8; <span class="number">16</span>], b: [u8; <span class="number">16</span>]) -&gt; bool {
-<a href=#2043 id=2043 data-nosnippet>2043</a>    <span class="kw">let </span>x = x.and(L::splat(x.isa(), <span class="number">0x7F</span>));
-<a href=#2044 id=2044 data-nosnippet>2044</a>    <span class="kw">let </span><span class="kw-2">mut </span>composed = [<span class="number">0u8</span>; <span class="number">16</span>];
-<a href=#2045 id=2045 data-nosnippet>2045</a>    <span class="kw">for </span>(c, <span class="kw-2">&amp;</span>v) <span class="kw">in </span>composed.iter_mut().zip(a.iter()) {
-<a href=#2046 id=2046 data-nosnippet>2046</a>        <span class="kw-2">*</span>c = <span class="kw">if </span>v &amp; <span class="number">0x80 </span>== <span class="number">0 </span>{
-<a href=#2047 id=2047 data-nosnippet>2047</a>            b[usize::from(v &amp; <span class="number">15</span>)]
-<a href=#2048 id=2048 data-nosnippet>2048</a>        } <span class="kw">else </span>{
-<a href=#2049 id=2049 data-nosnippet>2049</a>            <span class="number">0
-<a href=#2050 id=2050 data-nosnippet>2050</a>        </span>};
-<a href=#2051 id=2051 data-nosnippet>2051</a>    }
-<a href=#2052 id=2052 data-nosnippet>2052</a>    x.lut16(a).lut16(b) == x.lut16(composed)
-<a href=#2053 id=2053 data-nosnippet>2053</a>}
-<a href=#2054 id=2054 data-nosnippet>2054</a>
-<a href=#2055 id=2055 data-nosnippet>2055</a><span class="doccomment">/// The lane algebra and the word algebra agree where they meet: a
-<a href=#2056 id=2056 data-nosnippet>2056</a>/// compare folded to bits is the SWAR byte test of [`Bits`], and the
-<a href=#2057 id=2057 data-nosnippet>2057</a>/// count of matching lanes is [`Bits::count_bytes_eq`].
-<a href=#2058 id=2058 data-nosnippet>2058</a></span><span class="attr">#[must_use]
-<a href=#2059 id=2059 data-nosnippet>2059</a></span><span class="kw">pub fn </span>lanes_agree_with_bits(x: u64, b: u8) -&gt; bool {
-<a href=#2060 id=2060 data-nosnippet>2060</a>    <span class="kw">let </span>lanes = U8x8::new(x);
-<a href=#2061 id=2061 data-nosnippet>2061</a>    <span class="kw">let </span>eq = lanes.cmp_eq(U8x8::splat(b)).to_bitmask();
-<a href=#2062 id=2062 data-nosnippet>2062</a>    eq.count_ones() == x.count_bytes_eq(b)
-<a href=#2063 id=2063 data-nosnippet>2063</a>        &amp;&amp; lanes.cmp_eq(U8x8::zero()).to_bitmask() == U8x8::new(x.zero_bytes()).to_bitmask()
-<a href=#2064 id=2064 data-nosnippet>2064</a>        &amp;&amp; lanes.cmp_lt(U8x8::splat(<span class="number">0x80</span>)).to_bitmask() == U8x8::new(x.bytes_lt(<span class="number">0x80</span>)).to_bitmask()
-<a href=#2065 id=2065 data-nosnippet>2065</a>}
-<a href=#2066 id=2066 data-nosnippet>2066</a>
-<a href=#2067 id=2067 data-nosnippet>2067</a><span class="doccomment">/// The sixteen-lane carrier, whatever it compiles to, is two eight-lane
-<a href=#2068 id=2068 data-nosnippet>2068</a>/// SWAR carriers side by side.
-<a href=#2069 id=2069 data-nosnippet>2069</a></span><span class="attr">#[must_use]
-<a href=#2070 id=2070 data-nosnippet>2070</a></span><span class="kw">pub fn </span>u8x16_agrees_with_halves(lhs: (u64, u64), rhs: (u64, u64), n: u32, table: [u8; <span class="number">16</span>]) -&gt; bool {
-<a href=#2071 id=2071 data-nosnippet>2071</a>    <span class="kw">let </span>wide = |p: (u64, u64)| U8x16::from_halves(p.<span class="number">0</span>, p.<span class="number">1</span>);
-<a href=#2072 id=2072 data-nosnippet>2072</a>    <span class="kw">let </span>narrow = |p: (u64, u64)| (U8x8::new(p.<span class="number">0</span>), U8x8::new(p.<span class="number">1</span>));
-<a href=#2073 id=2073 data-nosnippet>2073</a>    <span class="kw">let </span>(x, y) = (wide(lhs), wide(rhs));
-<a href=#2074 id=2074 data-nosnippet>2074</a>    <span class="kw">let </span>((xl, xh), (yl, yh)) = (narrow(lhs), narrow(rhs));
-<a href=#2075 id=2075 data-nosnippet>2075</a>    <span class="kw">let </span>pair = |l: U8x8, h: U8x8| (l.bits(), h.bits());
-<a href=#2076 id=2076 data-nosnippet>2076</a>    <span class="kw">let </span><span class="kw-2">mut </span>matrix = [<span class="number">0u8</span>; <span class="number">8</span>];
-<a href=#2077 id=2077 data-nosnippet>2077</a>    matrix.copy_from_slice(<span class="kw-2">&amp;</span>table[..<span class="number">8</span>]);
-<a href=#2078 id=2078 data-nosnippet>2078</a>    <span class="kw">let </span>map = Affine8::new(u64::from_le_bytes(matrix), table[<span class="number">8</span>]);
-<a href=#2079 id=2079 data-nosnippet>2079</a>    x.and(y).halves() == pair(xl.and(yl), xh.and(yh))
-<a href=#2080 id=2080 data-nosnippet>2080</a>        &amp;&amp; x.or(y).halves() == pair(xl.or(yl), xh.or(yh))
-<a href=#2081 id=2081 data-nosnippet>2081</a>        &amp;&amp; x.xor(y).halves() == pair(xl.xor(yl), xh.xor(yh))
-<a href=#2082 id=2082 data-nosnippet>2082</a>        &amp;&amp; x.not().halves() == pair(xl.not(), xh.not())
-<a href=#2083 id=2083 data-nosnippet>2083</a>        &amp;&amp; x.add(y).halves() == pair(xl.add(yl), xh.add(yh))
-<a href=#2084 id=2084 data-nosnippet>2084</a>        &amp;&amp; x.sub(y).halves() == pair(xl.sub(yl), xh.sub(yh))
-<a href=#2085 id=2085 data-nosnippet>2085</a>        &amp;&amp; x.shl(n).halves() == pair(xl.shl(n), xh.shl(n))
-<a href=#2086 id=2086 data-nosnippet>2086</a>        &amp;&amp; x.shr(n).halves() == pair(xl.shr(n), xh.shr(n))
-<a href=#2087 id=2087 data-nosnippet>2087</a>        &amp;&amp; x.cmp_eq(y).halves() == pair(xl.cmp_eq(yl), xh.cmp_eq(yh))
-<a href=#2088 id=2088 data-nosnippet>2088</a>        &amp;&amp; x.cmp_le(y).halves() == pair(xl.cmp_le(yl), xh.cmp_le(yh))
-<a href=#2089 id=2089 data-nosnippet>2089</a>        &amp;&amp; x.lut16(table).halves() == pair(xl.lut16(table), xh.lut16(table))
-<a href=#2090 id=2090 data-nosnippet>2090</a>        &amp;&amp; x.to_bitmask() == u16::from(xl.to_bitmask()) | u16::from(xh.to_bitmask()) &lt;&lt; <span class="number">8
-<a href=#2091 id=2091 data-nosnippet>2091</a>        </span>&amp;&amp; x.add_sat(y).halves() == pair(xl.add_sat(yl), xh.add_sat(yh))
-<a href=#2092 id=2092 data-nosnippet>2092</a>        &amp;&amp; x.sub_sat(y).halves() == pair(xl.sub_sat(yl), xh.sub_sat(yh))
-<a href=#2093 id=2093 data-nosnippet>2093</a>        &amp;&amp; x.mul_add_pairs(y).halves() == pair(xl.mul_add_pairs(yl), xh.mul_add_pairs(yh))
-<a href=#2094 id=2094 data-nosnippet>2094</a>        &amp;&amp; x.sum_abs_diff(y) == xl.sum_abs_diff(yl) + xh.sum_abs_diff(yh)
-<a href=#2095 id=2095 data-nosnippet>2095</a>        &amp;&amp; x.affine(map).halves() == pair(xl.affine(map), xh.affine(map))
-<a href=#2096 id=2096 data-nosnippet>2096</a>        &amp;&amp; x.reverse_bits().halves() == pair(xl.reverse_bits(), xh.reverse_bits())
-<a href=#2097 id=2097 data-nosnippet>2097</a>        &amp;&amp; x.sra(n).halves() == pair(xl.sra(n), xh.sra(n))
-<a href=#2098 id=2098 data-nosnippet>2098</a>        &amp;&amp; x.rotl(n).halves() == pair(xl.rotl(n), xh.rotl(n))
-<a href=#2099 id=2099 data-nosnippet>2099</a>        &amp;&amp; x.avg_round(y).halves() == pair(xl.avg_round(yl), xh.avg_round(yh))
-<a href=#2100 id=2100 data-nosnippet>2100</a>        &amp;&amp; x.avg_floor(y).halves() == pair(xl.avg_floor(yl), xh.avg_floor(yh))
-<a href=#2101 id=2101 data-nosnippet>2101</a>        &amp;&amp; x.ternary(y, x.not(), table[<span class="number">9</span>]).halves()
-<a href=#2102 id=2102 data-nosnippet>2102</a>            == pair(
-<a href=#2103 id=2103 data-nosnippet>2103</a>                xl.ternary(yl, xl.not(), table[<span class="number">9</span>]),
-<a href=#2104 id=2104 data-nosnippet>2104</a>                xh.ternary(yh, xh.not(), table[<span class="number">9</span>]),
-<a href=#2105 id=2105 data-nosnippet>2105</a>            )
-<a href=#2106 id=2106 data-nosnippet>2106</a>        &amp;&amp; x.lane(<span class="number">3</span>) == xl.lane(<span class="number">3</span>)
-<a href=#2107 id=2107 data-nosnippet>2107</a>        &amp;&amp; x.lane(<span class="number">11</span>) == xh.lane(<span class="number">3</span>)
-<a href=#2108 id=2108 data-nosnippet>2108</a>}
-<a href=#2109 id=2109 data-nosnippet>2109</a>
-<a href=#2110 id=2110 data-nosnippet>2110</a><span class="comment">// --- ternary and sign-bit tests ---------------------------------------
-<a href=#2111 id=2111 data-nosnippet>2111</a>
-<a href=#2112 id=2112 data-nosnippet>2112</a></span><span class="doccomment">/// [`Bits::ternary`] agrees with the bit-by-bit reading of the table.
-<a href=#2113 id=2113 data-nosnippet>2113</a></span><span class="attr">#[must_use]
-<a href=#2114 id=2114 data-nosnippet>2114</a></span><span class="kw">pub fn </span>ternary_is_truth_table&lt;W: Word&gt;(a: W, b: W, c: W, table: u8) -&gt; bool {
-<a href=#2115 id=2115 data-nosnippet>2115</a>    a.ternary(b, c, table) == reference::ternary(a, b, c, table)
-<a href=#2116 id=2116 data-nosnippet>2116</a>}
-<a href=#2117 id=2117 data-nosnippet>2117</a>
-<a href=#2118 id=2118 data-nosnippet>2118</a><span class="doccomment">/// The table of a function is the function at `(0xF0, 0xCC, 0xAA)`.
-<a href=#2119 id=2119 data-nosnippet>2119</a>///
-<a href=#2120 id=2120 data-nosnippet>2120</a>/// For a handful of named functions, `ternary` with that table is the
-<a href=#2121 id=2121 data-nosnippet>2121</a>/// function, and the overflow tests of Hacker's Delight 2-13 come out
-<a href=#2122 id=2122 data-nosnippet>2122</a>/// as the immediates `0x42` and `0x18`.
-<a href=#2123 id=2123 data-nosnippet>2123</a></span><span class="attr">#[must_use]
-<a href=#2124 id=2124 data-nosnippet>2124</a></span><span class="kw">pub fn </span>truth_table_names_the_function&lt;W: Word&gt;(a: W, b: W, c: W) -&gt; bool {
-<a href=#2125 id=2125 data-nosnippet>2125</a>    <span class="kw">fn </span>mux&lt;W: Word&gt;(m: W, x: W, y: W) -&gt; W {
-<a href=#2126 id=2126 data-nosnippet>2126</a>        (m &amp; x) | (!m &amp; y)
-<a href=#2127 id=2127 data-nosnippet>2127</a>    }
-<a href=#2128 id=2128 data-nosnippet>2128</a>    <span class="kw">fn </span>majority&lt;W: Word&gt;(a: W, b: W, c: W) -&gt; W {
-<a href=#2129 id=2129 data-nosnippet>2129</a>        (a &amp; b) | (a &amp; c) | (b &amp; c)
-<a href=#2130 id=2130 data-nosnippet>2130</a>    }
-<a href=#2131 id=2131 data-nosnippet>2131</a>    <span class="kw">fn </span>xor3&lt;W: Word&gt;(a: W, b: W, c: W) -&gt; W {
-<a href=#2132 id=2132 data-nosnippet>2132</a>        a ^ b ^ c
-<a href=#2133 id=2133 data-nosnippet>2133</a>    }
-<a href=#2134 id=2134 data-nosnippet>2134</a>    <span class="kw">fn </span>add_overflow&lt;W: Word&gt;(a: W, b: W, s: W) -&gt; W {
-<a href=#2135 id=2135 data-nosnippet>2135</a>        !(a ^ b) &amp; (a ^ s)
-<a href=#2136 id=2136 data-nosnippet>2136</a>    }
-<a href=#2137 id=2137 data-nosnippet>2137</a>    <span class="kw">fn </span>sub_overflow&lt;W: Word&gt;(a: W, b: W, d: W) -&gt; W {
-<a href=#2138 id=2138 data-nosnippet>2138</a>        (a ^ b) &amp; (a ^ d)
-<a href=#2139 id=2139 data-nosnippet>2139</a>    }
-<a href=#2140 id=2140 data-nosnippet>2140</a>    a.ternary(b, c, truth_table(mux::&lt;u8&gt;)) == mux(a, b, c)
-<a href=#2141 id=2141 data-nosnippet>2141</a>        &amp;&amp; a.ternary(b, c, truth_table(majority::&lt;u8&gt;)) == majority(a, b, c)
-<a href=#2142 id=2142 data-nosnippet>2142</a>        &amp;&amp; a.ternary(b, c, truth_table(xor3::&lt;u8&gt;)) == xor3(a, b, c)
-<a href=#2143 id=2143 data-nosnippet>2143</a>        &amp;&amp; truth_table(add_overflow::&lt;u8&gt;) == <span class="number">0x42
-<a href=#2144 id=2144 data-nosnippet>2144</a>        </span>&amp;&amp; truth_table(sub_overflow::&lt;u8&gt;) == <span class="number">0x18
-<a href=#2145 id=2145 data-nosnippet>2145</a>        </span>&amp;&amp; a.ternary(b, c, <span class="number">0x42</span>) == add_overflow(a, b, c)
-<a href=#2146 id=2146 data-nosnippet>2146</a>        &amp;&amp; a.ternary(b, c, <span class="number">0x18</span>) == sub_overflow(a, b, c)
-<a href=#2147 id=2147 data-nosnippet>2147</a>}
-<a href=#2148 id=2148 data-nosnippet>2148</a>
-<a href=#2149 id=2149 data-nosnippet>2149</a><span class="doccomment">/// Signed overflow from three sign bits agrees with the sign comparison.
-<a href=#2150 id=2150 data-nosnippet>2150</a>///
-<a href=#2151 id=2151 data-nosnippet>2151</a>/// For addition the operands agree in sign and the sum does not; for
-<a href=#2152 id=2152 data-nosnippet>2152</a>/// subtraction they differ and the difference disagrees with the
-<a href=#2153 id=2153 data-nosnippet>2153</a>/// minuend; and both tests are the ternary immediates `0x42` and `0x18`.
-<a href=#2154 id=2154 data-nosnippet>2154</a></span><span class="attr">#[must_use]
-<a href=#2155 id=2155 data-nosnippet>2155</a></span><span class="kw">pub fn </span>signed_overflow_matches_sign_test&lt;W: Word&gt;(a: W, b: W) -&gt; bool {
-<a href=#2156 id=2156 data-nosnippet>2156</a>    <span class="kw">let </span>top = |w: W| w.bit(W::BITS - <span class="number">1</span>);
-<a href=#2157 id=2157 data-nosnippet>2157</a>    <span class="kw">let </span>(sum, diff) = (a.wrapping_add(b), a.wrapping_sub(b));
-<a href=#2158 id=2158 data-nosnippet>2158</a>    a.signed_add_overflows(b) == (top(a) == top(b) &amp;&amp; top(sum) != top(a))
-<a href=#2159 id=2159 data-nosnippet>2159</a>        &amp;&amp; a.signed_sub_overflows(b) == (top(a) != top(b) &amp;&amp; top(diff) != top(a))
-<a href=#2160 id=2160 data-nosnippet>2160</a>        &amp;&amp; a.signed_add_overflows(b) == top(a.ternary(b, sum, <span class="number">0x42</span>))
-<a href=#2161 id=2161 data-nosnippet>2161</a>        &amp;&amp; a.signed_sub_overflows(b) == top(a.ternary(b, diff, <span class="number">0x18</span>))
-<a href=#2162 id=2162 data-nosnippet>2162</a>}
-<a href=#2163 id=2163 data-nosnippet>2163</a>
-<a href=#2164 id=2164 data-nosnippet>2164</a><span class="comment">// --- affine -----------------------------------------------------------
-<a href=#2165 id=2165 data-nosnippet>2165</a>
-<a href=#2166 id=2166 data-nosnippet>2166</a></span><span class="doccomment">/// An [`Affine8`] map agrees with its bit-by-bit definition: on one
-<a href=#2167 id=2167 data-nosnippet>2167</a>/// byte (`apply`), on every byte of a word (`apply8`), through the
-<a href=#2168 id=2168 data-nosnippet>2168</a>/// nibble tables, and on every lane of the SWAR carrier.
-<a href=#2169 id=2169 data-nosnippet>2169</a></span><span class="attr">#[must_use]
-<a href=#2170 id=2170 data-nosnippet>2170</a></span><span class="kw">pub fn </span>affine_matches_reference(map: Affine8, word: u64) -&gt; bool {
-<a href=#2171 id=2171 data-nosnippet>2171</a>    <span class="kw">let </span>(lo, hi) = map.tables();
-<a href=#2172 id=2172 data-nosnippet>2172</a>    <span class="kw">let </span>by_word = map.apply8(word).to_le_bytes();
-<a href=#2173 id=2173 data-nosnippet>2173</a>    <span class="kw">let </span>by_lanes = U8x8::new(word).affine(map);
-<a href=#2174 id=2174 data-nosnippet>2174</a>    word.to_le_bytes().iter().enumerate().all(|(i, <span class="kw-2">&amp;</span>x)| {
-<a href=#2175 id=2175 data-nosnippet>2175</a>        <span class="kw">let </span>want = reference::affine(map, x);
-<a href=#2176 id=2176 data-nosnippet>2176</a>        map.apply(x) == want
-<a href=#2177 id=2177 data-nosnippet>2177</a>            &amp;&amp; by_word[i] == want
-<a href=#2178 id=2178 data-nosnippet>2178</a>            &amp;&amp; by_lanes.lane(i) == want
-<a href=#2179 id=2179 data-nosnippet>2179</a>            &amp;&amp; lo[usize::from(x &amp; <span class="number">15</span>)] ^ hi[usize::from(x &gt;&gt; <span class="number">4</span>)] == want
-<a href=#2180 id=2180 data-nosnippet>2180</a>    })
-<a href=#2181 id=2181 data-nosnippet>2181</a>}
-<a href=#2182 id=2182 data-nosnippet>2182</a>
-<a href=#2183 id=2183 data-nosnippet>2183</a><span class="doccomment">/// Composition is matrix multiplication: `a.then(b)` applied is `b`
-<a href=#2184 id=2184 data-nosnippet>2184</a>/// after `a`, `compose` is the same map written the other way round,
-<a href=#2185 id=2185 data-nosnippet>2185</a>/// and the identity is neutral on both sides.
-<a href=#2186 id=2186 data-nosnippet>2186</a></span><span class="attr">#[must_use]
-<a href=#2187 id=2187 data-nosnippet>2187</a></span><span class="kw">pub fn </span>affine_composes(a: Affine8, b: Affine8, x: u8) -&gt; bool {
-<a href=#2188 id=2188 data-nosnippet>2188</a>    <span class="kw">let </span>splat = u64::from(x) * <span class="number">0x0101_0101_0101_0101</span>;
-<a href=#2189 id=2189 data-nosnippet>2189</a>    a.then(b).apply(x) == b.apply(a.apply(x))
-<a href=#2190 id=2190 data-nosnippet>2190</a>        &amp;&amp; b.compose(a) == a.then(b)
-<a href=#2191 id=2191 data-nosnippet>2191</a>        &amp;&amp; Affine8::IDENTITY.then(a) == a
-<a href=#2192 id=2192 data-nosnippet>2192</a>        &amp;&amp; a.then(Affine8::IDENTITY) == a
-<a href=#2193 id=2193 data-nosnippet>2193</a>        &amp;&amp; a.then(b).apply8(splat) == b.apply8(a.apply8(splat))
-<a href=#2194 id=2194 data-nosnippet>2194</a>}
-<a href=#2195 id=2195 data-nosnippet>2195</a>
-<a href=#2196 id=2196 data-nosnippet>2196</a><span class="doccomment">/// The named maps are the byte operations they are named after, for
-<a href=#2197 id=2197 data-nosnippet>2197</a>/// every shift count including those past the width.
-<a href=#2198 id=2198 data-nosnippet>2198</a></span><span class="attr">#[must_use]
-<a href=#2199 id=2199 data-nosnippet>2199</a></span><span class="kw">pub fn </span>affine_named_maps_match_ops(x: u8, n: u32) -&gt; bool {
-<a href=#2200 id=2200 data-nosnippet>2200</a>    <span class="kw">let </span>shl = <span class="kw">if </span>n &gt;= <span class="number">8 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ x &lt;&lt; n };
-<a href=#2201 id=2201 data-nosnippet>2201</a>    <span class="kw">let </span>shr = <span class="kw">if </span>n &gt;= <span class="number">8 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ x &gt;&gt; n };
-<a href=#2202 id=2202 data-nosnippet>2202</a>    <span class="kw">let </span>sra = (x.cast_signed() &gt;&gt; n.min(<span class="number">7</span>)).cast_unsigned();
-<a href=#2203 id=2203 data-nosnippet>2203</a>    <span class="kw">let </span>parity = <span class="kw">if </span>x.count_ones() &amp; <span class="number">1 </span>== <span class="number">1 </span>{ <span class="number">0xFF </span>} <span class="kw">else </span>{ <span class="number">0 </span>};
-<a href=#2204 id=2204 data-nosnippet>2204</a>    Affine8::IDENTITY.apply(x) == x
-<a href=#2205 id=2205 data-nosnippet>2205</a>        &amp;&amp; Affine8::NOT.apply(x) == !x
-<a href=#2206 id=2206 data-nosnippet>2206</a>        &amp;&amp; Affine8::ZERO.apply(x) == <span class="number">0
-<a href=#2207 id=2207 data-nosnippet>2207</a>        </span>&amp;&amp; Affine8::REVERSE.apply(x) == x.reverse_bits()
-<a href=#2208 id=2208 data-nosnippet>2208</a>        &amp;&amp; Affine8::PARITY.apply(x) == parity
-<a href=#2209 id=2209 data-nosnippet>2209</a>        &amp;&amp; Affine8::shl(n).apply(x) == shl
-<a href=#2210 id=2210 data-nosnippet>2210</a>        &amp;&amp; Affine8::shr(n).apply(x) == shr
-<a href=#2211 id=2211 data-nosnippet>2211</a>        &amp;&amp; Affine8::sra(n).apply(x) == sra
-<a href=#2212 id=2212 data-nosnippet>2212</a>        &amp;&amp; Affine8::rotl(n).apply(x) == x.rotate_left(n)
-<a href=#2213 id=2213 data-nosnippet>2213</a>        &amp;&amp; Affine8::rotr(n).apply(x) == x.rotate_right(n)
-<a href=#2214 id=2214 data-nosnippet>2214</a>        &amp;&amp; Affine8::from_rows([<span class="number">1</span>, <span class="number">2</span>, <span class="number">4</span>, <span class="number">8</span>, <span class="number">16</span>, <span class="number">32</span>, <span class="number">64</span>, <span class="number">128</span>], <span class="number">0</span>) == Affine8::IDENTITY
-<a href=#2215 id=2215 data-nosnippet>2215</a>        &amp;&amp; (<span class="number">0</span>..<span class="number">8</span>).all(|i| Affine8::IDENTITY.row(i) == <span class="number">1 </span>&lt;&lt; i)
-<a href=#2216 id=2216 data-nosnippet>2216</a>}
-<a href=#2217 id=2217 data-nosnippet>2217</a>
-<a href=#2218 id=2218 data-nosnippet>2218</a><span class="doccomment">/// The byte maps of [`Lanes`] against their scalar definitions, on
-<a href=#2219 id=2219 data-nosnippet>2219</a>/// `lhs` and `rhs` with shift `n`; the map under test is built from
-<a href=#2220 id=2220 data-nosnippet>2220</a>/// `table`, and so is the ternary truth table.
-<a href=#2221 id=2221 data-nosnippet>2221</a></span><span class="attr">#[must_use]
-<a href=#2222 id=2222 data-nosnippet>2222</a></span><span class="kw">pub fn </span>lane_maps_match_reference&lt;L: Lanes&gt;(lhs: L, rhs: L, n: u32, table: [u8; <span class="number">16</span>]) -&gt; bool {
-<a href=#2223 id=2223 data-nosnippet>2223</a>    <span class="kw">let </span><span class="kw-2">mut </span>matrix = [<span class="number">0u8</span>; <span class="number">8</span>];
-<a href=#2224 id=2224 data-nosnippet>2224</a>    matrix.copy_from_slice(<span class="kw-2">&amp;</span>table[..<span class="number">8</span>]);
-<a href=#2225 id=2225 data-nosnippet>2225</a>    <span class="kw">let </span>map = Affine8::new(u64::from_le_bytes(matrix), table[<span class="number">8</span>]);
-<a href=#2226 id=2226 data-nosnippet>2226</a>    <span class="kw">let </span>truth = table[<span class="number">9</span>];
-<a href=#2227 id=2227 data-nosnippet>2227</a>    <span class="kw">let </span>third = lhs.add(rhs);
-<a href=#2228 id=2228 data-nosnippet>2228</a>    (<span class="number">0</span>..L::LANES).all(|i| {
-<a href=#2229 id=2229 data-nosnippet>2229</a>        <span class="kw">let </span>(x, y, z) = (lhs.lane(i), rhs.lane(i), third.lane(i));
-<a href=#2230 id=2230 data-nosnippet>2230</a>        lhs.affine(map).lane(i) == map.apply(x)
-<a href=#2231 id=2231 data-nosnippet>2231</a>            &amp;&amp; lhs.reverse_bits().lane(i) == x.reverse_bits()
-<a href=#2232 id=2232 data-nosnippet>2232</a>            &amp;&amp; lhs.sra(n).lane(i) == (x.cast_signed() &gt;&gt; n.min(<span class="number">7</span>)).cast_unsigned()
-<a href=#2233 id=2233 data-nosnippet>2233</a>            &amp;&amp; lhs.rotl(n).lane(i) == x.rotate_left(n)
-<a href=#2234 id=2234 data-nosnippet>2234</a>            &amp;&amp; lhs.rotr(n).lane(i) == x.rotate_right(n)
-<a href=#2235 id=2235 data-nosnippet>2235</a>            &amp;&amp; u16::from(lhs.avg_round(rhs).lane(i)) == (u16::from(x) + u16::from(y) + <span class="number">1</span>) &gt;&gt; <span class="number">1
-<a href=#2236 id=2236 data-nosnippet>2236</a>            </span>&amp;&amp; u16::from(lhs.avg_floor(rhs).lane(i)) == u16::midpoint(u16::from(x), u16::from(y))
-<a href=#2237 id=2237 data-nosnippet>2237</a>            &amp;&amp; lhs.ternary(rhs, third, truth).lane(i) == x.ternary(y, z, truth)
-<a href=#2238 id=2238 data-nosnippet>2238</a>    }) &amp;&amp; L::zero(lhs.isa()).avg_round(L::zero(lhs.isa()).not()) == L::splat(lhs.isa(), <span class="number">0x80</span>)
-<a href=#2239 id=2239 data-nosnippet>2239</a>}
-<a href=#2240 id=2240 data-nosnippet>2240</a>
-<a href=#2241 id=2241 data-nosnippet>2241</a><span class="doccomment">/// Two carriers of the same width are the same lanes.
-<a href=#2242 id=2242 data-nosnippet>2242</a>///
-<a href=#2243 id=2243 data-nosnippet>2243</a>/// Every operation on `A` leaves the bytes it leaves on `B`. With a
-<a href=#2244 id=2244 data-nosnippet>2244</a>/// [`Pair`] on one side this pits a wide register against two narrow ones, and a pair of
-<a href=#2245 id=2245 data-nosnippet>2245</a>/// eight-lane SWAR words against whatever [`U8x16`] compiles to.
-<a href=#2246 id=2246 data-nosnippet>2246</a>///
-<a href=#2247 id=2247 data-nosnippet>2247</a>/// `lhs` and `rhs` are `A::LANES` bytes each; `rhs` doubles as the index
-<a href=#2248 id=2248 data-nosnippet>2248</a>/// of `permute` and `shuffle` and the weights of `mul_add_pairs`, and
-<a href=#2249 id=2249 data-nosnippet>2249</a>/// `concat_shift` is checked for every offset.
-<a href=#2250 id=2250 data-nosnippet>2250</a>///
-<a href=#2251 id=2251 data-nosnippet>2251</a>/// # Panics
-<a href=#2252 id=2252 data-nosnippet>2252</a>///
-<a href=#2253 id=2253 data-nosnippet>2253</a>/// If the widths differ, or the slices are not that long.
-<a href=#2254 id=2254 data-nosnippet>2254</a>///
-<a href=#2255 id=2255 data-nosnippet>2255</a>/// [`Pair`]: crate::lanes::Pair
-<a href=#2256 id=2256 data-nosnippet>2256</a></span><span class="attr">#[must_use]
-<a href=#2257 id=2257 data-nosnippet>2257</a></span><span class="kw">pub fn </span>lanes_agree&lt;A: Lanes, B: Lanes&gt;(
-<a href=#2258 id=2258 data-nosnippet>2258</a>    (ia, ib): (A::Isa, B::Isa),
-<a href=#2259 id=2259 data-nosnippet>2259</a>    lhs: <span class="kw-2">&amp;</span>[u8],
-<a href=#2260 id=2260 data-nosnippet>2260</a>    rhs: <span class="kw-2">&amp;</span>[u8],
-<a href=#2261 id=2261 data-nosnippet>2261</a>    n: u32,
-<a href=#2262 id=2262 data-nosnippet>2262</a>    table: [u8; <span class="number">16</span>],
-<a href=#2263 id=2263 data-nosnippet>2263</a>) -&gt; bool {
-<a href=#2264 id=2264 data-nosnippet>2264</a>    <span class="macro">assert!</span>(
-<a href=#2265 id=2265 data-nosnippet>2265</a>        A::LANES == B::LANES,
-<a href=#2266 id=2266 data-nosnippet>2266</a>        <span class="string">"lanes_agree: carriers of different widths"
-<a href=#2267 id=2267 data-nosnippet>2267</a>    </span>);
-<a href=#2268 id=2268 data-nosnippet>2268</a>    <span class="kw">let </span>same = |a: A, b: B| (<span class="number">0</span>..A::LANES).all(|i| a.lane(i) == b.lane(i));
-<a href=#2269 id=2269 data-nosnippet>2269</a>    <span class="kw">let </span>(xa, ya) = (A::load(ia, lhs), A::load(ia, rhs));
-<a href=#2270 id=2270 data-nosnippet>2270</a>    <span class="kw">let </span>(xb, yb) = (B::load(ib, lhs), B::load(ib, rhs));
-<a href=#2271 id=2271 data-nosnippet>2271</a>    <span class="kw">let </span>(za, zb) = (xa.add(ya), xb.add(yb));
-<a href=#2272 id=2272 data-nosnippet>2272</a>    <span class="kw">let </span><span class="kw-2">mut </span>matrix = [<span class="number">0u8</span>; <span class="number">8</span>];
-<a href=#2273 id=2273 data-nosnippet>2273</a>    matrix.copy_from_slice(<span class="kw-2">&amp;</span>table[..<span class="number">8</span>]);
-<a href=#2274 id=2274 data-nosnippet>2274</a>    <span class="kw">let </span>map = Affine8::new(u64::from_le_bytes(matrix), table[<span class="number">8</span>]);
-<a href=#2275 id=2275 data-nosnippet>2275</a>    <span class="kw">let </span><span class="kw-2">mut </span>hi = table;
-<a href=#2276 id=2276 data-nosnippet>2276</a>    hi.rotate_left(<span class="number">5</span>);
-<a href=#2277 id=2277 data-nosnippet>2277</a>    same(xa, xb)
-<a href=#2278 id=2278 data-nosnippet>2278</a>        &amp;&amp; same(xa.and(ya), xb.and(yb))
-<a href=#2279 id=2279 data-nosnippet>2279</a>        &amp;&amp; same(xa.or(ya), xb.or(yb))
-<a href=#2280 id=2280 data-nosnippet>2280</a>        &amp;&amp; same(xa.xor(ya), xb.xor(yb))
-<a href=#2281 id=2281 data-nosnippet>2281</a>        &amp;&amp; same(xa.not(), xb.not())
-<a href=#2282 id=2282 data-nosnippet>2282</a>        &amp;&amp; same(xa.add(ya), xb.add(yb))
-<a href=#2283 id=2283 data-nosnippet>2283</a>        &amp;&amp; same(xa.sub(ya), xb.sub(yb))
-<a href=#2284 id=2284 data-nosnippet>2284</a>        &amp;&amp; same(xa.shl(n), xb.shl(n))
-<a href=#2285 id=2285 data-nosnippet>2285</a>        &amp;&amp; same(xa.shr(n), xb.shr(n))
-<a href=#2286 id=2286 data-nosnippet>2286</a>        &amp;&amp; same(xa.cmp_eq(ya), xb.cmp_eq(yb))
-<a href=#2287 id=2287 data-nosnippet>2287</a>        &amp;&amp; same(xa.cmp_le(ya), xb.cmp_le(yb))
-<a href=#2288 id=2288 data-nosnippet>2288</a>        &amp;&amp; same(xa.cmp_lt(ya), xb.cmp_lt(yb))
-<a href=#2289 id=2289 data-nosnippet>2289</a>        &amp;&amp; same(xa.cmp_ge(ya), xb.cmp_ge(yb))
-<a href=#2290 id=2290 data-nosnippet>2290</a>        &amp;&amp; same(xa.cmp_gt(ya), xb.cmp_gt(yb))
-<a href=#2291 id=2291 data-nosnippet>2291</a>        &amp;&amp; same(xa.blend(ya, za), xb.blend(yb, zb))
-<a href=#2292 id=2292 data-nosnippet>2292</a>        &amp;&amp; same(xa.min(ya), xb.min(yb))
-<a href=#2293 id=2293 data-nosnippet>2293</a>        &amp;&amp; same(xa.max(ya), xb.max(yb))
-<a href=#2294 id=2294 data-nosnippet>2294</a>        &amp;&amp; same(xa.lut16(table), xb.lut16(table))
-<a href=#2295 id=2295 data-nosnippet>2295</a>        &amp;&amp; same(xa.lut16_nibbles(table, hi), xb.lut16_nibbles(table, hi))
-<a href=#2296 id=2296 data-nosnippet>2296</a>        &amp;&amp; same(xa.permute(ya), xb.permute(yb))
-<a href=#2297 id=2297 data-nosnippet>2297</a>        &amp;&amp; same(xa.shuffle(ya), xb.shuffle(yb))
-<a href=#2298 id=2298 data-nosnippet>2298</a>        &amp;&amp; (<span class="number">0</span>..=<span class="number">2 </span>* A::LANES + <span class="number">1</span>).all(|k| same(xa.concat_shift(ya, k), xb.concat_shift(yb, k)))
-<a href=#2299 id=2299 data-nosnippet>2299</a>        &amp;&amp; same(xa.add_sat(ya), xb.add_sat(yb))
-<a href=#2300 id=2300 data-nosnippet>2300</a>        &amp;&amp; same(xa.sub_sat(ya), xb.sub_sat(yb))
-<a href=#2301 id=2301 data-nosnippet>2301</a>        &amp;&amp; same(xa.unpack_lo(ya), xb.unpack_lo(yb))
-<a href=#2302 id=2302 data-nosnippet>2302</a>        &amp;&amp; same(xa.unpack_hi(ya), xb.unpack_hi(yb))
-<a href=#2303 id=2303 data-nosnippet>2303</a>        &amp;&amp; xa.sum_abs_diff(ya) == xb.sum_abs_diff(yb)
-<a href=#2304 id=2304 data-nosnippet>2304</a>        &amp;&amp; same(xa.mul_add_pairs(ya), xb.mul_add_pairs(yb))
-<a href=#2305 id=2305 data-nosnippet>2305</a>        &amp;&amp; same(xa.affine(map), xb.affine(map))
-<a href=#2306 id=2306 data-nosnippet>2306</a>        &amp;&amp; same(xa.reverse_bits(), xb.reverse_bits())
-<a href=#2307 id=2307 data-nosnippet>2307</a>        &amp;&amp; same(xa.sra(n), xb.sra(n))
-<a href=#2308 id=2308 data-nosnippet>2308</a>        &amp;&amp; same(xa.rotl(n), xb.rotl(n))
-<a href=#2309 id=2309 data-nosnippet>2309</a>        &amp;&amp; same(xa.rotr(n), xb.rotr(n))
-<a href=#2310 id=2310 data-nosnippet>2310</a>        &amp;&amp; same(xa.avg_round(ya), xb.avg_round(yb))
-<a href=#2311 id=2311 data-nosnippet>2311</a>        &amp;&amp; same(xa.avg_floor(ya), xb.avg_floor(yb))
-<a href=#2312 id=2312 data-nosnippet>2312</a>        &amp;&amp; same(xa.ternary(ya, za, table[<span class="number">9</span>]), xb.ternary(yb, zb, table[<span class="number">9</span>]))
-<a href=#2313 id=2313 data-nosnippet>2313</a>        &amp;&amp; (<span class="number">0</span>..A::LANES).all(|i| {
-<a href=#2314 id=2314 data-nosnippet>2314</a>            u32::try_from(i).is_ok_and(|i| xa.to_bitmask().bit(i) == xb.to_bitmask().bit(i))
-<a href=#2315 id=2315 data-nosnippet>2315</a>        })
-<a href=#2316 id=2316 data-nosnippet>2316</a>}
-<a href=#2317 id=2317 data-nosnippet>2317</a>
-<a href=#2318 id=2318 data-nosnippet>2318</a><span class="comment">// --- carry-rippler and gather ------------------------------------------
-<a href=#2319 id=2319 data-nosnippet>2319</a>
-<a href=#2320 id=2320 data-nosnippet>2320</a></span><span class="doccomment">/// The carry-rippler is `+ 1` in the compacted domain: the next subset
-<a href=#2321 id=2321 data-nosnippet>2321</a>/// of `mask` after `x` is `expand(compact(x) + 1)`, and `None` exactly
-<a href=#2322 id=2322 data-nosnippet>2322</a>/// after the mask itself. Bits of `x` outside the mask are ignored.
-<a href=#2323 id=2323 data-nosnippet>2323</a></span><span class="attr">#[must_use]
-<a href=#2324 id=2324 data-nosnippet>2324</a></span><span class="kw">pub fn </span>next_subset_is_increment_in_mask&lt;W: Word&gt;(x: W, mask: W) -&gt; bool {
-<a href=#2325 id=2325 data-nosnippet>2325</a>    <span class="kw">let </span>s = x &amp; mask;
-<a href=#2326 id=2326 data-nosnippet>2326</a>    <span class="kw">let </span>want = <span class="kw">if </span>s == mask {
-<a href=#2327 id=2327 data-nosnippet>2327</a>        <span class="prelude-val">None
-<a href=#2328 id=2328 data-nosnippet>2328</a>    </span>} <span class="kw">else </span>{
-<a href=#2329 id=2329 data-nosnippet>2329</a>        <span class="prelude-val">Some</span>(s.compact(mask).wrapping_add(W::ONE).expand(mask))
-<a href=#2330 id=2330 data-nosnippet>2330</a>    };
-<a href=#2331 id=2331 data-nosnippet>2331</a>    s.next_subset(mask) == want &amp;&amp; x.next_subset(mask) == want
-<a href=#2332 id=2332 data-nosnippet>2332</a>}
-<a href=#2333 id=2333 data-nosnippet>2333</a>
-<a href=#2334 id=2334 data-nosnippet>2334</a><span class="doccomment">/// [`Bits::subsets`] enumerates every subset of `mask` exactly once,
-<a href=#2335 id=2335 data-nosnippet>2335</a>/// consecutive in the compacted domain, from zero to the mask. `mask`
-<a href=#2336 id=2336 data-nosnippet>2336</a>/// with at most 16 set bits;
-<a href=#2337 id=2337 data-nosnippet>2337</a>/// wider masks pass vacuously.
-<a href=#2338 id=2338 data-nosnippet>2338</a></span><span class="attr">#[must_use]
-<a href=#2339 id=2339 data-nosnippet>2339</a></span><span class="kw">pub fn </span>subsets_enumerate_each_once&lt;W: Word&gt;(mask: W) -&gt; bool {
-<a href=#2340 id=2340 data-nosnippet>2340</a>    <span class="kw">let </span>k = mask.count_ones();
-<a href=#2341 id=2341 data-nosnippet>2341</a>    <span class="kw">if </span>k &gt; <span class="number">16 </span>{
-<a href=#2342 id=2342 data-nosnippet>2342</a>        <span class="kw">return </span><span class="bool-val">true</span>;
-<a href=#2343 id=2343 data-nosnippet>2343</a>    }
-<a href=#2344 id=2344 data-nosnippet>2344</a>    <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0u32</span>;
-<a href=#2345 id=2345 data-nosnippet>2345</a>    <span class="kw">let </span><span class="kw-2">mut </span>previous = <span class="prelude-val">None</span>;
-<a href=#2346 id=2346 data-nosnippet>2346</a>    <span class="kw">for </span>s <span class="kw">in </span>mask.subsets() {
-<a href=#2347 id=2347 data-nosnippet>2347</a>        count += <span class="number">1</span>;
-<a href=#2348 id=2348 data-nosnippet>2348</a>        <span class="kw">let </span>consecutive =
-<a href=#2349 id=2349 data-nosnippet>2349</a>            previous.is_none_or(|p: W| p.compact(mask).wrapping_add(W::ONE) == s.compact(mask));
-<a href=#2350 id=2350 data-nosnippet>2350</a>        <span class="kw">if </span>!consecutive || (s &amp; mask) != s {
-<a href=#2351 id=2351 data-nosnippet>2351</a>            <span class="kw">return </span><span class="bool-val">false</span>;
-<a href=#2352 id=2352 data-nosnippet>2352</a>        }
-<a href=#2353 id=2353 data-nosnippet>2353</a>        previous = <span class="prelude-val">Some</span>(s);
-<a href=#2354 id=2354 data-nosnippet>2354</a>    }
-<a href=#2355 id=2355 data-nosnippet>2355</a>    count == <span class="number">1 </span>&lt;&lt; k &amp;&amp; previous == <span class="prelude-val">Some</span>(mask)
-<a href=#2356 id=2356 data-nosnippet>2356</a>}
-<a href=#2357 id=2357 data-nosnippet>2357</a>
-<a href=#2358 id=2358 data-nosnippet>2358</a><span class="doccomment">/// A gather triple with placement `place` agrees with [`Bits::compact`].
-<a href=#2359 id=2359 data-nosnippet>2359</a>///
-<a href=#2360 id=2360 data-nosnippet>2360</a>/// On every subset of the mask the result carries bit `i` of the
-<a href=#2361 id=2361 data-nosnippet>2361</a>/// compacted subset at bit `place(i) − target` and nothing else; since
-<a href=#2362 id=2362 data-nosnippet>2362</a>/// [`Bits::gather`] masks its input first, that is every input. `mask`
-<a href=#2363 id=2363 data-nosnippet>2363</a>/// with at most 16 set bits; wider masks pass vacuously.
-<a href=#2364 id=2364 data-nosnippet>2364</a></span><span class="attr">#[must_use]
-<a href=#2365 id=2365 data-nosnippet>2365</a></span><span class="kw">pub fn </span>gather_is_exact_by&lt;W: Word&gt;(
-<a href=#2366 id=2366 data-nosnippet>2366</a>    mask: W,
-<a href=#2367 id=2367 data-nosnippet>2367</a>    factor: W,
-<a href=#2368 id=2368 data-nosnippet>2368</a>    target: u32,
-<a href=#2369 id=2369 data-nosnippet>2369</a>    place: <span class="kw">impl </span>Fn(u32) -&gt; u32,
-<a href=#2370 id=2370 data-nosnippet>2370</a>) -&gt; bool {
-<a href=#2371 id=2371 data-nosnippet>2371</a>    <span class="kw">if </span>mask.count_ones() &gt; <span class="number">16 </span>{
-<a href=#2372 id=2372 data-nosnippet>2372</a>        <span class="kw">return </span><span class="bool-val">true</span>;
-<a href=#2373 id=2373 data-nosnippet>2373</a>    }
-<a href=#2374 id=2374 data-nosnippet>2374</a>    mask.subsets().all(|s| {
-<a href=#2375 id=2375 data-nosnippet>2375</a>        <span class="kw">let </span>packed = s.compact(mask);
-<a href=#2376 id=2376 data-nosnippet>2376</a>        <span class="kw">let </span><span class="kw-2">mut </span>want = W::ZERO;
-<a href=#2377 id=2377 data-nosnippet>2377</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..mask.count_ones() {
-<a href=#2378 id=2378 data-nosnippet>2378</a>            <span class="kw">if </span>packed.bit(i) {
-<a href=#2379 id=2379 data-nosnippet>2379</a>                want = want | (W::ONE &lt;&lt; (place(i) - target));
-<a href=#2380 id=2380 data-nosnippet>2380</a>            }
-<a href=#2381 id=2381 data-nosnippet>2381</a>        }
-<a href=#2382 id=2382 data-nosnippet>2382</a>        s.gather(mask, factor, target) == want
-<a href=#2383 id=2383 data-nosnippet>2383</a>    })
-<a href=#2384 id=2384 data-nosnippet>2384</a>}
-<a href=#2385 id=2385 data-nosnippet>2385</a><span class="doccomment">/// An order-preserving gather triple agrees with [`Bits::compact`].
-<a href=#2386 id=2386 data-nosnippet>2386</a>///
-<a href=#2387 id=2387 data-nosnippet>2387</a>/// [`gather_is_exact_by`] with `place(i) = target + i`. `mask` with at
-<a href=#2388 id=2388 data-nosnippet>2388</a>/// most 16 set bits; wider masks pass vacuously.
-<a href=#2389 id=2389 data-nosnippet>2389</a></span><span class="attr">#[must_use]
-<a href=#2390 id=2390 data-nosnippet>2390</a></span><span class="kw">pub fn </span>gather_is_exact&lt;W: Word&gt;(mask: W, factor: W, target: u32) -&gt; bool {
-<a href=#2391 id=2391 data-nosnippet>2391</a>    gather_is_exact_by(mask, factor, target, |i| target + i)
-<a href=#2392 id=2392 data-nosnippet>2392</a>}
-<a href=#2393 id=2393 data-nosnippet>2393</a>
-<a href=#2394 id=2394 data-nosnippet>2394</a><span class="doccomment">/// Bits `stride` apart with `stride &gt;= k` gather exactly.
-<a href=#2395 id=2395 data-nosnippet>2395</a>///
-<a href=#2396 id=2396 data-nosnippet>2396</a>/// The order-preserving factor exists iff every bit moves left and the
-<a href=#2397 id=2397 data-nosnippet>2397</a>/// window fits, and then the gather agrees with `compact`: the partial
-<a href=#2398 id=2398 data-nosnippet>2398</a>/// products `target + i + stride (j − i)` are distinct for distinct
-<a href=#2399 id=2399 data-nosnippet>2399</a>/// `(i, j)`, so nothing is ever added. Parameter sets the theorem does
-<a href=#2400 id=2400 data-nosnippet>2400</a>/// not cover pass vacuously.
-<a href=#2401 id=2401 data-nosnippet>2401</a></span><span class="attr">#[must_use]
-<a href=#2402 id=2402 data-nosnippet>2402</a></span><span class="kw">pub fn </span>strided_gather_is_exact&lt;W: Word&gt;(
-<a href=#2403 id=2403 data-nosnippet>2403</a>    x: W,
-<a href=#2404 id=2404 data-nosnippet>2404</a>    start: u32,
-<a href=#2405 id=2405 data-nosnippet>2405</a>    stride: u32,
-<a href=#2406 id=2406 data-nosnippet>2406</a>    k: u32,
-<a href=#2407 id=2407 data-nosnippet>2407</a>    target: u32,
-<a href=#2408 id=2408 data-nosnippet>2408</a>) -&gt; bool {
-<a href=#2409 id=2409 data-nosnippet>2409</a>    <span class="kw">if </span>k == <span class="number">0 </span>|| stride &lt; k || start + stride * (k - <span class="number">1</span>) &gt;= W::BITS {
-<a href=#2410 id=2410 data-nosnippet>2410</a>        <span class="kw">return </span><span class="bool-val">true</span>;
-<a href=#2411 id=2411 data-nosnippet>2411</a>    }
-<a href=#2412 id=2412 data-nosnippet>2412</a>    <span class="kw">let </span><span class="kw-2">mut </span>mask = W::ZERO;
-<a href=#2413 id=2413 data-nosnippet>2413</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..k {
-<a href=#2414 id=2414 data-nosnippet>2414</a>        mask = mask | (W::ONE &lt;&lt; (start + stride * i));
-<a href=#2415 id=2415 data-nosnippet>2415</a>    }
-<a href=#2416 id=2416 data-nosnippet>2416</a>    <span class="kw">let </span>fits = target + k &lt;= W::BITS &amp;&amp; target &gt;= start + (stride - <span class="number">1</span>) * (k - <span class="number">1</span>);
-<a href=#2417 id=2417 data-nosnippet>2417</a>    W::gather_factor(mask, target).map_or(!fits, |factor| {
-<a href=#2418 id=2418 data-nosnippet>2418</a>        fits &amp;&amp; x.gather(mask, factor, target) == x.compact(mask)
-<a href=#2419 id=2419 data-nosnippet>2419</a>    })
-<a href=#2420 id=2420 data-nosnippet>2420</a>}
+<a href=#2015 id=2015 data-nosnippet>2015</a>    <span class="kw">let </span>(lo, hi) = (lhs.unpack_lo(rhs), lhs.unpack_hi(rhs));
+<a href=#2016 id=2016 data-nosnippet>2016</a>    <span class="kw">let </span>unpack = (<span class="number">0</span>..lanes / <span class="number">2</span>).all(|k| {
+<a href=#2017 id=2017 data-nosnippet>2017</a>        lo.lane(<span class="number">2 </span>* k) == lhs.lane(k)
+<a href=#2018 id=2018 data-nosnippet>2018</a>            &amp;&amp; lo.lane(<span class="number">2 </span>* k + <span class="number">1</span>) == rhs.lane(k)
+<a href=#2019 id=2019 data-nosnippet>2019</a>            &amp;&amp; hi.lane(<span class="number">2 </span>* k) == lhs.lane(lanes / <span class="number">2 </span>+ k)
+<a href=#2020 id=2020 data-nosnippet>2020</a>            &amp;&amp; hi.lane(<span class="number">2 </span>* k + <span class="number">1</span>) == rhs.lane(lanes / <span class="number">2 </span>+ k)
+<a href=#2021 id=2021 data-nosnippet>2021</a>    });
+<a href=#2022 id=2022 data-nosnippet>2022</a>    <span class="kw">let </span>sad = lhs.sum_abs_diff(rhs)
+<a href=#2023 id=2023 data-nosnippet>2023</a>        == (<span class="number">0</span>..lanes)
+<a href=#2024 id=2024 data-nosnippet>2024</a>            .map(|i| u32::from(lhs.lane(i).abs_diff(rhs.lane(i))))
+<a href=#2025 id=2025 data-nosnippet>2025</a>            .sum::&lt;u32&gt;();
+<a href=#2026 id=2026 data-nosnippet>2026</a>    <span class="kw">let </span>products = lhs.mul_add_pairs(rhs);
+<a href=#2027 id=2027 data-nosnippet>2027</a>    <span class="kw">let </span>madd = (<span class="number">0</span>..lanes / <span class="number">2</span>).all(|k| {
+<a href=#2028 id=2028 data-nosnippet>2028</a>        <span class="kw">let </span>term = |j: usize| i32::from(lhs.lane(j)) * i32::from(rhs.lane(j).cast_signed());
+<a href=#2029 id=2029 data-nosnippet>2029</a>        <span class="kw">let </span>sum = (term(<span class="number">2 </span>* k) + term(<span class="number">2 </span>* k + <span class="number">1</span>)).clamp(i32::from(i16::MIN), i32::from(i16::MAX));
+<a href=#2030 id=2030 data-nosnippet>2030</a>        <span class="comment">// Clamped into range, so the narrowing is exact.
+<a href=#2031 id=2031 data-nosnippet>2031</a>        </span><span class="attr">#[allow(clippy::cast_possible_truncation)]
+<a href=#2032 id=2032 data-nosnippet>2032</a>        </span><span class="kw">let </span>bytes = (sum <span class="kw">as </span>i16).to_le_bytes();
+<a href=#2033 id=2033 data-nosnippet>2033</a>        products.lane(<span class="number">2 </span>* k) == bytes[<span class="number">0</span>] &amp;&amp; products.lane(<span class="number">2 </span>* k + <span class="number">1</span>) == bytes[<span class="number">1</span>]
+<a href=#2034 id=2034 data-nosnippet>2034</a>    });
+<a href=#2035 id=2035 data-nosnippet>2035</a>    lanewise
+<a href=#2036 id=2036 data-nosnippet>2036</a>        &amp;&amp; concat
+<a href=#2037 id=2037 data-nosnippet>2037</a>        &amp;&amp; unpack
+<a href=#2038 id=2038 data-nosnippet>2038</a>        &amp;&amp; sad
+<a href=#2039 id=2039 data-nosnippet>2039</a>        &amp;&amp; madd
+<a href=#2040 id=2040 data-nosnippet>2040</a>        &amp;&amp; L::splat(lhs.isa(), <span class="number">0x5A</span>).lane(lanes - <span class="number">1</span>) == <span class="number">0x5A
+<a href=#2041 id=2041 data-nosnippet>2041</a>        </span>&amp;&amp; L::zero(lhs.isa()) == L::splat(lhs.isa(), <span class="number">0</span>)
+<a href=#2042 id=2042 data-nosnippet>2042</a>        &amp;&amp; lane_maps_match_reference(lhs, rhs, n, table)
+<a href=#2043 id=2043 data-nosnippet>2043</a>}
+<a href=#2044 id=2044 data-nosnippet>2044</a>
+<a href=#2045 id=2045 data-nosnippet>2045</a><span class="doccomment">/// Two table lookups are one: on lanes with the top bit clear,
+<a href=#2046 id=2046 data-nosnippet>2046</a>/// `lut16(lut16(x, a), b) == lut16(x, b ∘ a)`, the composed table
+<a href=#2047 id=2047 data-nosnippet>2047</a>/// applying PSHUFB's zero-on-top-bit rule to `a`'s entries.
+<a href=#2048 id=2048 data-nosnippet>2048</a></span><span class="attr">#[must_use]
+<a href=#2049 id=2049 data-nosnippet>2049</a></span><span class="kw">pub fn </span>lut16_composes&lt;L: Lanes&gt;(x: L, a: [u8; <span class="number">16</span>], b: [u8; <span class="number">16</span>]) -&gt; bool {
+<a href=#2050 id=2050 data-nosnippet>2050</a>    <span class="kw">let </span>x = x.and(L::splat(x.isa(), <span class="number">0x7F</span>));
+<a href=#2051 id=2051 data-nosnippet>2051</a>    <span class="kw">let </span><span class="kw-2">mut </span>composed = [<span class="number">0u8</span>; <span class="number">16</span>];
+<a href=#2052 id=2052 data-nosnippet>2052</a>    <span class="kw">for </span>(c, <span class="kw-2">&amp;</span>v) <span class="kw">in </span>composed.iter_mut().zip(a.iter()) {
+<a href=#2053 id=2053 data-nosnippet>2053</a>        <span class="kw-2">*</span>c = <span class="kw">if </span>v &amp; <span class="number">0x80 </span>== <span class="number">0 </span>{
+<a href=#2054 id=2054 data-nosnippet>2054</a>            b[usize::from(v &amp; <span class="number">15</span>)]
+<a href=#2055 id=2055 data-nosnippet>2055</a>        } <span class="kw">else </span>{
+<a href=#2056 id=2056 data-nosnippet>2056</a>            <span class="number">0
+<a href=#2057 id=2057 data-nosnippet>2057</a>        </span>};
+<a href=#2058 id=2058 data-nosnippet>2058</a>    }
+<a href=#2059 id=2059 data-nosnippet>2059</a>    x.lut16(a).lut16(b) == x.lut16(composed)
+<a href=#2060 id=2060 data-nosnippet>2060</a>}
+<a href=#2061 id=2061 data-nosnippet>2061</a>
+<a href=#2062 id=2062 data-nosnippet>2062</a><span class="doccomment">/// The lane algebra and the word algebra agree where they meet: a
+<a href=#2063 id=2063 data-nosnippet>2063</a>/// compare folded to bits is the SWAR byte test of [`Bits`], and the
+<a href=#2064 id=2064 data-nosnippet>2064</a>/// count of matching lanes is [`Bits::count_bytes_eq`].
+<a href=#2065 id=2065 data-nosnippet>2065</a></span><span class="attr">#[must_use]
+<a href=#2066 id=2066 data-nosnippet>2066</a></span><span class="kw">pub fn </span>lanes_agree_with_bits(x: u64, b: u8) -&gt; bool {
+<a href=#2067 id=2067 data-nosnippet>2067</a>    <span class="kw">let </span>lanes = U8x8::new(x);
+<a href=#2068 id=2068 data-nosnippet>2068</a>    <span class="kw">let </span>eq = lanes.cmp_eq(U8x8::splat(b)).to_bitmask();
+<a href=#2069 id=2069 data-nosnippet>2069</a>    eq.count_ones() == x.count_bytes_eq(b)
+<a href=#2070 id=2070 data-nosnippet>2070</a>        &amp;&amp; lanes.cmp_eq(U8x8::zero()).to_bitmask() == U8x8::new(x.zero_bytes()).to_bitmask()
+<a href=#2071 id=2071 data-nosnippet>2071</a>        &amp;&amp; lanes.cmp_lt(U8x8::splat(<span class="number">0x80</span>)).to_bitmask() == U8x8::new(x.bytes_lt(<span class="number">0x80</span>)).to_bitmask()
+<a href=#2072 id=2072 data-nosnippet>2072</a>}
+<a href=#2073 id=2073 data-nosnippet>2073</a>
+<a href=#2074 id=2074 data-nosnippet>2074</a><span class="doccomment">/// The sixteen-lane carrier, whatever it compiles to, is two eight-lane
+<a href=#2075 id=2075 data-nosnippet>2075</a>/// SWAR carriers side by side.
+<a href=#2076 id=2076 data-nosnippet>2076</a></span><span class="attr">#[must_use]
+<a href=#2077 id=2077 data-nosnippet>2077</a></span><span class="kw">pub fn </span>u8x16_agrees_with_halves(lhs: (u64, u64), rhs: (u64, u64), n: u32, table: [u8; <span class="number">16</span>]) -&gt; bool {
+<a href=#2078 id=2078 data-nosnippet>2078</a>    <span class="kw">let </span>wide = |p: (u64, u64)| U8x16::from_halves(p.<span class="number">0</span>, p.<span class="number">1</span>);
+<a href=#2079 id=2079 data-nosnippet>2079</a>    <span class="kw">let </span>narrow = |p: (u64, u64)| (U8x8::new(p.<span class="number">0</span>), U8x8::new(p.<span class="number">1</span>));
+<a href=#2080 id=2080 data-nosnippet>2080</a>    <span class="kw">let </span>(x, y) = (wide(lhs), wide(rhs));
+<a href=#2081 id=2081 data-nosnippet>2081</a>    <span class="kw">let </span>((xl, xh), (yl, yh)) = (narrow(lhs), narrow(rhs));
+<a href=#2082 id=2082 data-nosnippet>2082</a>    <span class="kw">let </span>pair = |l: U8x8, h: U8x8| (l.bits(), h.bits());
+<a href=#2083 id=2083 data-nosnippet>2083</a>    <span class="kw">let </span><span class="kw-2">mut </span>matrix = [<span class="number">0u8</span>; <span class="number">8</span>];
+<a href=#2084 id=2084 data-nosnippet>2084</a>    matrix.copy_from_slice(<span class="kw-2">&amp;</span>table[..<span class="number">8</span>]);
+<a href=#2085 id=2085 data-nosnippet>2085</a>    <span class="kw">let </span>map = Affine8::new(u64::from_le_bytes(matrix), table[<span class="number">8</span>]);
+<a href=#2086 id=2086 data-nosnippet>2086</a>    x.and(y).halves() == pair(xl.and(yl), xh.and(yh))
+<a href=#2087 id=2087 data-nosnippet>2087</a>        &amp;&amp; x.or(y).halves() == pair(xl.or(yl), xh.or(yh))
+<a href=#2088 id=2088 data-nosnippet>2088</a>        &amp;&amp; x.xor(y).halves() == pair(xl.xor(yl), xh.xor(yh))
+<a href=#2089 id=2089 data-nosnippet>2089</a>        &amp;&amp; x.not().halves() == pair(xl.not(), xh.not())
+<a href=#2090 id=2090 data-nosnippet>2090</a>        &amp;&amp; x.add(y).halves() == pair(xl.add(yl), xh.add(yh))
+<a href=#2091 id=2091 data-nosnippet>2091</a>        &amp;&amp; x.sub(y).halves() == pair(xl.sub(yl), xh.sub(yh))
+<a href=#2092 id=2092 data-nosnippet>2092</a>        &amp;&amp; x.shl(n).halves() == pair(xl.shl(n), xh.shl(n))
+<a href=#2093 id=2093 data-nosnippet>2093</a>        &amp;&amp; x.shr(n).halves() == pair(xl.shr(n), xh.shr(n))
+<a href=#2094 id=2094 data-nosnippet>2094</a>        &amp;&amp; x.cmp_eq(y).halves() == pair(xl.cmp_eq(yl), xh.cmp_eq(yh))
+<a href=#2095 id=2095 data-nosnippet>2095</a>        &amp;&amp; x.cmp_le(y).halves() == pair(xl.cmp_le(yl), xh.cmp_le(yh))
+<a href=#2096 id=2096 data-nosnippet>2096</a>        &amp;&amp; x.lut16(table).halves() == pair(xl.lut16(table), xh.lut16(table))
+<a href=#2097 id=2097 data-nosnippet>2097</a>        &amp;&amp; x.to_bitmask() == u16::from(xl.to_bitmask()) | u16::from(xh.to_bitmask()) &lt;&lt; <span class="number">8
+<a href=#2098 id=2098 data-nosnippet>2098</a>        </span>&amp;&amp; x.add_sat(y).halves() == pair(xl.add_sat(yl), xh.add_sat(yh))
+<a href=#2099 id=2099 data-nosnippet>2099</a>        &amp;&amp; x.sub_sat(y).halves() == pair(xl.sub_sat(yl), xh.sub_sat(yh))
+<a href=#2100 id=2100 data-nosnippet>2100</a>        &amp;&amp; x.mul_add_pairs(y).halves() == pair(xl.mul_add_pairs(yl), xh.mul_add_pairs(yh))
+<a href=#2101 id=2101 data-nosnippet>2101</a>        &amp;&amp; x.sum_abs_diff(y) == xl.sum_abs_diff(yl) + xh.sum_abs_diff(yh)
+<a href=#2102 id=2102 data-nosnippet>2102</a>        &amp;&amp; x.affine(map).halves() == pair(xl.affine(map), xh.affine(map))
+<a href=#2103 id=2103 data-nosnippet>2103</a>        &amp;&amp; x.reverse_bits().halves() == pair(xl.reverse_bits(), xh.reverse_bits())
+<a href=#2104 id=2104 data-nosnippet>2104</a>        &amp;&amp; x.sra(n).halves() == pair(xl.sra(n), xh.sra(n))
+<a href=#2105 id=2105 data-nosnippet>2105</a>        &amp;&amp; x.rotl(n).halves() == pair(xl.rotl(n), xh.rotl(n))
+<a href=#2106 id=2106 data-nosnippet>2106</a>        &amp;&amp; x.avg_round(y).halves() == pair(xl.avg_round(yl), xh.avg_round(yh))
+<a href=#2107 id=2107 data-nosnippet>2107</a>        &amp;&amp; x.avg_floor(y).halves() == pair(xl.avg_floor(yl), xh.avg_floor(yh))
+<a href=#2108 id=2108 data-nosnippet>2108</a>        &amp;&amp; x.ternary(y, x.not(), table[<span class="number">9</span>]).halves()
+<a href=#2109 id=2109 data-nosnippet>2109</a>            == pair(
+<a href=#2110 id=2110 data-nosnippet>2110</a>                xl.ternary(yl, xl.not(), table[<span class="number">9</span>]),
+<a href=#2111 id=2111 data-nosnippet>2111</a>                xh.ternary(yh, xh.not(), table[<span class="number">9</span>]),
+<a href=#2112 id=2112 data-nosnippet>2112</a>            )
+<a href=#2113 id=2113 data-nosnippet>2113</a>        &amp;&amp; x.lane(<span class="number">3</span>) == xl.lane(<span class="number">3</span>)
+<a href=#2114 id=2114 data-nosnippet>2114</a>        &amp;&amp; x.lane(<span class="number">11</span>) == xh.lane(<span class="number">3</span>)
+<a href=#2115 id=2115 data-nosnippet>2115</a>}
+<a href=#2116 id=2116 data-nosnippet>2116</a>
+<a href=#2117 id=2117 data-nosnippet>2117</a><span class="comment">// --- ternary and sign-bit tests ---------------------------------------
+<a href=#2118 id=2118 data-nosnippet>2118</a>
+<a href=#2119 id=2119 data-nosnippet>2119</a></span><span class="doccomment">/// [`Bits::ternary`] agrees with the bit-by-bit reading of the table.
+<a href=#2120 id=2120 data-nosnippet>2120</a></span><span class="attr">#[must_use]
+<a href=#2121 id=2121 data-nosnippet>2121</a></span><span class="kw">pub fn </span>ternary_is_truth_table&lt;W: Word&gt;(a: W, b: W, c: W, table: u8) -&gt; bool {
+<a href=#2122 id=2122 data-nosnippet>2122</a>    a.ternary(b, c, table) == reference::ternary(a, b, c, table)
+<a href=#2123 id=2123 data-nosnippet>2123</a>}
+<a href=#2124 id=2124 data-nosnippet>2124</a>
+<a href=#2125 id=2125 data-nosnippet>2125</a><span class="doccomment">/// The table of a function is the function at `(0xF0, 0xCC, 0xAA)`.
+<a href=#2126 id=2126 data-nosnippet>2126</a>///
+<a href=#2127 id=2127 data-nosnippet>2127</a>/// For a handful of named functions, `ternary` with that table is the
+<a href=#2128 id=2128 data-nosnippet>2128</a>/// function, and the overflow tests of Hacker's Delight 2-13 come out
+<a href=#2129 id=2129 data-nosnippet>2129</a>/// as the immediates `0x42` and `0x18`.
+<a href=#2130 id=2130 data-nosnippet>2130</a></span><span class="attr">#[must_use]
+<a href=#2131 id=2131 data-nosnippet>2131</a></span><span class="kw">pub fn </span>truth_table_names_the_function&lt;W: Word&gt;(a: W, b: W, c: W) -&gt; bool {
+<a href=#2132 id=2132 data-nosnippet>2132</a>    <span class="kw">fn </span>mux&lt;W: Word&gt;(m: W, x: W, y: W) -&gt; W {
+<a href=#2133 id=2133 data-nosnippet>2133</a>        (m &amp; x) | (!m &amp; y)
+<a href=#2134 id=2134 data-nosnippet>2134</a>    }
+<a href=#2135 id=2135 data-nosnippet>2135</a>    <span class="kw">fn </span>majority&lt;W: Word&gt;(a: W, b: W, c: W) -&gt; W {
+<a href=#2136 id=2136 data-nosnippet>2136</a>        (a &amp; b) | (a &amp; c) | (b &amp; c)
+<a href=#2137 id=2137 data-nosnippet>2137</a>    }
+<a href=#2138 id=2138 data-nosnippet>2138</a>    <span class="kw">fn </span>xor3&lt;W: Word&gt;(a: W, b: W, c: W) -&gt; W {
+<a href=#2139 id=2139 data-nosnippet>2139</a>        a ^ b ^ c
+<a href=#2140 id=2140 data-nosnippet>2140</a>    }
+<a href=#2141 id=2141 data-nosnippet>2141</a>    <span class="kw">fn </span>add_overflow&lt;W: Word&gt;(a: W, b: W, s: W) -&gt; W {
+<a href=#2142 id=2142 data-nosnippet>2142</a>        !(a ^ b) &amp; (a ^ s)
+<a href=#2143 id=2143 data-nosnippet>2143</a>    }
+<a href=#2144 id=2144 data-nosnippet>2144</a>    <span class="kw">fn </span>sub_overflow&lt;W: Word&gt;(a: W, b: W, d: W) -&gt; W {
+<a href=#2145 id=2145 data-nosnippet>2145</a>        (a ^ b) &amp; (a ^ d)
+<a href=#2146 id=2146 data-nosnippet>2146</a>    }
+<a href=#2147 id=2147 data-nosnippet>2147</a>    a.ternary(b, c, truth_table(mux::&lt;u8&gt;)) == mux(a, b, c)
+<a href=#2148 id=2148 data-nosnippet>2148</a>        &amp;&amp; a.ternary(b, c, truth_table(majority::&lt;u8&gt;)) == majority(a, b, c)
+<a href=#2149 id=2149 data-nosnippet>2149</a>        &amp;&amp; a.ternary(b, c, truth_table(xor3::&lt;u8&gt;)) == xor3(a, b, c)
+<a href=#2150 id=2150 data-nosnippet>2150</a>        &amp;&amp; truth_table(add_overflow::&lt;u8&gt;) == <span class="number">0x42
+<a href=#2151 id=2151 data-nosnippet>2151</a>        </span>&amp;&amp; truth_table(sub_overflow::&lt;u8&gt;) == <span class="number">0x18
+<a href=#2152 id=2152 data-nosnippet>2152</a>        </span>&amp;&amp; a.ternary(b, c, <span class="number">0x42</span>) == add_overflow(a, b, c)
+<a href=#2153 id=2153 data-nosnippet>2153</a>        &amp;&amp; a.ternary(b, c, <span class="number">0x18</span>) == sub_overflow(a, b, c)
+<a href=#2154 id=2154 data-nosnippet>2154</a>}
+<a href=#2155 id=2155 data-nosnippet>2155</a>
+<a href=#2156 id=2156 data-nosnippet>2156</a><span class="doccomment">/// Signed overflow from three sign bits agrees with the sign comparison.
+<a href=#2157 id=2157 data-nosnippet>2157</a>///
+<a href=#2158 id=2158 data-nosnippet>2158</a>/// For addition the operands agree in sign and the sum does not; for
+<a href=#2159 id=2159 data-nosnippet>2159</a>/// subtraction they differ and the difference disagrees with the
+<a href=#2160 id=2160 data-nosnippet>2160</a>/// minuend; and both tests are the ternary immediates `0x42` and `0x18`.
+<a href=#2161 id=2161 data-nosnippet>2161</a></span><span class="attr">#[must_use]
+<a href=#2162 id=2162 data-nosnippet>2162</a></span><span class="kw">pub fn </span>signed_overflow_matches_sign_test&lt;W: Word&gt;(a: W, b: W) -&gt; bool {
+<a href=#2163 id=2163 data-nosnippet>2163</a>    <span class="kw">let </span>top = |w: W| w.bit(W::BITS - <span class="number">1</span>);
+<a href=#2164 id=2164 data-nosnippet>2164</a>    <span class="kw">let </span>(sum, diff) = (a.wrapping_add(b), a.wrapping_sub(b));
+<a href=#2165 id=2165 data-nosnippet>2165</a>    a.signed_add_overflows(b) == (top(a) == top(b) &amp;&amp; top(sum) != top(a))
+<a href=#2166 id=2166 data-nosnippet>2166</a>        &amp;&amp; a.signed_sub_overflows(b) == (top(a) != top(b) &amp;&amp; top(diff) != top(a))
+<a href=#2167 id=2167 data-nosnippet>2167</a>        &amp;&amp; a.signed_add_overflows(b) == top(a.ternary(b, sum, <span class="number">0x42</span>))
+<a href=#2168 id=2168 data-nosnippet>2168</a>        &amp;&amp; a.signed_sub_overflows(b) == top(a.ternary(b, diff, <span class="number">0x18</span>))
+<a href=#2169 id=2169 data-nosnippet>2169</a>}
+<a href=#2170 id=2170 data-nosnippet>2170</a>
+<a href=#2171 id=2171 data-nosnippet>2171</a><span class="comment">// --- affine -----------------------------------------------------------
+<a href=#2172 id=2172 data-nosnippet>2172</a>
+<a href=#2173 id=2173 data-nosnippet>2173</a></span><span class="doccomment">/// An [`Affine8`] map agrees with its bit-by-bit definition: on one
+<a href=#2174 id=2174 data-nosnippet>2174</a>/// byte (`apply`), on every byte of a word (`apply8`), through the
+<a href=#2175 id=2175 data-nosnippet>2175</a>/// nibble tables, and on every lane of the SWAR carrier.
+<a href=#2176 id=2176 data-nosnippet>2176</a></span><span class="attr">#[must_use]
+<a href=#2177 id=2177 data-nosnippet>2177</a></span><span class="kw">pub fn </span>affine_matches_reference(map: Affine8, word: u64) -&gt; bool {
+<a href=#2178 id=2178 data-nosnippet>2178</a>    <span class="kw">let </span>(lo, hi) = map.tables();
+<a href=#2179 id=2179 data-nosnippet>2179</a>    <span class="kw">let </span>by_word = map.apply8(word).to_le_bytes();
+<a href=#2180 id=2180 data-nosnippet>2180</a>    <span class="kw">let </span>by_lanes = U8x8::new(word).affine(map);
+<a href=#2181 id=2181 data-nosnippet>2181</a>    word.to_le_bytes().iter().enumerate().all(|(i, <span class="kw-2">&amp;</span>x)| {
+<a href=#2182 id=2182 data-nosnippet>2182</a>        <span class="kw">let </span>want = reference::affine(map, x);
+<a href=#2183 id=2183 data-nosnippet>2183</a>        map.apply(x) == want
+<a href=#2184 id=2184 data-nosnippet>2184</a>            &amp;&amp; by_word[i] == want
+<a href=#2185 id=2185 data-nosnippet>2185</a>            &amp;&amp; by_lanes.lane(i) == want
+<a href=#2186 id=2186 data-nosnippet>2186</a>            &amp;&amp; lo[usize::from(x &amp; <span class="number">15</span>)] ^ hi[usize::from(x &gt;&gt; <span class="number">4</span>)] == want
+<a href=#2187 id=2187 data-nosnippet>2187</a>    })
+<a href=#2188 id=2188 data-nosnippet>2188</a>}
+<a href=#2189 id=2189 data-nosnippet>2189</a>
+<a href=#2190 id=2190 data-nosnippet>2190</a><span class="doccomment">/// Composition is matrix multiplication: `a.then(b)` applied is `b`
+<a href=#2191 id=2191 data-nosnippet>2191</a>/// after `a`, `compose` is the same map written the other way round,
+<a href=#2192 id=2192 data-nosnippet>2192</a>/// and the identity is neutral on both sides.
+<a href=#2193 id=2193 data-nosnippet>2193</a></span><span class="attr">#[must_use]
+<a href=#2194 id=2194 data-nosnippet>2194</a></span><span class="kw">pub fn </span>affine_composes(a: Affine8, b: Affine8, x: u8) -&gt; bool {
+<a href=#2195 id=2195 data-nosnippet>2195</a>    <span class="kw">let </span>splat = u64::from(x) * <span class="number">0x0101_0101_0101_0101</span>;
+<a href=#2196 id=2196 data-nosnippet>2196</a>    a.then(b).apply(x) == b.apply(a.apply(x))
+<a href=#2197 id=2197 data-nosnippet>2197</a>        &amp;&amp; b.compose(a) == a.then(b)
+<a href=#2198 id=2198 data-nosnippet>2198</a>        &amp;&amp; Affine8::IDENTITY.then(a) == a
+<a href=#2199 id=2199 data-nosnippet>2199</a>        &amp;&amp; a.then(Affine8::IDENTITY) == a
+<a href=#2200 id=2200 data-nosnippet>2200</a>        &amp;&amp; a.then(b).apply8(splat) == b.apply8(a.apply8(splat))
+<a href=#2201 id=2201 data-nosnippet>2201</a>}
+<a href=#2202 id=2202 data-nosnippet>2202</a>
+<a href=#2203 id=2203 data-nosnippet>2203</a><span class="doccomment">/// The named maps are the byte operations they are named after, for
+<a href=#2204 id=2204 data-nosnippet>2204</a>/// every shift count including those past the width.
+<a href=#2205 id=2205 data-nosnippet>2205</a></span><span class="attr">#[must_use]
+<a href=#2206 id=2206 data-nosnippet>2206</a></span><span class="kw">pub fn </span>affine_named_maps_match_ops(x: u8, n: u32) -&gt; bool {
+<a href=#2207 id=2207 data-nosnippet>2207</a>    <span class="kw">let </span>shl = <span class="kw">if </span>n &gt;= <span class="number">8 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ x &lt;&lt; n };
+<a href=#2208 id=2208 data-nosnippet>2208</a>    <span class="kw">let </span>shr = <span class="kw">if </span>n &gt;= <span class="number">8 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ x &gt;&gt; n };
+<a href=#2209 id=2209 data-nosnippet>2209</a>    <span class="kw">let </span>sra = (x.cast_signed() &gt;&gt; n.min(<span class="number">7</span>)).cast_unsigned();
+<a href=#2210 id=2210 data-nosnippet>2210</a>    <span class="kw">let </span>parity = <span class="kw">if </span>x.count_ones() &amp; <span class="number">1 </span>== <span class="number">1 </span>{ <span class="number">0xFF </span>} <span class="kw">else </span>{ <span class="number">0 </span>};
+<a href=#2211 id=2211 data-nosnippet>2211</a>    Affine8::IDENTITY.apply(x) == x
+<a href=#2212 id=2212 data-nosnippet>2212</a>        &amp;&amp; Affine8::NOT.apply(x) == !x
+<a href=#2213 id=2213 data-nosnippet>2213</a>        &amp;&amp; Affine8::ZERO.apply(x) == <span class="number">0
+<a href=#2214 id=2214 data-nosnippet>2214</a>        </span>&amp;&amp; Affine8::REVERSE.apply(x) == x.reverse_bits()
+<a href=#2215 id=2215 data-nosnippet>2215</a>        &amp;&amp; Affine8::PARITY.apply(x) == parity
+<a href=#2216 id=2216 data-nosnippet>2216</a>        &amp;&amp; Affine8::shl(n).apply(x) == shl
+<a href=#2217 id=2217 data-nosnippet>2217</a>        &amp;&amp; Affine8::shr(n).apply(x) == shr
+<a href=#2218 id=2218 data-nosnippet>2218</a>        &amp;&amp; Affine8::sra(n).apply(x) == sra
+<a href=#2219 id=2219 data-nosnippet>2219</a>        &amp;&amp; Affine8::rotl(n).apply(x) == x.rotate_left(n)
+<a href=#2220 id=2220 data-nosnippet>2220</a>        &amp;&amp; Affine8::rotr(n).apply(x) == x.rotate_right(n)
+<a href=#2221 id=2221 data-nosnippet>2221</a>        &amp;&amp; Affine8::from_rows([<span class="number">1</span>, <span class="number">2</span>, <span class="number">4</span>, <span class="number">8</span>, <span class="number">16</span>, <span class="number">32</span>, <span class="number">64</span>, <span class="number">128</span>], <span class="number">0</span>) == Affine8::IDENTITY
+<a href=#2222 id=2222 data-nosnippet>2222</a>        &amp;&amp; (<span class="number">0</span>..<span class="number">8</span>).all(|i| Affine8::IDENTITY.row(i) == <span class="number">1 </span>&lt;&lt; i)
+<a href=#2223 id=2223 data-nosnippet>2223</a>}
+<a href=#2224 id=2224 data-nosnippet>2224</a>
+<a href=#2225 id=2225 data-nosnippet>2225</a><span class="doccomment">/// The byte maps of [`Lanes`] against their scalar definitions, on
+<a href=#2226 id=2226 data-nosnippet>2226</a>/// `lhs` and `rhs` with shift `n`; the map under test is built from
+<a href=#2227 id=2227 data-nosnippet>2227</a>/// `table`, and so is the ternary truth table.
+<a href=#2228 id=2228 data-nosnippet>2228</a></span><span class="attr">#[must_use]
+<a href=#2229 id=2229 data-nosnippet>2229</a></span><span class="kw">pub fn </span>lane_maps_match_reference&lt;L: Lanes&gt;(lhs: L, rhs: L, n: u32, table: [u8; <span class="number">16</span>]) -&gt; bool {
+<a href=#2230 id=2230 data-nosnippet>2230</a>    <span class="kw">let </span><span class="kw-2">mut </span>matrix = [<span class="number">0u8</span>; <span class="number">8</span>];
+<a href=#2231 id=2231 data-nosnippet>2231</a>    matrix.copy_from_slice(<span class="kw-2">&amp;</span>table[..<span class="number">8</span>]);
+<a href=#2232 id=2232 data-nosnippet>2232</a>    <span class="kw">let </span>map = Affine8::new(u64::from_le_bytes(matrix), table[<span class="number">8</span>]);
+<a href=#2233 id=2233 data-nosnippet>2233</a>    <span class="kw">let </span>truth = table[<span class="number">9</span>];
+<a href=#2234 id=2234 data-nosnippet>2234</a>    <span class="kw">let </span>third = lhs.add(rhs);
+<a href=#2235 id=2235 data-nosnippet>2235</a>    (<span class="number">0</span>..L::LANES).all(|i| {
+<a href=#2236 id=2236 data-nosnippet>2236</a>        <span class="kw">let </span>(x, y, z) = (lhs.lane(i), rhs.lane(i), third.lane(i));
+<a href=#2237 id=2237 data-nosnippet>2237</a>        lhs.affine(map).lane(i) == map.apply(x)
+<a href=#2238 id=2238 data-nosnippet>2238</a>            &amp;&amp; lhs.reverse_bits().lane(i) == x.reverse_bits()
+<a href=#2239 id=2239 data-nosnippet>2239</a>            &amp;&amp; lhs.sra(n).lane(i) == (x.cast_signed() &gt;&gt; n.min(<span class="number">7</span>)).cast_unsigned()
+<a href=#2240 id=2240 data-nosnippet>2240</a>            &amp;&amp; lhs.rotl(n).lane(i) == x.rotate_left(n)
+<a href=#2241 id=2241 data-nosnippet>2241</a>            &amp;&amp; lhs.rotr(n).lane(i) == x.rotate_right(n)
+<a href=#2242 id=2242 data-nosnippet>2242</a>            &amp;&amp; u16::from(lhs.avg_round(rhs).lane(i)) == (u16::from(x) + u16::from(y) + <span class="number">1</span>) &gt;&gt; <span class="number">1
+<a href=#2243 id=2243 data-nosnippet>2243</a>            </span>&amp;&amp; u16::from(lhs.avg_floor(rhs).lane(i)) == u16::midpoint(u16::from(x), u16::from(y))
+<a href=#2244 id=2244 data-nosnippet>2244</a>            &amp;&amp; lhs.ternary(rhs, third, truth).lane(i) == x.ternary(y, z, truth)
+<a href=#2245 id=2245 data-nosnippet>2245</a>    }) &amp;&amp; L::zero(lhs.isa()).avg_round(L::zero(lhs.isa()).not()) == L::splat(lhs.isa(), <span class="number">0x80</span>)
+<a href=#2246 id=2246 data-nosnippet>2246</a>}
+<a href=#2247 id=2247 data-nosnippet>2247</a>
+<a href=#2248 id=2248 data-nosnippet>2248</a><span class="doccomment">/// Two carriers of the same width are the same lanes.
+<a href=#2249 id=2249 data-nosnippet>2249</a>///
+<a href=#2250 id=2250 data-nosnippet>2250</a>/// Every operation on `A` leaves the bytes it leaves on `B`. With a
+<a href=#2251 id=2251 data-nosnippet>2251</a>/// [`Pair`] on one side this pits a wide register against two narrow ones, and a pair of
+<a href=#2252 id=2252 data-nosnippet>2252</a>/// eight-lane SWAR words against whatever [`U8x16`] compiles to.
+<a href=#2253 id=2253 data-nosnippet>2253</a>///
+<a href=#2254 id=2254 data-nosnippet>2254</a>/// `lhs` and `rhs` are `A::LANES` bytes each; `rhs` doubles as the index
+<a href=#2255 id=2255 data-nosnippet>2255</a>/// of `permute` and `shuffle` and the weights of `mul_add_pairs`, and
+<a href=#2256 id=2256 data-nosnippet>2256</a>/// `concat_shift` is checked for every offset.
+<a href=#2257 id=2257 data-nosnippet>2257</a>///
+<a href=#2258 id=2258 data-nosnippet>2258</a>/// # Panics
+<a href=#2259 id=2259 data-nosnippet>2259</a>///
+<a href=#2260 id=2260 data-nosnippet>2260</a>/// If the widths differ, or the slices are not that long.
+<a href=#2261 id=2261 data-nosnippet>2261</a>///
+<a href=#2262 id=2262 data-nosnippet>2262</a>/// [`Pair`]: crate::lanes::Pair
+<a href=#2263 id=2263 data-nosnippet>2263</a></span><span class="attr">#[must_use]
+<a href=#2264 id=2264 data-nosnippet>2264</a></span><span class="kw">pub fn </span>lanes_agree&lt;A: Lanes, B: Lanes&gt;(
+<a href=#2265 id=2265 data-nosnippet>2265</a>    (ia, ib): (A::Isa, B::Isa),
+<a href=#2266 id=2266 data-nosnippet>2266</a>    lhs: <span class="kw-2">&amp;</span>[u8],
+<a href=#2267 id=2267 data-nosnippet>2267</a>    rhs: <span class="kw-2">&amp;</span>[u8],
+<a href=#2268 id=2268 data-nosnippet>2268</a>    n: u32,
+<a href=#2269 id=2269 data-nosnippet>2269</a>    table: [u8; <span class="number">16</span>],
+<a href=#2270 id=2270 data-nosnippet>2270</a>) -&gt; bool {
+<a href=#2271 id=2271 data-nosnippet>2271</a>    <span class="macro">assert!</span>(
+<a href=#2272 id=2272 data-nosnippet>2272</a>        A::LANES == B::LANES,
+<a href=#2273 id=2273 data-nosnippet>2273</a>        <span class="string">"lanes_agree: carriers of different widths"
+<a href=#2274 id=2274 data-nosnippet>2274</a>    </span>);
+<a href=#2275 id=2275 data-nosnippet>2275</a>    <span class="kw">let </span>same = |a: A, b: B| (<span class="number">0</span>..A::LANES).all(|i| a.lane(i) == b.lane(i));
+<a href=#2276 id=2276 data-nosnippet>2276</a>    <span class="kw">let </span>(xa, ya) = (A::load(ia, lhs), A::load(ia, rhs));
+<a href=#2277 id=2277 data-nosnippet>2277</a>    <span class="kw">let </span>(xb, yb) = (B::load(ib, lhs), B::load(ib, rhs));
+<a href=#2278 id=2278 data-nosnippet>2278</a>    <span class="kw">let </span>(za, zb) = (xa.add(ya), xb.add(yb));
+<a href=#2279 id=2279 data-nosnippet>2279</a>    <span class="kw">let </span><span class="kw-2">mut </span>matrix = [<span class="number">0u8</span>; <span class="number">8</span>];
+<a href=#2280 id=2280 data-nosnippet>2280</a>    matrix.copy_from_slice(<span class="kw-2">&amp;</span>table[..<span class="number">8</span>]);
+<a href=#2281 id=2281 data-nosnippet>2281</a>    <span class="kw">let </span>map = Affine8::new(u64::from_le_bytes(matrix), table[<span class="number">8</span>]);
+<a href=#2282 id=2282 data-nosnippet>2282</a>    <span class="kw">let </span><span class="kw-2">mut </span>hi = table;
+<a href=#2283 id=2283 data-nosnippet>2283</a>    hi.rotate_left(<span class="number">5</span>);
+<a href=#2284 id=2284 data-nosnippet>2284</a>    same(xa, xb)
+<a href=#2285 id=2285 data-nosnippet>2285</a>        &amp;&amp; same(xa.and(ya), xb.and(yb))
+<a href=#2286 id=2286 data-nosnippet>2286</a>        &amp;&amp; same(xa.or(ya), xb.or(yb))
+<a href=#2287 id=2287 data-nosnippet>2287</a>        &amp;&amp; same(xa.xor(ya), xb.xor(yb))
+<a href=#2288 id=2288 data-nosnippet>2288</a>        &amp;&amp; same(xa.not(), xb.not())
+<a href=#2289 id=2289 data-nosnippet>2289</a>        &amp;&amp; same(xa.add(ya), xb.add(yb))
+<a href=#2290 id=2290 data-nosnippet>2290</a>        &amp;&amp; same(xa.sub(ya), xb.sub(yb))
+<a href=#2291 id=2291 data-nosnippet>2291</a>        &amp;&amp; same(xa.shl(n), xb.shl(n))
+<a href=#2292 id=2292 data-nosnippet>2292</a>        &amp;&amp; same(xa.shr(n), xb.shr(n))
+<a href=#2293 id=2293 data-nosnippet>2293</a>        &amp;&amp; same(xa.cmp_eq(ya), xb.cmp_eq(yb))
+<a href=#2294 id=2294 data-nosnippet>2294</a>        &amp;&amp; same(xa.cmp_le(ya), xb.cmp_le(yb))
+<a href=#2295 id=2295 data-nosnippet>2295</a>        &amp;&amp; same(xa.cmp_lt(ya), xb.cmp_lt(yb))
+<a href=#2296 id=2296 data-nosnippet>2296</a>        &amp;&amp; same(xa.cmp_ge(ya), xb.cmp_ge(yb))
+<a href=#2297 id=2297 data-nosnippet>2297</a>        &amp;&amp; same(xa.cmp_gt(ya), xb.cmp_gt(yb))
+<a href=#2298 id=2298 data-nosnippet>2298</a>        &amp;&amp; same(xa.blend(ya, za), xb.blend(yb, zb))
+<a href=#2299 id=2299 data-nosnippet>2299</a>        &amp;&amp; same(xa.min(ya), xb.min(yb))
+<a href=#2300 id=2300 data-nosnippet>2300</a>        &amp;&amp; same(xa.max(ya), xb.max(yb))
+<a href=#2301 id=2301 data-nosnippet>2301</a>        &amp;&amp; same(xa.lut16(table), xb.lut16(table))
+<a href=#2302 id=2302 data-nosnippet>2302</a>        &amp;&amp; same(xa.lut16_nibbles(table, hi), xb.lut16_nibbles(table, hi))
+<a href=#2303 id=2303 data-nosnippet>2303</a>        &amp;&amp; same(xa.permute(ya), xb.permute(yb))
+<a href=#2304 id=2304 data-nosnippet>2304</a>        &amp;&amp; same(xa.shuffle(ya), xb.shuffle(yb))
+<a href=#2305 id=2305 data-nosnippet>2305</a>        &amp;&amp; (<span class="number">0</span>..=<span class="number">2 </span>* A::LANES + <span class="number">1</span>).all(|k| same(xa.concat_shift(ya, k), xb.concat_shift(yb, k)))
+<a href=#2306 id=2306 data-nosnippet>2306</a>        &amp;&amp; same(xa.add_sat(ya), xb.add_sat(yb))
+<a href=#2307 id=2307 data-nosnippet>2307</a>        &amp;&amp; same(xa.sub_sat(ya), xb.sub_sat(yb))
+<a href=#2308 id=2308 data-nosnippet>2308</a>        &amp;&amp; same(xa.unpack_lo(ya), xb.unpack_lo(yb))
+<a href=#2309 id=2309 data-nosnippet>2309</a>        &amp;&amp; same(xa.unpack_hi(ya), xb.unpack_hi(yb))
+<a href=#2310 id=2310 data-nosnippet>2310</a>        &amp;&amp; xa.sum_abs_diff(ya) == xb.sum_abs_diff(yb)
+<a href=#2311 id=2311 data-nosnippet>2311</a>        &amp;&amp; same(xa.mul_add_pairs(ya), xb.mul_add_pairs(yb))
+<a href=#2312 id=2312 data-nosnippet>2312</a>        &amp;&amp; same(xa.affine(map), xb.affine(map))
+<a href=#2313 id=2313 data-nosnippet>2313</a>        &amp;&amp; same(xa.reverse_bits(), xb.reverse_bits())
+<a href=#2314 id=2314 data-nosnippet>2314</a>        &amp;&amp; same(xa.sra(n), xb.sra(n))
+<a href=#2315 id=2315 data-nosnippet>2315</a>        &amp;&amp; same(xa.rotl(n), xb.rotl(n))
+<a href=#2316 id=2316 data-nosnippet>2316</a>        &amp;&amp; same(xa.rotr(n), xb.rotr(n))
+<a href=#2317 id=2317 data-nosnippet>2317</a>        &amp;&amp; same(xa.avg_round(ya), xb.avg_round(yb))
+<a href=#2318 id=2318 data-nosnippet>2318</a>        &amp;&amp; same(xa.avg_floor(ya), xb.avg_floor(yb))
+<a href=#2319 id=2319 data-nosnippet>2319</a>        &amp;&amp; same(xa.ternary(ya, za, table[<span class="number">9</span>]), xb.ternary(yb, zb, table[<span class="number">9</span>]))
+<a href=#2320 id=2320 data-nosnippet>2320</a>        &amp;&amp; (<span class="number">0</span>..A::LANES).all(|i| {
+<a href=#2321 id=2321 data-nosnippet>2321</a>            u32::try_from(i).is_ok_and(|i| xa.to_bitmask().bit(i) == xb.to_bitmask().bit(i))
+<a href=#2322 id=2322 data-nosnippet>2322</a>        })
+<a href=#2323 id=2323 data-nosnippet>2323</a>}
+<a href=#2324 id=2324 data-nosnippet>2324</a>
+<a href=#2325 id=2325 data-nosnippet>2325</a><span class="comment">// --- carry-rippler and gather ------------------------------------------
+<a href=#2326 id=2326 data-nosnippet>2326</a>
+<a href=#2327 id=2327 data-nosnippet>2327</a></span><span class="doccomment">/// The carry-rippler is `+ 1` in the compacted domain: the next subset
+<a href=#2328 id=2328 data-nosnippet>2328</a>/// of `mask` after `x` is `expand(compact(x) + 1)`, and `None` exactly
+<a href=#2329 id=2329 data-nosnippet>2329</a>/// after the mask itself. Bits of `x` outside the mask are ignored.
+<a href=#2330 id=2330 data-nosnippet>2330</a></span><span class="attr">#[must_use]
+<a href=#2331 id=2331 data-nosnippet>2331</a></span><span class="kw">pub fn </span>next_subset_is_increment_in_mask&lt;W: Word&gt;(x: W, mask: W) -&gt; bool {
+<a href=#2332 id=2332 data-nosnippet>2332</a>    <span class="kw">let </span>s = x &amp; mask;
+<a href=#2333 id=2333 data-nosnippet>2333</a>    <span class="kw">let </span>want = <span class="kw">if </span>s == mask {
+<a href=#2334 id=2334 data-nosnippet>2334</a>        <span class="prelude-val">None
+<a href=#2335 id=2335 data-nosnippet>2335</a>    </span>} <span class="kw">else </span>{
+<a href=#2336 id=2336 data-nosnippet>2336</a>        <span class="prelude-val">Some</span>(s.compact(mask).wrapping_add(W::ONE).expand(mask))
+<a href=#2337 id=2337 data-nosnippet>2337</a>    };
+<a href=#2338 id=2338 data-nosnippet>2338</a>    s.next_subset(mask) == want &amp;&amp; x.next_subset(mask) == want
+<a href=#2339 id=2339 data-nosnippet>2339</a>}
+<a href=#2340 id=2340 data-nosnippet>2340</a>
+<a href=#2341 id=2341 data-nosnippet>2341</a><span class="doccomment">/// [`Bits::subsets`] enumerates every subset of `mask` exactly once,
+<a href=#2342 id=2342 data-nosnippet>2342</a>/// consecutive in the compacted domain, from zero to the mask. `mask`
+<a href=#2343 id=2343 data-nosnippet>2343</a>/// with at most 16 set bits;
+<a href=#2344 id=2344 data-nosnippet>2344</a>/// wider masks pass vacuously.
+<a href=#2345 id=2345 data-nosnippet>2345</a></span><span class="attr">#[must_use]
+<a href=#2346 id=2346 data-nosnippet>2346</a></span><span class="kw">pub fn </span>subsets_enumerate_each_once&lt;W: Word&gt;(mask: W) -&gt; bool {
+<a href=#2347 id=2347 data-nosnippet>2347</a>    <span class="kw">let </span>k = mask.count_ones();
+<a href=#2348 id=2348 data-nosnippet>2348</a>    <span class="kw">if </span>k &gt; <span class="number">16 </span>{
+<a href=#2349 id=2349 data-nosnippet>2349</a>        <span class="kw">return </span><span class="bool-val">true</span>;
+<a href=#2350 id=2350 data-nosnippet>2350</a>    }
+<a href=#2351 id=2351 data-nosnippet>2351</a>    <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0u32</span>;
+<a href=#2352 id=2352 data-nosnippet>2352</a>    <span class="kw">let </span><span class="kw-2">mut </span>previous = <span class="prelude-val">None</span>;
+<a href=#2353 id=2353 data-nosnippet>2353</a>    <span class="kw">for </span>s <span class="kw">in </span>mask.subsets() {
+<a href=#2354 id=2354 data-nosnippet>2354</a>        count += <span class="number">1</span>;
+<a href=#2355 id=2355 data-nosnippet>2355</a>        <span class="kw">let </span>consecutive =
+<a href=#2356 id=2356 data-nosnippet>2356</a>            previous.is_none_or(|p: W| p.compact(mask).wrapping_add(W::ONE) == s.compact(mask));
+<a href=#2357 id=2357 data-nosnippet>2357</a>        <span class="kw">if </span>!consecutive || (s &amp; mask) != s {
+<a href=#2358 id=2358 data-nosnippet>2358</a>            <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#2359 id=2359 data-nosnippet>2359</a>        }
+<a href=#2360 id=2360 data-nosnippet>2360</a>        previous = <span class="prelude-val">Some</span>(s);
+<a href=#2361 id=2361 data-nosnippet>2361</a>    }
+<a href=#2362 id=2362 data-nosnippet>2362</a>    count == <span class="number">1 </span>&lt;&lt; k &amp;&amp; previous == <span class="prelude-val">Some</span>(mask)
+<a href=#2363 id=2363 data-nosnippet>2363</a>}
+<a href=#2364 id=2364 data-nosnippet>2364</a>
+<a href=#2365 id=2365 data-nosnippet>2365</a><span class="doccomment">/// A gather triple with placement `place` agrees with [`Bits::compact`].
+<a href=#2366 id=2366 data-nosnippet>2366</a>///
+<a href=#2367 id=2367 data-nosnippet>2367</a>/// On every subset of the mask the result carries bit `i` of the
+<a href=#2368 id=2368 data-nosnippet>2368</a>/// compacted subset at bit `place(i) − target` and nothing else; since
+<a href=#2369 id=2369 data-nosnippet>2369</a>/// [`Bits::gather`] masks its input first, that is every input. `mask`
+<a href=#2370 id=2370 data-nosnippet>2370</a>/// with at most 16 set bits; wider masks pass vacuously.
+<a href=#2371 id=2371 data-nosnippet>2371</a></span><span class="attr">#[must_use]
+<a href=#2372 id=2372 data-nosnippet>2372</a></span><span class="kw">pub fn </span>gather_is_exact_by&lt;W: Word&gt;(
+<a href=#2373 id=2373 data-nosnippet>2373</a>    mask: W,
+<a href=#2374 id=2374 data-nosnippet>2374</a>    factor: W,
+<a href=#2375 id=2375 data-nosnippet>2375</a>    target: u32,
+<a href=#2376 id=2376 data-nosnippet>2376</a>    place: <span class="kw">impl </span>Fn(u32) -&gt; u32,
+<a href=#2377 id=2377 data-nosnippet>2377</a>) -&gt; bool {
+<a href=#2378 id=2378 data-nosnippet>2378</a>    <span class="kw">if </span>mask.count_ones() &gt; <span class="number">16 </span>{
+<a href=#2379 id=2379 data-nosnippet>2379</a>        <span class="kw">return </span><span class="bool-val">true</span>;
+<a href=#2380 id=2380 data-nosnippet>2380</a>    }
+<a href=#2381 id=2381 data-nosnippet>2381</a>    mask.subsets().all(|s| {
+<a href=#2382 id=2382 data-nosnippet>2382</a>        <span class="kw">let </span>packed = s.compact(mask);
+<a href=#2383 id=2383 data-nosnippet>2383</a>        <span class="kw">let </span><span class="kw-2">mut </span>want = W::ZERO;
+<a href=#2384 id=2384 data-nosnippet>2384</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..mask.count_ones() {
+<a href=#2385 id=2385 data-nosnippet>2385</a>            <span class="kw">if </span>packed.bit(i) {
+<a href=#2386 id=2386 data-nosnippet>2386</a>                want = want | (W::ONE &lt;&lt; (place(i) - target));
+<a href=#2387 id=2387 data-nosnippet>2387</a>            }
+<a href=#2388 id=2388 data-nosnippet>2388</a>        }
+<a href=#2389 id=2389 data-nosnippet>2389</a>        s.gather(mask, factor, target) == want
+<a href=#2390 id=2390 data-nosnippet>2390</a>    })
+<a href=#2391 id=2391 data-nosnippet>2391</a>}
+<a href=#2392 id=2392 data-nosnippet>2392</a><span class="doccomment">/// An order-preserving gather triple agrees with [`Bits::compact`].
+<a href=#2393 id=2393 data-nosnippet>2393</a>///
+<a href=#2394 id=2394 data-nosnippet>2394</a>/// [`gather_is_exact_by`] with `place(i) = target + i`. `mask` with at
+<a href=#2395 id=2395 data-nosnippet>2395</a>/// most 16 set bits; wider masks pass vacuously.
+<a href=#2396 id=2396 data-nosnippet>2396</a></span><span class="attr">#[must_use]
+<a href=#2397 id=2397 data-nosnippet>2397</a></span><span class="kw">pub fn </span>gather_is_exact&lt;W: Word&gt;(mask: W, factor: W, target: u32) -&gt; bool {
+<a href=#2398 id=2398 data-nosnippet>2398</a>    gather_is_exact_by(mask, factor, target, |i| target + i)
+<a href=#2399 id=2399 data-nosnippet>2399</a>}
+<a href=#2400 id=2400 data-nosnippet>2400</a>
+<a href=#2401 id=2401 data-nosnippet>2401</a><span class="doccomment">/// Bits `stride` apart with `stride &gt;= k` gather exactly.
+<a href=#2402 id=2402 data-nosnippet>2402</a>///
+<a href=#2403 id=2403 data-nosnippet>2403</a>/// The order-preserving factor exists iff every bit moves left and the
+<a href=#2404 id=2404 data-nosnippet>2404</a>/// window fits, and then the gather agrees with `compact`: the partial
+<a href=#2405 id=2405 data-nosnippet>2405</a>/// products `target + i + stride (j − i)` are distinct for distinct
+<a href=#2406 id=2406 data-nosnippet>2406</a>/// `(i, j)`, so nothing is ever added. Parameter sets the theorem does
+<a href=#2407 id=2407 data-nosnippet>2407</a>/// not cover pass vacuously.
+<a href=#2408 id=2408 data-nosnippet>2408</a></span><span class="attr">#[must_use]
+<a href=#2409 id=2409 data-nosnippet>2409</a></span><span class="kw">pub fn </span>strided_gather_is_exact&lt;W: Word&gt;(
+<a href=#2410 id=2410 data-nosnippet>2410</a>    x: W,
+<a href=#2411 id=2411 data-nosnippet>2411</a>    start: u32,
+<a href=#2412 id=2412 data-nosnippet>2412</a>    stride: u32,
+<a href=#2413 id=2413 data-nosnippet>2413</a>    k: u32,
+<a href=#2414 id=2414 data-nosnippet>2414</a>    target: u32,
+<a href=#2415 id=2415 data-nosnippet>2415</a>) -&gt; bool {
+<a href=#2416 id=2416 data-nosnippet>2416</a>    <span class="kw">if </span>k == <span class="number">0 </span>|| stride &lt; k || start + stride * (k - <span class="number">1</span>) &gt;= W::BITS {
+<a href=#2417 id=2417 data-nosnippet>2417</a>        <span class="kw">return </span><span class="bool-val">true</span>;
+<a href=#2418 id=2418 data-nosnippet>2418</a>    }
+<a href=#2419 id=2419 data-nosnippet>2419</a>    <span class="kw">let </span><span class="kw-2">mut </span>mask = W::ZERO;
+<a href=#2420 id=2420 data-nosnippet>2420</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..k {
+<a href=#2421 id=2421 data-nosnippet>2421</a>        mask = mask | (W::ONE &lt;&lt; (start + stride * i));
+<a href=#2422 id=2422 data-nosnippet>2422</a>    }
+<a href=#2423 id=2423 data-nosnippet>2423</a>    <span class="kw">let </span>fits = target + k &lt;= W::BITS &amp;&amp; target &gt;= start + (stride - <span class="number">1</span>) * (k - <span class="number">1</span>);
+<a href=#2424 id=2424 data-nosnippet>2424</a>    W::gather_factor(mask, target).map_or(!fits, |factor| {
+<a href=#2425 id=2425 data-nosnippet>2425</a>        fits &amp;&amp; x.gather(mask, factor, target) == x.compact(mask)
+<a href=#2426 id=2426 data-nosnippet>2426</a>    })
+<a href=#2427 id=2427 data-nosnippet>2427</a>}
 </code></pre></div></section></main></body></html>
