@@ -347,11 +347,19 @@ impl Isa for Native {
         )
     }
     #[inline(always)]
+    #[allow(clippy::cast_possible_truncation)]
     fn pdep_u64(self, x: u64, mask: u64) -> u64 {
-        native_bmi2!(
-            crate::x86::bmi2::pdep_u64(x, mask),
-            expand_broadword(x, mask)
-        )
+        native_bmi2!(crate::x86::bmi2::pdep_u64(x, mask), {
+            if mask == 0x5555_5555_5555_5555 {
+                // `x as u32` keeps the 32 bits that `0x5555_5555_5555_5555` deposits.
+                native_clmul!(
+                    crate::x86::pclmulqdq::dilate2_u64(x as u32),
+                    expand_broadword(x, mask)
+                )
+            } else {
+                expand_broadword(x, mask)
+            }
+        })
     }
     #[inline(always)]
     fn select_u64(self, x: u64, k: u32) -> u32 {
