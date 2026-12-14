@@ -1001,6 +1001,47 @@ mod x86 {
             self.shuffle(idx.and(Self::splat(self.isa(), 0x0F)))
         }
 
+        /// Thirty-two bytes across two XMM tables: `pshufb` zeroes when bit 7 is set, so
+        /// `i + 0x70` keeps `0..16` and `i - 16` keeps `16..32` with no compare or blend.
+        #[inline(always)]
+        fn permute2(table: [Self; 2], idx: Self) -> Self {
+            // SAFETY: see above (SSSE3).
+            Self::r(unsafe {
+                let i = _mm_and_si128(idx.0, _mm_set1_epi8(0x1F));
+                let i0 = _mm_add_epi8(i, _mm_set1_epi8(0x70));
+                let i1 = _mm_sub_epi8(i, _mm_set1_epi8(16));
+                _mm_or_si128(
+                    _mm_shuffle_epi8(table[0].0, i0),
+                    _mm_shuffle_epi8(table[1].0, i1),
+                )
+            })
+        }
+
+        /// Sixty-four bytes across four XMM tables: each quarter is moved to `0..16` (with
+        /// `0x70` added where needed so all other quarters have bit 7 set and `pshufb` zeroes
+        /// them), then combined with OR and no compare or blend.
+        #[inline(always)]
+        fn permute4(table: [Self; 4], idx: Self) -> Self {
+            // SAFETY: see above (SSSE3).
+            Self::r(unsafe {
+                let i = _mm_and_si128(idx.0, _mm_set1_epi8(0x3F));
+                let bias = _mm_set1_epi8(0x70);
+                let i0 = _mm_add_epi8(i, bias);
+                let i1 = _mm_add_epi8(_mm_xor_si128(i, _mm_set1_epi8(0x10)), bias);
+                let i2 = _mm_add_epi8(_mm_xor_si128(i, _mm_set1_epi8(0x20)), bias);
+                let i3 = _mm_sub_epi8(i, _mm_set1_epi8(48));
+                let lo = _mm_or_si128(
+                    _mm_shuffle_epi8(table[0].0, i0),
+                    _mm_shuffle_epi8(table[1].0, i1),
+                );
+                let hi = _mm_or_si128(
+                    _mm_shuffle_epi8(table[2].0, i2),
+                    _mm_shuffle_epi8(table[3].0, i3),
+                );
+                _mm_or_si128(lo, hi)
+            })
+        }
+
         #[inline(always)]
         fn shuffle(self, idx: Self) -> Self {
             // SAFETY: see above.
@@ -1399,6 +1440,33 @@ mod x86 {
                         _mm256_shuffle_epi8(high, low4.0),
                         _mm256_slli_epi16::<3>(idx.0),
                     )
+                })
+            }
+
+            /// Sixty-four bytes across two YMM tables: four `vpshufb` and three `vpblendvb`,
+            /// reading index bits 4 and 5 directly through word shifts.
+            #[inline(always)]
+            fn permute2(table: [Self; 2], idx: Self) -> Self {
+                // SAFETY: see above.
+                Self::r(unsafe {
+                    let low4 = _mm256_and_si256(idx.0, _mm256_set1_epi8(0x0F));
+                    let s4 = _mm256_slli_epi16::<3>(idx.0);
+                    let s5 = _mm256_slli_epi16::<2>(idx.0);
+                    let t0 = _mm256_permute2x128_si256::<0x00>(table[0].0, table[0].0);
+                    let t1 = _mm256_permute2x128_si256::<0x11>(table[0].0, table[0].0);
+                    let t2 = _mm256_permute2x128_si256::<0x00>(table[1].0, table[1].0);
+                    let t3 = _mm256_permute2x128_si256::<0x11>(table[1].0, table[1].0);
+                    let lo = _mm256_blendv_epi8(
+                        _mm256_shuffle_epi8(t0, low4),
+                        _mm256_shuffle_epi8(t1, low4),
+                        s4,
+                    );
+                    let hi = _mm256_blendv_epi8(
+                        _mm256_shuffle_epi8(t2, low4),
+                        _mm256_shuffle_epi8(t3, low4),
+                        s4,
+                    );
+                    _mm256_blendv_epi8(lo, hi, s5)
                 })
             }
 
