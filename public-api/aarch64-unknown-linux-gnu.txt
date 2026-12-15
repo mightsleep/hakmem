@@ -752,12 +752,12 @@ pub fn hakmem::lanes::Swar16<I>::unpack_lo(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::xor(self, Self) -> Self
 pub fn hakmem::lanes::Swar16<I>::zero(Self::Isa) -> Self
 impl<I> core::marker::Forget for hakmem::lanes::Swar16<I>
-impl<I> core::marker::Freeze for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::marker::Freeze
+impl<I> core::marker::Freeze for hakmem::lanes::Swar16<I>
 impl<I> core::marker::Move for hakmem::lanes::Swar16<I>
 impl<I> core::marker::Send for hakmem::lanes::Swar16<I> where I: core::marker::Send
 impl<I> core::marker::Sync for hakmem::lanes::Swar16<I> where I: core::marker::Sync
 impl<I> core::marker::Unpin for hakmem::lanes::Swar16<I> where I: core::marker::Unpin
-impl<I> core::marker::UnsafeUnpin for hakmem::lanes::Swar16<I> where core::marker::PhantomData<I>: core::marker::UnsafeUnpin
+impl<I> core::marker::UnsafeUnpin for hakmem::lanes::Swar16<I>
 impl<I> core::panic::unwind_safe::RefUnwindSafe for hakmem::lanes::Swar16<I> where I: core::panic::unwind_safe::RefUnwindSafe
 impl<I> core::panic::unwind_safe::UnwindSafe for hakmem::lanes::Swar16<I> where I: core::panic::unwind_safe::UnwindSafe
 pub struct hakmem::lanes::U8x8(_)
@@ -1217,14 +1217,14 @@ pub type hakmem::myers::Occurrences<'_, W>::Item = hakmem::myers::Occurrence
 pub fn hakmem::myers::Occurrences<'_, W>::next(&mut self) -> core::option::Option<hakmem::myers::Occurrence>
 impl<W: hakmem::word::Word> core::iter::traits::marker::FusedIterator for hakmem::myers::Occurrences<'_, W>
 impl<'t, W> core::marker::Forget for hakmem::myers::Occurrences<'t, W>
-impl<'t, W> core::marker::Freeze for hakmem::myers::Occurrences<'t, W> where &'t [u8]: core::marker::Freeze, W: core::marker::Freeze
+impl<'t, W> core::marker::Freeze for hakmem::myers::Occurrences<'t, W> where W: core::marker::Freeze
 impl<'t, W> core::marker::Move for hakmem::myers::Occurrences<'t, W>
-impl<'t, W> core::marker::Send for hakmem::myers::Occurrences<'t, W> where &'t [u8]: core::marker::Send
+impl<'t, W> core::marker::Send for hakmem::myers::Occurrences<'t, W>
 impl<'t, W> core::marker::Sync for hakmem::myers::Occurrences<'t, W>
-impl<'t, W> core::marker::Unpin for hakmem::myers::Occurrences<'t, W> where W: core::marker::Unpin, &'t [u8]: core::marker::Unpin
-impl<'t, W> core::marker::UnsafeUnpin for hakmem::myers::Occurrences<'t, W> where &'t [u8]: core::marker::UnsafeUnpin, W: core::marker::UnsafeUnpin
+impl<'t, W> core::marker::Unpin for hakmem::myers::Occurrences<'t, W> where W: core::marker::Unpin
+impl<'t, W> core::marker::UnsafeUnpin for hakmem::myers::Occurrences<'t, W> where W: core::marker::UnsafeUnpin
 impl<'t, W> core::panic::unwind_safe::RefUnwindSafe for hakmem::myers::Occurrences<'t, W> where W: core::panic::unwind_safe::RefUnwindSafe
-impl<'t, W> core::panic::unwind_safe::UnwindSafe for hakmem::myers::Occurrences<'t, W> where &'t [u8]: core::panic::unwind_safe::UnwindSafe, W: core::panic::unwind_safe::UnwindSafe
+impl<'t, W> core::panic::unwind_safe::UnwindSafe for hakmem::myers::Occurrences<'t, W> where W: core::panic::unwind_safe::UnwindSafe
 pub struct hakmem::myers::Search<'t, W: hakmem::word::Word>
 impl<'t, W: hakmem::word::Word> hakmem::myers::Search<'t, W>
 pub fn hakmem::myers::Search<'t, W>::occurrences(self) -> hakmem::myers::Occurrences<'t, W>
@@ -1235,14 +1235,14 @@ pub type hakmem::myers::Search<'_, W>::Item = (usize, u32)
 pub fn hakmem::myers::Search<'_, W>::next(&mut self) -> core::option::Option<(usize, u32)>
 impl<W: hakmem::word::Word> core::iter::traits::marker::FusedIterator for hakmem::myers::Search<'_, W>
 impl<'t, W> core::marker::Forget for hakmem::myers::Search<'t, W>
-impl<'t, W> core::marker::Freeze for hakmem::myers::Search<'t, W> where &'t [u8]: core::marker::Freeze, W: core::marker::Freeze
+impl<'t, W> core::marker::Freeze for hakmem::myers::Search<'t, W> where W: core::marker::Freeze
 impl<'t, W> core::marker::Move for hakmem::myers::Search<'t, W>
-impl<'t, W> core::marker::Send for hakmem::myers::Search<'t, W> where &'t [u8]: core::marker::Send
+impl<'t, W> core::marker::Send for hakmem::myers::Search<'t, W>
 impl<'t, W> core::marker::Sync for hakmem::myers::Search<'t, W>
-impl<'t, W> core::marker::Unpin for hakmem::myers::Search<'t, W> where W: core::marker::Unpin, &'t [u8]: core::marker::Unpin
-impl<'t, W> core::marker::UnsafeUnpin for hakmem::myers::Search<'t, W> where &'t [u8]: core::marker::UnsafeUnpin, W: core::marker::UnsafeUnpin
+impl<'t, W> core::marker::Unpin for hakmem::myers::Search<'t, W> where W: core::marker::Unpin
+impl<'t, W> core::marker::UnsafeUnpin for hakmem::myers::Search<'t, W> where W: core::marker::UnsafeUnpin
 impl<'t, W> core::panic::unwind_safe::RefUnwindSafe for hakmem::myers::Search<'t, W> where W: core::panic::unwind_safe::RefUnwindSafe
-impl<'t, W> core::panic::unwind_safe::UnwindSafe for hakmem::myers::Search<'t, W> where &'t [u8]: core::panic::unwind_safe::UnwindSafe, W: core::panic::unwind_safe::UnwindSafe
+impl<'t, W> core::panic::unwind_safe::UnwindSafe for hakmem::myers::Search<'t, W> where W: core::panic::unwind_safe::UnwindSafe
 pub fn hakmem::myers::distance(&[u8], &[u8]) -> core::option::Option<u32>
 pub fn hakmem::myers::distance_in<W: hakmem::word::Word>(&[u8], &[u8]) -> core::option::Option<u32>
 pub fn hakmem::myers::search<'t, W: hakmem::word::Word>(&'t [u8], &'t [u8], u32) -> core::option::Option<hakmem::myers::Search<'t, W>>
@@ -2318,14 +2318,14 @@ pub fn hakmem::rank9::Rank9<'a>::select(&self, usize) -> core::option::Option<us
 pub fn hakmem::rank9::Rank9<'a>::select_in<I: hakmem::isa::Isa>(&self, usize, I) -> core::option::Option<usize>
 pub const fn hakmem::rank9::Rank9<'a>::select_len(usize) -> usize
 impl<'a> core::marker::Forget for hakmem::rank9::Rank9<'a>
-impl<'a> core::marker::Freeze for hakmem::rank9::Rank9<'a> where &'a [u64]: core::marker::Freeze
+impl<'a> core::marker::Freeze for hakmem::rank9::Rank9<'a>
 impl<'a> core::marker::Move for hakmem::rank9::Rank9<'a>
-impl<'a> core::marker::Send for hakmem::rank9::Rank9<'a> where &'a [u64]: core::marker::Send
+impl<'a> core::marker::Send for hakmem::rank9::Rank9<'a>
 impl<'a> core::marker::Sync for hakmem::rank9::Rank9<'a>
-impl<'a> core::marker::Unpin for hakmem::rank9::Rank9<'a> where &'a [u64]: core::marker::Unpin
-impl<'a> core::marker::UnsafeUnpin for hakmem::rank9::Rank9<'a> where &'a [u64]: core::marker::UnsafeUnpin
+impl<'a> core::marker::Unpin for hakmem::rank9::Rank9<'a>
+impl<'a> core::marker::UnsafeUnpin for hakmem::rank9::Rank9<'a>
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for hakmem::rank9::Rank9<'a>
-impl<'a> core::panic::unwind_safe::UnwindSafe for hakmem::rank9::Rank9<'a> where &'a [u64]: core::panic::unwind_safe::UnwindSafe
+impl<'a> core::panic::unwind_safe::UnwindSafe for hakmem::rank9::Rank9<'a>
 pub struct hakmem::rank9::Rank9Buf<'a>
 impl<'a> hakmem::rank9::Rank9Buf<'a>
 pub fn hakmem::rank9::Rank9Buf<'a>::count_ones(&self) -> usize
@@ -2337,14 +2337,14 @@ pub fn hakmem::rank9::Rank9Buf<'a>::rank_only(&'a [u64]) -> Self
 pub fn hakmem::rank9::Rank9Buf<'a>::select(&self, usize) -> core::option::Option<usize>
 pub fn hakmem::rank9::Rank9Buf<'a>::view(&self) -> hakmem::rank9::Rank9<'_>
 impl<'a> core::marker::Forget for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::marker::Freeze for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::marker::Freeze, https://github.com/rust-lang/rust/issues/123646 is unstable and not supported: core::marker::Freeze, core::marker::PhantomData<[u64]>: core::marker::Freeze
+impl<'a> core::marker::Freeze for hakmem::rank9::Rank9Buf<'a>
 impl<'a> core::marker::Move for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::marker::Send for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::marker::Send, alloc::boxed::BoxRaw<[u64]>: core::marker::Send
-impl<'a> core::marker::Sync for hakmem::rank9::Rank9Buf<'a> where alloc::boxed::BoxRaw<[u64]>: core::marker::Sync
-impl<'a> core::marker::Unpin for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::marker::Unpin, alloc::boxed::Box<[u64]>: core::marker::Unpin
-impl<'a> core::marker::UnsafeUnpin for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::marker::UnsafeUnpin, https://github.com/rust-lang/rust/issues/123646 is unstable and not supported: core::marker::UnsafeUnpin, core::marker::PhantomData<[u64]>: core::marker::UnsafeUnpin
+impl<'a> core::marker::Send for hakmem::rank9::Rank9Buf<'a>
+impl<'a> core::marker::Sync for hakmem::rank9::Rank9Buf<'a>
+impl<'a> core::marker::Unpin for hakmem::rank9::Rank9Buf<'a>
+impl<'a> core::marker::UnsafeUnpin for hakmem::rank9::Rank9Buf<'a>
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for hakmem::rank9::Rank9Buf<'a>
-impl<'a> core::panic::unwind_safe::UnwindSafe for hakmem::rank9::Rank9Buf<'a> where &'a [u64]: core::panic::unwind_safe::UnwindSafe, alloc::boxed::BoxRaw<[u64]>: core::panic::unwind_safe::UnwindSafe
+impl<'a> core::panic::unwind_safe::UnwindSafe for hakmem::rank9::Rank9Buf<'a>
 pub mod hakmem::set
 pub struct hakmem::set::Positions<W: hakmem::word::Word>(_)
 impl<W: hakmem::word::Word> core::iter::traits::double_ended::DoubleEndedIterator for hakmem::set::Positions<W>
