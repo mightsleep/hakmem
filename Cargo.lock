@@ -1321,9 +1321,9 @@ dependencies = [
 
 [[package]]
 name = "sux"
-version = "0.15.6"
+version = "0.15.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "930cbc5f933cea012a677a08ece85bbce19b6b944be7910e513a290ffa46cd74"
+checksum = "5c66500956eb60bebbf2bd2d8e6abfbbbe3e90097bb52a5b5592b297eed1edb2"
 dependencies = [
  "ambassador",
  "anyhow",
