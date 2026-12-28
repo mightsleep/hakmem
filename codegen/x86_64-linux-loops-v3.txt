@@ -232,7 +232,7 @@ incumbents incumbents.rs:99  64 insns  znver5 14.3  x86-64-v3 19.7
     2      word::wrapping_add
     1      word::is_zero<u128>
     1  (not hakmem)
-incumbents incumbents.rs:41  44 insns  znver5 8.2  x86-64-v3 12.2
+incumbents incumbents.rs:41  44 insns  znver5 7.7  x86-64-v3 12.2
    29  bits::select<u64>
     8    word::count_ones
    15  (not hakmem)
@@ -257,7 +257,7 @@ rank9 rank9.rs:113  19 insns  znver5 6.1  x86-64-v3 7.1
 select select.rs:64  63 insns  znver5 15.0  x86-64-v3 17.4
    57  word::select_broadword64
     6  (not hakmem)
-select select.rs:54  44 insns  znver5 8.2  x86-64-v3 12.2
+select select.rs:54  44 insns  znver5 7.7  x86-64-v3 12.2
    29  bits::select<u64>
     8    word::count_ones
    15  (not hakmem)
