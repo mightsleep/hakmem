@@ -35,7 +35,7 @@
     # until someone updates it. `nix run .#bump-chartjs` moves it to the
     # newest release of the same major, weekly, with the action pins.
     chartjs = {
-      url = "file+https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.js";
+      url = "file+https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.js";
       flake = false;
     };
   };

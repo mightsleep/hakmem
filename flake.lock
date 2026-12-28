@@ -19,13 +19,13 @@
     "chartjs": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-1Wm7OgKNfG1ySlAKlzAfILszSsLv0/I3/2MMNTw5uiw=",
+        "narHash": "sha256-og4/HKPlBAGr94gEMZWWcMZPRRpM+hA7b0cjHz8oZyo=",
         "type": "file",
-        "url": "https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.js"
+        "url": "https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.js"
       },
       "original": {
         "type": "file",
-        "url": "https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.js"
+        "url": "https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.js"
       }
     },
     "crane": {
